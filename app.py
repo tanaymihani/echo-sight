@@ -5,6 +5,8 @@
     python app.py --provider ollama      fully offline with a local model
     python app.py -q "Can I appeal?"     answer one question and exit
     python app.py --stair                add the STAIR table-of-contents scope gate
+    python app.py --agent                tool use: the model searches and opens sections itself
+    python app.py --graph                LangGraph planner / tools / answerer / verifier with retries
 
 Say or type "repeat" to hear the last answer again, or press Enter on an empty line to quit.
 """
@@ -12,6 +14,8 @@ Say or type "repeat" to hear the last answer again, or press Enter on an empty l
 import argparse
 
 from echosight.config import LLMConfig, RetrievalConfig
+from echosight.agent import Agent
+from echosight.graph_agent import GraphAgent
 from echosight.llm import LLM
 from echosight.rag import EchoSight
 from echosight.retrieval import Retriever
@@ -33,9 +37,17 @@ def answer_aloud(assistant: EchoSight, speaker: Speaker, question: str, history,
         print("Sources: " + "; ".join(f"[{answer.hits.index(h) + 1}] {h.citation}" for h in answer.cited))
         speaker.say(answer.source_line)
     if verbose:
-        t = answer.timings
-        print(f"(retrieval {t['retrieval_s']:.2f}s, first token {t.get('ttft_s') or 0:.2f}s, "
-              f"total {t['total_s']:.2f}s{', gated' if answer.gated else ''})")
+        t, parts = answer.timings, []
+        for key, label in (("retrieval_s", "retrieval"), ("ttft_s", "first token"), ("total_s", "total")):
+            if t.get(key) is not None:
+                parts.append(f"{label} {t[key]:.2f}s")
+        if answer.gated:
+            parts.append("gated")
+        graph = getattr(answer, "graph", None)
+        if graph:
+            parts.append(f"graph: {' > '.join(graph['nodes'])}, {graph['iterations']} retries, "
+                         f"{graph['tokens']} tokens" + (f", cap {graph['cap']}" if graph["cap"] else ""))
+        print(f"({', '.join(parts)})")
     return answer
 
 
@@ -45,6 +57,10 @@ def main():
     parser.add_argument("--provider", help="groq (default), ollama or gemini")
     parser.add_argument("--model", help="override the provider's default model")
     parser.add_argument("--voice", action="store_true", help="speak questions instead of typing them")
+    parser.add_argument("--agent", action="store_true",
+                        help="tool use: let the model call search_code / read_section before answering")
+    parser.add_argument("--graph", action="store_true",
+                        help="LangGraph multi-agent mode: planner, tools, answerer and verifier with retries")
     parser.add_argument("--stair", action="store_true",
                         help="STAIR table-of-contents scope gate (routes with Groq gpt-oss-20b; needs GROQ_API_KEY)")
     parser.add_argument("--mute", action="store_true", help="print answers without speaking them")
@@ -55,7 +71,13 @@ def main():
     speaker = Speaker(rate=args.rate, enabled=not args.mute)
     print("Loading Echo-Sight...")
     retrieval = RetrievalConfig(toc_router="groq:openai/gpt-oss-20b") if args.stair else RetrievalConfig()
-    assistant = EchoSight(Retriever(retrieval), LLM(LLMConfig.from_env(args.provider, args.model)))
+    llm = LLM(LLMConfig.from_env(args.provider, args.model))
+    if args.graph:
+        assistant = GraphAgent(Retriever(retrieval), llm)
+    elif args.agent:
+        assistant = Agent(Retriever(retrieval), llm)
+    else:
+        assistant = EchoSight(Retriever(retrieval), llm)
     if args.question:
         answer_aloud(assistant, speaker, args.question, None, args.verbose)
         speaker.wait()

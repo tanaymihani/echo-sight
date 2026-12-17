@@ -9,6 +9,7 @@ Runs are stored in eval/results/e2e/<run>.jsonl, judgements next to them.
 """
 
 import argparse
+from dataclasses import replace
 import hashlib
 import json
 import re
@@ -18,9 +19,11 @@ from collections import deque
 from common import RESULTS, covers, is_relevant, load_questions, markdown_table, mean, percentile
 from openai import RateLimitError
 
-from echosight.config import LLMConfig
+from echosight.agent import Agent
+from echosight.config import LLMConfig, RetrievalConfig
+from echosight.graph_agent import GraphAgent, trace_line
 from echosight.llm import LLM
-from echosight.rag import EchoSight, is_refusal
+from echosight.rag import EchoSight, cited_numbers, is_refusal
 from echosight.retrieval import Retriever
 from echosight.voice import SentenceStream
 from eval import v1_baseline
@@ -100,24 +103,39 @@ def generate(args) -> None:
     done = load_jsonl(path)
     items = [q for q in load_questions(args.split) if q["id"] not in done][: args.limit]
     throttle = Throttle(args.tpm if args.provider != "ollama" else None)
+    expected = {"agent": 4500, "graph": 4500}.get(args.system, 1500)
+    trace_path = E2E / f"{name}.trace.jsonl"
     print(f"{name}: {llm.name}, {len(items)} questions to answer ({len(done)} cached)")
 
     if args.system == "v2":
         assistant = EchoSight(Retriever(), llm)
+    elif args.system == "onestep":   # one LLM call over the top-k hybrid (BM25 + dense, RRF) passages, no reranker
+        assistant = EchoSight(Retriever(replace(RetrievalConfig(), reranker=None)), llm)
+    elif args.system == "agent":
+        assistant = Agent(Retriever(), llm)
+    elif args.system == "graph":
+        assistant = GraphAgent(Retriever(), llm)
     else:
         v1 = v1_baseline.V1Retriever()
     for i, item in enumerate(items, 1):
-        throttle.wait(expected=1500)
+        throttle.wait(expected=expected)
+        waited_before = getattr(llm, "waited_s", 0.0)
         start = time.perf_counter()
         stream, first = first_sentence_timer(start)
-        if args.system == "v2":
+        if args.system in ("v2", "onestep", "agent", "graph"):
             answer = assistant.ask(item["question"], on_text=stream.feed)
             row = {"text": answer.text, "refused": answer.refused, "gated": answer.gated,
                    "passages": [h.chunk.text for h in answer.hits],
                    "sections": [h.chunk.breadcrumb for h in answer.hits],
                    "top_score": answer.hits[0].score if answer.hits else None,
                    "cited": [answer.hits.index(h) for h in answer.cited],
-                   "timings": answer.timings, "tokens": answer.tokens}
+                   "timings": answer.timings, "tokens": answer.tokens,
+                   "prompt_tokens": answer.prompt_tokens, "completion_tokens": answer.completion_tokens,
+                   "tool_calls": getattr(answer, "tool_calls", None)}
+            graph = getattr(answer, "graph", None)
+            if graph:
+                row["graph"] = {k: graph[k] for k in ("iterations", "cap", "abstained", "first_draft", "verdicts")}
+                append_jsonl(trace_path, trace_line(item["id"], item["question"], answer))
         else:
             docs = v1.search(item["question"], 8)
             retrieval_s = time.perf_counter() - start
@@ -126,9 +144,16 @@ def generate(args) -> None:
                    "passages": [d["text"] for d in docs], "sections": [d["section"] for d in docs],
                    "timings": {"retrieval_s": retrieval_s, "ttft_s": completion.ttft_s,
                                "llm_s": completion.total_s, "total_s": time.perf_counter() - start},
-                   "tokens": completion.prompt_tokens + completion.completion_tokens}
+                   "tokens": completion.prompt_tokens + completion.completion_tokens,
+                   "prompt_tokens": completion.prompt_tokens, "completion_tokens": completion.completion_tokens}
         stream.flush()
         row["timings"]["first_sentence_s"] = first["first"]
+        waited = getattr(llm, "waited_s", 0.0) - waited_before
+        if waited:   # time spent waiting for free-tier quota is not latency
+            for key in ("total_s", "first_sentence_s", "ttft_s", "llm_s"):
+                if row["timings"].get(key) is not None:
+                    row["timings"][key] = max(row["timings"][key] - waited, 0.0)
+            row["rate_limit_wait_s"] = waited
         throttle.record(row["tokens"])
         append_jsonl(path, {"id": item["id"], "model": llm.name, **row})
         print(f"  [{i}/{len(items)}] {item['id']} {row['timings']['total_s']:.1f}s "
@@ -155,6 +180,10 @@ def judge(args) -> None:
     llm = LLM(LLMConfig.from_env(provider, args.judge_model or pick_judge(provider)))
     answers = load_jsonl(E2E / f"{args.run}.jsonl")
     path = E2E / f"{args.run}.judge.jsonl"
+    if args.first_drafts:   # graph only: grade the first draft of every question the verifier sent back
+        answers = {i: {**a, "text": a["graph"]["first_draft"]} for i, a in answers.items()
+                   if a.get("graph", {}).get("iterations", 0) >= 1}
+        path = E2E / f"{args.run}.firstdraft.judge.jsonl"
     done = load_jsonl(path)
     questions = {q["id"]: q for q in load_questions()}
     throttle = Throttle(args.tpm)
@@ -220,9 +249,13 @@ def summarize(run: str, split: str) -> dict | None:
         row["correct_refusal"] = mean(declined(q) for q in unanswerable)
     gated = [answers[q["id"]]["gated"] for q in unanswerable]
     row["gated_oos"] = mean(gated)
-    cited_rows = [(q, answers[q["id"]]) for q in answerable if answers[q["id"]].get("cited")]
+    def cited(a):   # re-derived from the text so every run is parsed the same way
+        return [n - 1 for n in cited_numbers(a["text"]) if 0 < n <= len(a["passages"])]
+
+    cited_rows = [(q, answers[q["id"]]) for q in answerable if answers[q["id"]]["refused"] is not None
+                  and cited(answers[q["id"]])]
     if cited_rows:
-        row["citation_hit"] = mean(any(is_relevant(a["passages"][c], q) for c in a["cited"])
+        row["citation_hit"] = mean(any(is_relevant(a["passages"][c], q) for c in cited(a))
                                    for q, a in cited_rows)
         row["cited_share"] = len(cited_rows) / len(answerable)
     llm_calls = [answers[q["id"]] for q in items if not answers[q["id"]]["gated"]]
@@ -232,7 +265,8 @@ def summarize(run: str, split: str) -> dict | None:
     row["p50_s"], row["p95_s"] = percentile(total, 50), percentile(total, 95)
     row["first_sentence_p50_s"] = percentile(first, 50)
     row["ttft_p50_s"] = percentile([a["timings"]["ttft_s"] for a in llm_calls if a["timings"].get("ttft_s")], 50)
-    row["retrieval_p50_s"] = percentile([answers[q["id"]]["timings"]["retrieval_s"] for q in items], 50)
+    row["retrieval_p50_s"] = percentile([answers[q["id"]]["timings"]["retrieval_s"] for q in items
+                                         if answers[q["id"]]["timings"].get("retrieval_s") is not None], 50)
     row["tokens"] = mean(a["tokens"] for a in llm_calls)
     row["by_type"] = {}
     if judged:
@@ -267,7 +301,7 @@ def main():
     parser = argparse.ArgumentParser()
     sub = parser.add_subparsers(dest="command", required=True)
     g = sub.add_parser("generate")
-    g.add_argument("--system", choices=["v1", "v2"], default="v2")
+    g.add_argument("--system", choices=["v1", "v2", "onestep", "agent", "graph"], default="v2")
     g.add_argument("--provider", default="groq")
     g.add_argument("--model")
     g.add_argument("--split", default="test")
@@ -278,6 +312,8 @@ def main():
     j.add_argument("--judge-provider", default="groq")
     j.add_argument("--judge-model", help=f"default: first available of {JUDGE_MODELS}")
     j.add_argument("--faithfulness", action="store_true", help="also check every claim against the passages")
+    j.add_argument("--first-drafts", action="store_true",
+                   help="graph runs: judge the first draft of each retried question (did the retry change the outcome?)")
     j.add_argument("--tpm", type=int, default=7000)
     r = sub.add_parser("report")
     r.add_argument("--split", default="test")

@@ -20,4 +20,8 @@ $PY eval/stair_eval.py --split dev
 $PY eval/stair_eval.py --split test
 $PY eval/stair_gate.py
 $PY eval/e2e_eval.py report
+
+# Four-arm comparison (one-step, v2, tool-calling agent, LangGraph graph); runs for days on the free tier
+PYTHON=$PY bash eval/run_graph_eval.sh
+$PY eval/compare_arms.py
 $PY eval/update_readme.py

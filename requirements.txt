@@ -6,6 +6,8 @@ torch>=2.4
 rank-bm25>=0.2.2
 snowballstemmer>=2.2
 openai>=1.60
+langgraph>=1.3.4        # multi-agent answer mode (echosight/graph_agent.py)
+mcp>=2.3                # MCP server for the lookup tools (echosight/mcp_server.py)
 python-dotenv>=1.0
 
 # Voice
