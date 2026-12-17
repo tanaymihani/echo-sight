@@ -113,6 +113,9 @@ class Listener:
             input("Listening...")
         if not frames:
             return ""
-        audio = np.concatenate(frames)[:, 0]
+        return self.transcribe(np.concatenate(frames)[:, 0])
+
+    def transcribe(self, audio) -> str:
+        """Speech to text for a 16 kHz float array or an audio file path."""
         segments, _ = self.model.transcribe(audio, language="en", vad_filter=True)
         return " ".join(s.text.strip() for s in segments).strip()

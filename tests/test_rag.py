@@ -124,3 +124,9 @@ def test_source_line_names_each_section_once():
     retriever.search = lambda query: [Hit(chunk(0), 0.9), Hit(chunk(1), 0.8), Hit(chunk(2, "HARASSMENT"), 0.7)]
     answer = EchoSight(retriever, llm).ask("Is that doxing?")
     assert answer.source_line == "Source: Doxing, page 9."
+
+
+def test_gpt_oss_native_citations_are_understood():
+    text = "It is vandalism【5】. See also 【4†L1-L3】 and [2, 3]."
+    assert cited_numbers(text) == [5, 4, 2, 3]
+    assert strip_citations(text) == "It is vandalism. See also and."

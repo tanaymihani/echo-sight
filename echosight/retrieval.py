@@ -1,3 +1,4 @@
+
 """Hybrid retrieval: BM25 + dense vectors fused with reciprocal rank fusion, then cross-encoder reranking."""
 
 import re
@@ -13,7 +14,7 @@ from rank_bm25 import BM25Okapi
 from echosight.chunking import Chunk
 from echosight.config import DEVICE, RetrievalConfig
 from echosight.document import normalize, spoken_title
-from echosight.index import VectorIndex, load_chunks
+from echosight.index import VectorIndex, load_chunks, quiet_model_loading
 
 STOPWORDS = set("""
 a about above after again against all am an and any are as at be because been before being below between both
@@ -53,6 +54,7 @@ class BM25Index:
 @lru_cache(maxsize=2)
 def cross_encoder(model_name: str):
     from sentence_transformers import CrossEncoder
+    quiet_model_loading()
     return CrossEncoder(model_name, device=DEVICE)
 
 
