@@ -9,7 +9,8 @@ from echosight.llm import LLM
 from echosight.prompts import CONDENSE_PROMPT, PASSAGE_TEMPLATE, REFUSAL, SYSTEM_PROMPT, USER_TEMPLATE
 from echosight.retrieval import Hit, Retriever
 
-_CITATION = re.compile(r"\s*\[(\d+(?:\s*,\s*\d+)*)\]")
+# [2], [1, 3], and gpt-oss's native style 【2】 or 【2†L1-L4】
+_CITATION = re.compile(r"\s*[\[【](\d+(?:\s*,\s*\d+)*)(?:†[^\]】]*)?[\]】]")
 
 
 def strip_citations(text: str) -> str:
@@ -45,6 +46,8 @@ class Answer:
     gated: bool = False           # refused by the retrieval-confidence gate, without calling the LLM
     timings: dict = field(default_factory=dict)
     tokens: int = 0
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
 
     @property
     def source_line(self) -> str:
@@ -106,4 +109,5 @@ class EchoSight:
         timings.update(ttft_s=completion.ttft_s, llm_s=completion.total_s,
                        total_s=time.perf_counter() - start)
         return Answer(question, completion.text, hits, cited, refused=is_refusal(completion.text),
-                      timings=timings, tokens=completion.prompt_tokens + completion.completion_tokens)
+                      timings=timings, tokens=completion.prompt_tokens + completion.completion_tokens,
+                      prompt_tokens=completion.prompt_tokens, completion_tokens=completion.completion_tokens)

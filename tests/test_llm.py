@@ -48,3 +48,41 @@ def test_other_bad_requests_still_raise():
     llm = llm_with(FakeCompletions(["messages: field required"]))
     with pytest.raises(BadRequestError):
         llm.chat([])
+
+
+def rate_limited(message):
+    from openai import RateLimitError
+    response = httpx.Response(429, request=httpx.Request("POST", "https://api.example.com"))
+    return RateLimitError(message, response=response, body=None)
+
+
+def test_rate_limit_wait_is_read_from_the_provider_message():
+    from echosight.llm import retry_delay
+    assert retry_delay(rate_limited("Please try again in 14m24s.")) == 14 * 60 + 24 + 2
+    assert retry_delay(rate_limited("Please try again in 1h2m3s.")) == 3600 + 120 + 3 + 2
+
+
+def test_evaluation_runs_wait_out_rate_limits_instead_of_failing(monkeypatch):
+    import echosight.llm as llm_module
+
+    class Flaky:
+        def __init__(self):
+            self.attempts = 0
+
+        def create(self, **request):
+            self.attempts += 1
+            if self.attempts == 1:
+                raise rate_limited("Please try again in 3s.")
+            return []
+
+    slept = []
+    monkeypatch.setattr(llm_module.time, "sleep", slept.append)
+    flaky = Flaky()
+    llm = llm_with(flaky)
+    monkeypatch.delenv("ECHO_RATE_LIMIT_WAIT", raising=False)
+    with pytest.raises(Exception):
+        llm.chat([{"role": "user", "content": "hi"}])         # the interactive app fails fast
+    monkeypatch.setenv("ECHO_RATE_LIMIT_WAIT", "1")
+    flaky.attempts = 0
+    llm.chat([{"role": "user", "content": "hi"}])             # an evaluation run waits and retries
+    assert slept == [5.0 + 2.0] and flaky.attempts == 2

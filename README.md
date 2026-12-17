@@ -6,6 +6,10 @@ section and page it came from.
 
 It runs for free: on Groq's free API tier by default, or fully offline on a laptop with Ollama.
 
+**Try it live: [echo-sight-seven.vercel.app](https://echo-sight-seven.vercel.app)**. Type a question or ask by voice,
+and choose the tool-calling agent or the multi-agent mode, which shows each step it takes. Search runs in your
+browser, and Groq's free models write the answers.
+
 ## Results
 
 All numbers come from a held-out test split of a 186-question labelled set. Settings were chosen on a
@@ -39,6 +43,12 @@ separate dev split. See [Evaluation](#evaluation) for how each metric is compute
 | Full answer, 95th percentile | 12.6 s | 10.9 s | 2.8 s |
 
 Judge: groq/qwen/qwen3.8-27b. Citation accuracy is computed without a judge. The v1 pipeline does not cite.
+
+*Note: the answer numbers above, and the STAIR gate results derived from them, were measured on 30 October
+2026, before the yes/no instruction in the answer prompt was reworded (see [Limitations](#limitations)). The
+Groq run has been repeated with the current prompt: 77.2% overall accuracy, 74.0% answer accuracy, 97.3%
+faithful, 93.3% of out-of-scope questions declined and 3.9% of answerable ones wrongly declined. The offline
+rerun has 18 of 92 questions done, and this section will be updated when it finishes.*
 
 **Time until a screen-reader user hears the answer** (median over test questions)
 
@@ -117,6 +127,66 @@ PDF ──► heading parser ──► heading-aware chunks ──┬──► B
    speech and replaced by a spoken source line ("Source: Doxing, page 9"). `--voice` adds push-to-talk
    input with a local Whisper model (faster-whisper base.en), which transcribes a 4.5-second question in
    about 0.1 s on CPU.
+
+### Tool use
+
+`python app.py --agent` ([echosight/agent.py](echosight/agent.py)) replaces the fixed retrieve-then-answer step
+with tool calls. The model gets two tools and decides what to look up: `search_code` runs the retriever, and
+`read_section` opens a section by its number in the table of contents, which is in the system prompt, as in
+[STAIR](#stair-table-of-contents-routing). If a first search misses, it searches again in policy wording or opens
+the right section.
+
+### Multi-agent mode (LangGraph)
+
+`python app.py --graph` answers with a small team of agents wired together as a LangGraph `StateGraph`
+([echosight/graph_agent.py](echosight/graph_agent.py)). Each role is a node, and they share one typed state:
+the question, the plan, the numbered passages, the draft, the verifier's verdict and notes, the retry count,
+a running token and cost tally, and a trace.
+
+```
+question ─► planner ─► tools ─► answerer ─► verifier ─── pass ───► cited answer
+               ▲                               │
+               └──── fail, with notes ─────────┤ (at most 2 retries)
+                                               └── fails again, or a limit is hit ──► "I couldn't find that"
+```
+
+- **Planner** reads the question and the table of contents, then decides what to look up: up to two searches,
+  and one section when a single section clearly covers the question.
+- **Tools** run the same `search_code` and `read_section` tools as the tool-calling agent, so passages are
+  numbered the same way and citations stay comparable.
+- **Answerer** writes a short spoken-style answer with the standard prompt and cites passages by number, or
+  says it couldn't find the answer.
+- **Verifier** checks the draft in two steps. Code checks first: every cited number must be a passage that was
+  actually retrieved, and sentences without a citation are flagged. Then a short model check that each
+  sentence is supported by the passage it cites.
+
+If the verifier rejects a draft, the planner gets the verifier's notes and tries again, at most twice. After
+that the graph abstains with the standard "I couldn't find that" answer. A refusal on the first round also
+gets one more look, because a refusal is often a search that missed. Each question has hard limits on graph
+steps (14), tool calls (9) and tokens (20,000), and the graph stops cleanly and records which limit fired.
+Every question writes one trace line with the nodes visited, the tool calls and their arguments, the passage
+ids, the verifier's verdicts and reasons, the tokens and the latency
+(`eval/results/e2e/graph-groq.trace.jsonl`).
+
+**How it is compared.** Four answer modes on the 92 held-out test questions, all answered by the same model
+(Groq gpt-oss-120b) and graded by the same judge from a different model family (qwen3.8-27b):
+
+1. a one-step baseline: one model call over the top 4 hybrid search results, with no reranker, tools or
+   verifier;
+2. the v2 pipeline: hybrid search plus the reranker, then one model call;
+3. the tool-calling agent;
+4. the LangGraph graph.
+
+Accuracy counts correct answers plus correct refusals. Citation precision is checked by code: the share of
+cited passages that contain the labelled evidence. Cost is the pay-as-you-go equivalent at Groq's list price
+for gpt-oss-120b ($0.33 per million input tokens and $0.71 per million output tokens, December 2026); the runs
+themselves use the free tier. Differences come with paired bootstrap 95% confidence intervals over 10,000
+resamples. Nothing was tuned on the test questions.
+
+**Results.** The comparison is still running. Groq's free tier allows about 100 requests a day for this model,
+and the graph makes three or more calls per question, so all four arms take about a week. The table will be
+added here when they finish. `python eval/compare_arms.py` builds it, with the confidence intervals, from
+whatever has finished so far.
 
 ### What went wrong in v1
 
@@ -285,11 +355,15 @@ python eval/e2e_eval.py judge --run v1-ollama
 python eval/stair_eval.py --split test             # STAIR ToC routing (section + chunk level)
 python eval/stair_gate.py                          # end-to-end effect of the STAIR scope gate
 python eval/e2e_eval.py report
-python -m pytest                                   # 34 unit tests, no network needed
+bash eval/run_graph_eval.sh                        # four-arm comparison: graph, one-step, agent (about a week)
+python eval/compare_arms.py                        # comparison table with paired bootstrap 95% CIs
+python -m pytest                                   # 53 unit tests, no network needed
 ```
 
 Answers and judgements are cached in `eval/results/e2e/`, so reruns cost no API calls. The evaluator
-throttles itself to stay within Groq's free-tier limit of 8,000 tokens per minute.
+throttles itself to stay within Groq's free-tier limit of 8,000 tokens per minute. `eval/run_graph_eval.sh`
+also sets `ECHO_RATE_LIMIT_WAIT=1`, so a run waits out the daily limits instead of failing, and the waiting
+time is left out of the latency numbers. A stopped run picks up where it left off.
 
 ## Getting started
 
@@ -310,11 +384,36 @@ python app.py               # first run downloads the embedding and reranking mo
 | `python app.py -q "Can I appeal?"` | Answer one question and exit |
 | `python app.py --mute -v` | Text only, with retrieval and generation timings |
 | `python app.py --stair` | Add the STAIR table-of-contents scope gate (see [STAIR](#stair-table-of-contents-routing)) |
+| `python app.py --agent` | Tool use: the model calls `search_code` / `read_section` itself before answering |
+| `python app.py --graph` | Multi-agent mode: planner, tools, answerer and verifier, with retries (see [Multi-agent mode](#multi-agent-mode-langgraph)) |
+| `python -m echosight.mcp_server` | Serve `search_code` / `read_section` to other AI apps over MCP (see below) |
 
 Inside the app, say or type "repeat" to hear the last answer again. Follow-up questions such as "what about
 a second offense?" are rewritten into standalone questions using the conversation so far. `ingest.py`
 rebuilds the index manually, but the app also rebuilds it automatically whenever the PDF or chunking
 settings change.
+
+### Using the search tools from other AI apps (MCP)
+
+`python -m echosight.mcp_server` ([echosight/mcp_server.py](echosight/mcp_server.py)) serves the agents' two
+tools, `search_code` and `read_section`, over the Model Context Protocol (stdio), plus the table of contents as
+a resource (`echosight://table-of-contents`). An MCP client such as Claude Desktop or Claude Code can then search
+the Code and open sections, and gets back numbered passages with their section and page. The server runs only
+the local retriever, so it needs no API key. Add it to the client's MCP config, with your own path:
+
+```json
+{
+  "mcpServers": {
+    "echo-sight": {
+      "command": "/path/to/echo-sight/.venv/bin/python",
+      "args": ["-m", "echosight.mcp_server"],
+      "env": {"PYTHONPATH": "/path/to/echo-sight"}
+    }
+  }
+}
+```
+
+The first call loads the retrieval models, which takes a few seconds.
 
 ## Project structure
 
@@ -329,14 +428,26 @@ echosight/
   llm.py          streaming client for any OpenAI-compatible API (Groq, Ollama, Gemini)
   prompts.py      grounded-answer and follow-up prompts
   rag.py          retrieve → generate → citations, refusals and spoken output
+  agent.py        tool use: the model calls search_code / read_section before answering
+  graph_agent.py  multi-agent mode: LangGraph planner, tools, answerer and verifier, with caps and traces
+  mcp_server.py   search_code / read_section as an MCP server (stdio)
   voice.py        sentence-streaming text-to-speech, push-to-talk speech recognition
 app.py            command-line assistant
 ingest.py         build the index
-eval/             question set, v1 reproduction, retrieval/end-to-end/listening evaluations, results
-tests/            unit tests (parser, chunker, retrieval, RAG logic, streaming speech, eval metrics)
+eval/             question set, v1 reproduction, retrieval/end-to-end/listening evaluations, four-arm
+                  comparison (compare_arms.py, run_graph_eval.sh), results
+tests/            unit tests (parser, chunker, retrieval, RAG logic, agents, MCP server, speech, eval metrics)
 ```
 
 ## Limitations
+
+- **Free-tier capacity.** Groq's free tier allows about 8,000 tokens per minute per model, plus daily request
+  and token limits. A tool-use or multi-agent answer takes several model calls and 3,000 to 4,000 tokens, so a
+  full evaluation of those modes takes days on the free tier.
+- **Prompt example.** The yes/no instruction in the standard prompt ([echosight/prompts.py](echosight/prompts.py))
+  uses the example "Will I get in trouble?", worded like one test question (a089). The agent prompt uses a
+  neutral example instead. In the four-arm comparison, the one-step, v2 and multi-agent modes use the standard
+  prompt, so that one question could favour them over the tool-calling agent.
 
 - **One document.** The parser relies on this PDF's font styles. A different handbook would need its
   heading styles mapped, or the PDF's structure tags read instead.

@@ -12,7 +12,8 @@ README = ROOT / "README.md"
 START, END = "<!-- RESULTS:START -->", "<!-- RESULTS:END -->"
 SYSTEMS = [("v1-ollama", "v1 pipeline<br>(local qwen3.5:4b)"),
            ("v2-ollama", "Echo-Sight offline<br>(local qwen3.5:4b)"),
-           ("v2-groq", "Echo-Sight default<br>(Groq gpt-oss-120b)")]
+           ("v2-groq", "Echo-Sight default<br>(Groq gpt-oss-120b)"),
+           ("agent-groq", "Echo-Sight agent, tool use<br>(Groq gpt-oss-120b)")]
 PENDING = "pending"
 
 

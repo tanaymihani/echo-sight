@@ -1,12 +1,32 @@
 """Streaming chat client for any OpenAI-compatible endpoint (Groq, Ollama, Gemini, ...)."""
 
+import os
+import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from openai import BadRequestError, OpenAI
+from openai import BadRequestError, OpenAI, RateLimitError
 
 from echosight.config import LLMConfig
+
+
+MAX_RATE_LIMIT_WAIT = 30 * 3600     # give up after 30 hours of waiting on one call
+
+
+def retry_delay(error) -> float:
+    """Seconds to wait, from the provider's "try again in 14m24s" message or its retry-after header."""
+    match = re.search(r"try again in ((?:\d+h)?(?:\d+m)?(?:[\d.]+s)?)", str(error))
+    seconds = 0.0
+    if match and match.group(1):
+        for amount, unit in re.findall(r"([\d.]+)([hms])", match.group(1)):
+            seconds += float(amount) * {"h": 3600, "m": 60, "s": 1}[unit]
+    header = getattr(getattr(error, "response", None), "headers", {}) or {}
+    try:
+        seconds = max(seconds, float(header.get("retry-after", 0)))
+    except (TypeError, ValueError):
+        pass
+    return min(max(seconds, 5.0), 2 * 3600) + 2.0
 
 
 @dataclass
@@ -28,6 +48,7 @@ class LLM:
         self.client = OpenAI(base_url=self.cfg.base_url, api_key=self.cfg.api_key or "unused",
                              max_retries=6, timeout=120)
         self._unsupported: set[str] = set()     # optional parameters this endpoint rejected
+        self.waited_s = 0.0                      # time spent waiting out rate limits (kept out of latency)
 
     @property
     def name(self) -> str:
@@ -46,18 +67,40 @@ class LLM:
         return {}
 
     def _create(self, **request):
-        """Send the request, dropping optional parameters that the endpoint rejects by name."""
+        """Send the request, dropping optional parameters that the endpoint rejects by name.
+
+        With ECHO_RATE_LIMIT_WAIT=1 (evaluation runs), a rate-limit error waits for the time the provider
+        asks for and retries, so a question that needs several calls is never half-spent."""
+        waited = 0.0
         while True:
             extra = {k: v for k, v in self._reasoning_params().items() if k not in self._unsupported}
             if "response_format" in self._unsupported:
                 request.pop("response_format", None)
             try:
                 return self.client.chat.completions.create(extra_body=extra, **request)
+            except RateLimitError as error:
+                delay = retry_delay(error)
+                if not os.getenv("ECHO_RATE_LIMIT_WAIT") or waited + delay > MAX_RATE_LIMIT_WAIT:
+                    raise
+                time.sleep(delay)
+                waited += delay
+                self.waited_s += delay
             except BadRequestError as error:
                 rejected = {k for k in [*extra, "response_format"] if k in str(error)} - self._unsupported
                 if not rejected:
                     raise
                 self._unsupported |= rejected
+
+    def complete(self, messages: list[dict], tools: list[dict] | None = None, tool_choice: str | None = None,
+                 max_tokens: int | None = None, temperature: float | None = None):
+        """One non-streaming call that may return tool calls. Returns (message, total tokens)."""
+        kwargs = {"tools": tools, "tool_choice": tool_choice or "auto"} if tools else {}
+        reply = self._create(model=self.cfg.model, messages=messages,
+                             temperature=self.cfg.temperature if temperature is None else temperature,
+                             max_tokens=max_tokens or self.cfg.max_tokens, **kwargs)
+        usage = reply.usage
+        self.last_usage = (usage.prompt_tokens, usage.completion_tokens) if usage else (0, 0)
+        return reply.choices[0].message, (usage.prompt_tokens + usage.completion_tokens) if usage else 0
 
     def chat(self, messages: list[dict], on_text: Callable[[str], None] | None = None,
              max_tokens: int | None = None, temperature: float | None = None,
