@@ -6,6 +6,10 @@ section and page it came from.
 
 It runs for free: on Groq's free API tier by default, or fully offline on a laptop with Ollama.
 
+**Try it live: [echo-sight-seven.vercel.app](https://echo-sight-seven.vercel.app)**. Type a question or ask by voice,
+and choose the tool-calling agent or the multi-agent mode, which shows each step it takes. Search runs in your
+browser, and Groq's free models write the answers.
+
 ## Results
 
 All numbers come from a held-out test split of a 186-question labelled set. Settings were chosen on a
