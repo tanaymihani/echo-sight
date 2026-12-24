@@ -24,7 +24,7 @@ from echosight.config import LLMConfig, RetrievalConfig
 from echosight.graph_agent import GraphAgent, trace_line
 from echosight.llm import LLM, LOCAL_REFRESH_EVERY
 from echosight.prompts import SYSTEM_PROMPT
-from echosight.rag import EchoSight, cited_numbers, is_refusal
+from echosight.rag import EchoSight, cited_numbers, is_refusal, is_standard_refusal
 from echosight.retrieval import Retriever
 from echosight.voice import SentenceStream
 from eval import v1_baseline
@@ -101,6 +101,7 @@ def refresh_local_model(llm: LLM) -> None:
     """Free Ollama's memory and warm the model up again, between questions so it never counts as latency."""
     llm.free_prompt_cache()
     llm.chat([{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": "Ready?"}], max_tokens=1)
+    llm.calls = 0
 
 
 def generate(args) -> None:
@@ -125,7 +126,7 @@ def generate(args) -> None:
     else:
         v1 = v1_baseline.V1Retriever()
     for i, item in enumerate(items, 1):
-        if args.provider == "ollama" and (i - 1) % LOCAL_REFRESH_EVERY == 0:
+        if args.provider == "ollama" and (i == 1 or llm.calls >= LOCAL_REFRESH_EVERY):
             refresh_local_model(llm)
         throttle.wait(expected=expected)
         waited_before = getattr(llm, "waited_s", 0.0)
@@ -174,6 +175,33 @@ def parse_json(text: str) -> dict:
     return json.loads(match.group(0)) if match else {}
 
 
+def judge_prompt(item: dict, row: dict, faithfulness: bool = False) -> str:
+    passages = ""
+    if faithfulness:
+        passages = "Passages the assistant was given:\n" + "\n\n".join(
+            f"[{n}] {p}" for n, p in enumerate(row["passages"], 1)) + "\n\n"
+    return JUDGE_PROMPT.format(
+        question=item["question"], reference=item.get("answer") or NO_ANSWER, passages=passages,
+        answer=row["text"], faithful_key=FAITHFUL_KEY if faithfulness else "")
+
+
+def ask_judge(llm: LLM, prompt: str) -> tuple[dict, int]:
+    """The verdict and the tokens it took. Malformed verdicts are asked for again, with some randomness;
+    after three of them the verdict is empty."""
+    tokens = 0
+    for attempt in range(3):
+        completion = llm.chat([{"role": "user", "content": prompt}], max_tokens=600,
+                              temperature=0 if attempt == 0 else 0.5, json_mode=True)
+        tokens += completion.prompt_tokens + completion.completion_tokens
+        try:
+            verdict = parse_json(completion.text)
+        except json.JSONDecodeError:
+            verdict = {}
+        if "declined" in verdict and "correct" in verdict:
+            return verdict, tokens
+    return {}, tokens
+
+
 def pick_judge(provider: str) -> str:
     """First preferred judge model the provider currently serves (preview models come and go)."""
     try:
@@ -197,33 +225,24 @@ def judge(args) -> None:
     questions = {q["id"]: q for q in load_questions()}
     throttle = Throttle(args.tpm)
     todo = [a for a in answers.values() if a["id"] not in done]
-    print(f"Judging {len(todo)} answers from {args.run} with {llm.name}")
+    todo.sort(key=lambda a: is_standard_refusal(a["text"]))     # last, so a run cut short lacks the clearest ones
+    print(f"Judging {len(todo)} answers from {args.run} with {llm.name}", flush=True)
+    malformed = 0
     for i, row in enumerate(todo, 1):
-        item = questions[row["id"]]
-        passages = ""
-        if args.faithfulness:
-            passages = "Passages the assistant was given:\n" + "\n\n".join(
-                f"[{n}] {p}" for n, p in enumerate(row["passages"], 1)) + "\n\n"
-        prompt = JUDGE_PROMPT.format(
-            question=item["question"], reference=item.get("answer") or NO_ANSWER, passages=passages,
-            answer=row["text"], faithful_key=FAITHFUL_KEY if args.faithfulness else "")
+        prompt = judge_prompt(questions[row["id"]], row, args.faithfulness)
         throttle.wait(expected=len(prompt) // 3)
-        verdict, tokens = {}, 0
-        for attempt in range(3):     # retry malformed verdicts, with some randomness after the first try
-            completion = llm.chat([{"role": "user", "content": prompt}], max_tokens=600,
-                                  temperature=0 if attempt == 0 else 0.5, json_mode=True)
-            tokens += completion.prompt_tokens + completion.completion_tokens
-            try:
-                verdict = parse_json(completion.text)
-            except json.JSONDecodeError:
-                verdict = {}
-            if "declined" in verdict and "correct" in verdict:
-                break
+        verdict, tokens = ask_judge(llm, prompt)
         throttle.record(tokens)
+        if not verdict:      # not saved, because a missing grade would count as a wrong answer: a rerun asks again
+            malformed += 1
+            print(f"  [{i}/{len(todo)}] {row['id']} no valid verdict", flush=True)
+            continue
         key = hashlib.sha1(prompt.encode()).hexdigest()[:12]
         append_jsonl(path, {"id": row["id"], "judge": llm.name, "prompt_hash": key, **verdict})
         print(f"  [{i}/{len(todo)}] {row['id']} declined={verdict.get('declined')} "
               f"correct={verdict.get('correct')} faithful={verdict.get('faithful')}", flush=True)
+    if malformed:
+        raise SystemExit(f"{malformed} answers got no valid verdict: run the same command again")
 
 
 def saved_runs() -> list[str]:

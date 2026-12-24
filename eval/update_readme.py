@@ -171,6 +171,18 @@ def arms_section(comparison) -> list[str]:
     return lines
 
 
+def second_judge_section(result) -> list[str]:
+    """The offline runs as graded by each judge, and how far the judges agree, from eval/second_judge.py."""
+    lines = ["| Judge | v1 fully correct | v2 fully correct | Difference | 95% confidence interval | p-value |",
+             "|---|---|---|---|---|---|"]
+    for judge, r in result["judges"].items():
+        low, high = r["ci95"]
+        lines.append(f"| {judge.split('/')[-1]} | {r['v1-ollama']:.1%} | {r['v2-ollama']:.1%} | "
+                     f"{100 * r['difference']:+.1f} points | {100 * low:+.1f} to {100 * high:+.1f} | {r['p']:.3f} |")
+    return lines + ["", f"The two judges agree on {result['agreement']:.1%} of the {result['answers']} answers "
+                        f"({result['questions']} questions, two pipelines). Cohen's kappa is {result['kappa']:.2f}."]
+
+
 def replace_block(text: str, tag: str, lines: list[str]) -> str:
     start, end = f"<!-- {tag}:START -->", f"<!-- {tag}:END -->"
     if start not in text or not lines:
@@ -194,6 +206,8 @@ def main():
     text = replace_block(text, "ABLATION", ablation_table(retrieval) if retrieval else [])
     comparison = load("comparison_test.json")
     text = replace_block(text, "ARMS", arms_section(comparison) if comparison else [])
+    judges = load("second_judge.json")
+    text = replace_block(text, "JUDGES", second_judge_section(judges) if judges else [])
     stair = load("stair_test_gpt-oss-20b.json")
     text = replace_block(text, "STAIR", stair_table(stair) if stair else [])
     README.write_text(text)

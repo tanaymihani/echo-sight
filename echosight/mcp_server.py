@@ -9,6 +9,7 @@ server needs no model or API key: only the local retriever.
 """
 
 import json
+import threading
 from types import SimpleNamespace
 
 from mcp.server.mcpserver import MCPServer
@@ -22,23 +23,25 @@ INSTRUCTIONS = ("Look things up in Northeastern University's Code of Student Con
 def build_server(toolbox: Agent | None = None) -> MCPServer:
     """The MCP server. `toolbox` is an Agent whose tools to expose (built lazily from the real index if None)."""
     server = MCPServer("echo-sight", instructions=INSTRUCTIONS)
-    tools = {"agent": toolbox}
+    lock = threading.Lock()     # clients may call tools in parallel: load the models once, search one at a time
 
-    def agent() -> Agent:
-        if tools["agent"] is None:
-            from echosight.retrieval import Retriever
-            tools["agent"] = Agent(Retriever(), llm=SimpleNamespace(name="tools-only"))   # no model calls
-        return tools["agent"]
+    def run(name: str, args: dict) -> dict:
+        nonlocal toolbox
+        with lock:
+            if toolbox is None:
+                from echosight.retrieval import Retriever
+                toolbox = Agent(Retriever(), llm=SimpleNamespace(name="tools-only"))      # no model calls
+            return json.loads(toolbox._run_tool(name, args, [], section_limit=None))
 
     @server.tool(description="Search the Code of Student Conduct. Returns the most relevant passages, "
                              "each with a number, its section and its page.")
     def search_code(query: str) -> dict:
-        return json.loads(agent()._run_tool("search_code", {"query": query}, []))
+        return run("search_code", {"query": query})
 
     @server.tool(description="Read one section of the Code by its number in the table of contents, for "
                              "example 6.3.3. The echosight://table-of-contents resource lists the numbers.")
     def read_section(number: str) -> dict:
-        return json.loads(agent()._run_tool("read_section", {"number": number}, []))
+        return run("read_section", {"number": number})
 
     @server.resource("echosight://table-of-contents", name="table-of-contents", mime_type="text/plain",
                      description="Numbered table of contents of the Code of Student Conduct")

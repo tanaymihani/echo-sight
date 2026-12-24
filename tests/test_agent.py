@@ -91,3 +91,22 @@ def test_unknown_section_is_reported_to_the_model():
     agent = agent_with([(None, [call("read_section", {"number": "99"})]), ("I couldn't find that.", None)])
     agent.ask("?")
     assert "unknown tool or section" in agent.llm.seen[1][0][-1]["content"]
+
+
+def test_arguments_that_are_not_an_object_get_an_error_reply_not_a_crash():
+    for arguments in ("null", '"graffiti"', "[1]", "{broken"):
+        bad = SimpleNamespace(id="t1", function=SimpleNamespace(name="search_code", arguments=arguments))
+        agent = agent_with([(None, [bad]), ("I couldn't find that.", None)])
+        agent.ask("?")
+        assert "no query" in agent.llm.seen[1][0][-1]["content"]
+
+
+def test_a_long_section_says_how_much_of_it_is_shown():
+    agent, long = agent_with([]), ("Sanctions",)
+    agent.section_paths = {"6.12": DOXING, "7": long}
+    agent.retriever.chunks = CHUNKS + [chunk(10 + i, "Sanctions", long) for i in range(8)]
+    shown = json.loads(agent._run_tool("read_section", {"number": "7"}, []))
+    assert len(shown["passages"]) == 6 and "first 6 of this section's 8 passages" in shown["note"]
+    whole = json.loads(agent._run_tool("read_section", {"number": 7}, [], section_limit=None))
+    assert len(whole["passages"]) == 8 and "note" not in whole
+    assert "note" not in json.loads(agent._run_tool("read_section", {"number": "6.12"}, []))

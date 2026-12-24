@@ -99,10 +99,10 @@ class GraphState(TypedDict, total=False):
 
 
 def route_after_verifier(state: GraphState, caps: GraphCaps = GraphCaps()) -> Literal["end", "retry", "abstain"]:
+    if state.get("verdict") == "pass":          # a verified answer is kept, even if checking it crossed a cap
+        return "end"
     if state.get("cap"):
         return "abstain"
-    if state.get("verdict") == "pass":
-        return "end"
     return "retry" if state.get("iteration", 0) < caps.max_iterations else "abstain"
 
 
@@ -112,6 +112,16 @@ def parse_json(text: str) -> dict:
         return json.loads(match.group(0)) if match else {}
     except json.JSONDecodeError:
         return {}
+
+
+def as_list(value) -> list:
+    """A list field of a model's JSON reply. A bare string counts as one item, anything else as none."""
+    return value if isinstance(value, list) else [value] if isinstance(value, str) else []
+
+
+def as_bool(value) -> bool | None:
+    """A true/false field of a model's JSON reply (the string "false" counts), or None if it is neither."""
+    return {"true": True, "false": False}.get(str(value).strip().lower())
 
 
 def deterministic_check(draft: str, n_passages: int) -> list[str]:
@@ -180,9 +190,9 @@ class GraphAgent:
         text, usage = self._chat({**state, **update}, messages, json_mode=True, max_tokens=600)
         reply = parse_json(text)
         plan = [{"tool": "search_code", "args": {"query": str(q)[:200]}}
-                for q in reply.get("searches", [])[:2] if isinstance(q, str) and q.strip()]
+                for q in as_list(reply.get("searches"))[:2] if isinstance(q, str) and q.strip()]
         plan += [{"tool": "read_section", "args": {"number": str(n)}}
-                 for n in reply.get("sections", [])[:1] if str(n) in self.tools.section_paths]
+                 for n in as_list(reply.get("sections"))[:1] if str(n) in self.tools.section_paths]
         if not plan:                                   # an unusable plan still searches the question itself
             plan = [{"tool": "search_code", "args": {"query": state["question"][:200]}}]
         update.update(usage, plan=plan, iteration=state.get("iteration", 0) + (1 if retrying else 0))
@@ -243,12 +253,18 @@ class GraphAgent:
                 problems = ["the passages found did not answer the question"]
         elif not problems:
             text = "\n\n".join(f"[{n}] {h.chunk.text}" for n, h in enumerate(passages, 1))
-            reply, usage = self._chat({**state, **update}, [{"role": "user", "content": VERIFIER_PROMPT.format(
-                passages=text, answer=draft)}], json_mode=True, max_tokens=500)
-            verdict = parse_json(reply)
-            llm_checked = True
-            if verdict.get("supported") is False:
-                problems = [str(p) for p in verdict.get("problems", [])][:3] or ["a claim is not supported"]
+            request = [{"role": "user", "content": VERIFIER_PROMPT.format(passages=text, answer=draft)}]
+            for max_tokens in (500, 1000):              # an unusable reply, e.g. cut off, is asked for once more
+                reply, used = self._chat({**state, **update, **usage}, request, json_mode=True, max_tokens=max_tokens)
+                usage = {**usage, **used}
+                verdict = parse_json(reply)
+                supported = as_bool(verdict.get("supported"))
+                if supported is not None:
+                    break
+            llm_checked = supported is not None
+            if not supported:                           # an answer that could not be checked does not pass
+                problems = [str(p) for p in as_list(verdict.get("problems")) if p][:3] or [
+                    "a claim is not supported" if llm_checked else "the answer could not be checked"]
         passed = not problems
         record = {"round": state.get("iteration", 0), "verdict": "pass" if passed else "fail",
                   "reasons": problems, "uncited": uncited_sentences(draft), "llm_checked": llm_checked}

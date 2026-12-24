@@ -35,13 +35,15 @@ class FakeSpeaker:
 class FakeAssistant:
     """Replays a script: a string is an answer, an exception is raised."""
 
-    def __init__(self, script, provider="groq"):
-        self.script, self.histories = list(script), []
-        self.llm = SimpleNamespace(cfg=SimpleNamespace(provider=provider, model="some-model"))
+    def __init__(self, script, provider="groq", calls_per_question=1):
+        self.script, self.histories, self.calls_per_question = list(script), [], calls_per_question
+        self.llm = SimpleNamespace(cfg=SimpleNamespace(provider=provider, model="some-model"), calls=0,
+                                   free_prompt_cache=lambda: None)
         self.retriever = SimpleNamespace(search=lambda query: [])
 
     def ask(self, question, on_text=None, history=None):
         self.histories.append(list(history or []))
+        self.llm.calls += self.calls_per_question
         step = self.script.pop(0)
         if isinstance(step, BaseException):
             raise step
@@ -116,10 +118,15 @@ def test_ctrl_c_during_an_answer_stops_speech_and_returns_to_the_prompt(monkeypa
     assert speaker.stopped == 1 and "You can appeal." in speaker.said
 
 
-@pytest.mark.parametrize("questions, reloads", [(9, 0), (10, 1)])
-def test_long_offline_sessions_free_the_local_models_memory(monkeypatch, questions, reloads):
-    assistant, freed = FakeAssistant(["Yes."] * questions, "ollama"), []
-    assistant.llm.free_prompt_cache = lambda: freed.append(True)
+@pytest.mark.parametrize("questions, calls, reloads", [(9, 1, 0), (10, 1, 1), (6, 4, 2)])     # 4 calls: graph mode
+def test_long_offline_sessions_free_the_local_models_memory(monkeypatch, questions, calls, reloads):
+    assistant, freed = FakeAssistant(["Yes."] * questions, "ollama", calls), []
+
+    def free():
+        freed.append(True)
+        assistant.llm.calls = 0
+
+    assistant.llm.free_prompt_cache = free
     monkeypatch.setattr(app.threading, "Thread", lambda target, daemon: SimpleNamespace(start=target))
     run_app(monkeypatch, assistant, ["A question?"] * questions + [""])
     assert len(freed) == reloads

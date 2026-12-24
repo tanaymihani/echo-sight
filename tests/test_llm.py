@@ -1,6 +1,6 @@
 import httpx
 import pytest
-from openai import BadRequestError
+from openai import APIError, BadRequestError
 
 from echosight.config import LLMConfig
 from echosight.llm import LLM
@@ -44,6 +44,24 @@ def test_rejected_optional_parameter_is_dropped_and_remembered():
     assert completions.requests[2]["extra_body"] == {"reasoning_effort": "low"}
 
 
+def test_json_mode_is_dropped_when_the_local_engine_has_none():
+    from openai import InternalServerError
+
+    class NoJsonMode(FakeCompletions):
+        def create(self, **request):
+            self.requests.append(request)
+            if "response_format" in request:
+                response = httpx.Response(501, request=httpx.Request("POST", "http://localhost:11434"))
+                raise InternalServerError("Error code: 501 - structured output is unavailable", response=response, body=None)
+            return []
+
+    completions = NoJsonMode([])
+    llm = llm_with(completions, "qwen3.5:4b")
+    llm.chat([{"role": "user", "content": "plan"}], json_mode=True)
+    llm.chat([{"role": "user", "content": "plan again"}], json_mode=True)
+    assert ["response_format" in r for r in completions.requests] == [True, False, False]     # remembered
+
+
 def test_other_bad_requests_still_raise():
     llm = llm_with(FakeCompletions(["messages: field required"]))
     with pytest.raises(BadRequestError):
@@ -60,6 +78,27 @@ def test_rate_limit_wait_is_read_from_the_provider_message():
     from echosight.llm import retry_delay
     assert retry_delay(rate_limited("Please try again in 14m24s.")) == 14 * 60 + 24 + 2
     assert retry_delay(rate_limited("Please try again in 1h2m3s.")) == 3600 + 120 + 3 + 2
+    assert retry_delay(rate_limited("Please try again in 7.66s.")) == pytest.approx(7.66 + 2)
+    assert retry_delay(rate_limited("Please try again in 450ms.")) == 5 + 2          # not 450 minutes
+    assert retry_delay(rate_limited("Please try again in 1m450ms.")) == pytest.approx(60.45 + 2)
+    assert retry_delay(rate_limited("Rate limit reached.")) == 5 + 2
+
+
+def test_a_reply_rejected_as_invalid_json_comes_back_empty():
+    class CutOff:
+        def __init__(self, code):
+            self.code = code
+
+        def create(self, **request):
+            yield type("Event", (), {"usage": None, "choices": [type("Choice", (), {
+                "delta": type("Delta", (), {"content": '{"supported": tr'})()})()]})()
+            raise APIError("Failed to generate JSON.", httpx.Request("POST", "https://api.example.com"),
+                           body={"code": self.code})
+
+    messages = [{"role": "user", "content": "hi"}]
+    assert llm_with(CutOff("json_validate_failed")).chat(messages, json_mode=True).text == ""
+    with pytest.raises(APIError):
+        llm_with(CutOff("server_error")).chat(messages, json_mode=True)
 
 
 def test_evaluation_runs_wait_out_rate_limits_instead_of_failing(monkeypatch):
@@ -86,6 +125,26 @@ def test_evaluation_runs_wait_out_rate_limits_instead_of_failing(monkeypatch):
     flaky.attempts = 0
     llm.chat([{"role": "user", "content": "hi"}])             # an evaluation run waits and retries
     assert slept == [5.0 + 2.0] and flaky.attempts == 2
+
+
+def test_long_waits_are_checked_every_minute(monkeypatch):
+    import echosight.llm as llm_module
+
+    class RefillsAfterThreeTries:
+        attempts = 0
+
+        def create(self, **request):
+            self.attempts += 1
+            if self.attempts <= 3:
+                raise rate_limited("Please try again in 14m24s.")      # Groq says this however little time is left
+            return []
+
+    slept = []
+    monkeypatch.setattr(llm_module.time, "sleep", slept.append)
+    monkeypatch.setenv("ECHO_RATE_LIMIT_WAIT", "1")
+    llm = llm_with(RefillsAfterThreeTries())
+    llm.chat([{"role": "user", "content": "hi"}])
+    assert slept == [60, 60, 60] and llm.waited_s == 180
 
 
 def test_only_local_models_are_reloaded_to_free_memory(monkeypatch):

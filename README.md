@@ -131,8 +131,9 @@ PDF ──► heading parser ──► heading-aware chunks ──┬──► B
 `python app.py --agent` ([echosight/agent.py](echosight/agent.py)) replaces the fixed retrieve-then-answer step
 with tool calls. The model gets two tools and decides what to look up: `search_code` runs the retriever, and
 `read_section` opens a section by its number in the table of contents, which is in the system prompt, as in
-[STAIR](#stair-table-of-contents-routing). It writes its own search words, and it can search again or open a section
-if the first search misses. In the test run it scored highest of the four answer modes (see the results below).
+[STAIR](#stair-table-of-contents-routing). For the two longest sections it returns the first 6 passages and says how
+many there are. The model writes its own search words, and it can search again or open a section if the first search
+misses. In the test run it scored highest of the four answer modes (see the results below).
 
 ### Multi-agent mode (LangGraph)
 
@@ -156,12 +157,13 @@ question ─► planner ─► tools ─► answerer ─► verifier ─── p
   says it couldn't find the answer.
 - **Verifier** checks the draft in two steps. Code checks first: every cited number must be a passage that was
   actually retrieved, and sentences without a citation are flagged. Then a short model check that each
-  sentence is supported by the passage it cites.
+  sentence is supported by the passage it cites. A draft whose check comes back unreadable twice is rejected.
 
 If the verifier rejects a draft, the planner gets the verifier's notes and tries again, at most twice. After
 that the graph abstains with the standard "I couldn't find that" answer. A refusal on the first round also
 gets one more look, because a refusal is often a search that missed. Each question has hard limits on graph
-steps (14), tool calls (9) and tokens (20,000), and the graph stops cleanly and records which limit fired.
+steps (14), tool calls (9) and tokens (20,000). When one fires, the graph stops cleanly, records which one it was,
+and gives an answer only if the verifier has already passed it.
 Every question writes one trace line with the nodes visited, the tool calls and their arguments, the passage
 ids, the verifier's verdicts and reasons, the tokens and the latency
 (`eval/results/e2e/graph-groq.trace.jsonl`).
@@ -182,6 +184,10 @@ themselves use the free tier. Accuracy differences come with paired bootstrap 95
 10,000 resamples and the p-value of an exact McNemar test. Testing six pairs makes a chance result more likely,
 so the p-values are also corrected for that (Holm's method), and a difference counts as clear only if the
 corrected p-value is below 0.05. Nothing was tuned on the test questions.
+
+Small fixes came after these runs, which were not repeated. `read_section` now says when it shows only part of a
+long section, which had come up on one question each for the agent and the graph. The verifier now rejects a draft
+when its own check is unreadable, where it used to let the draft pass.
 
 **Results.**
 
@@ -347,8 +353,9 @@ What the ablation shows:
 - **Reranker choice is a latency tradeoff.** bge-reranker-base scores 2–3 points higher but takes about
   1.1 s per query on CPU. For a voice interface the 0.2–0.3 s MiniLM model is the better default; switch with
   `RetrievalConfig.reranker`.
-- **Chunk size.** 400-character chunks separate definitions from the context they need. 1200 is within
-  noise of 800 (−1.3 points Hit@1 on test, +3.8 on dev) but sends the LLM 50% more text.
+- **No chunk size is clearly best.** Against 800 characters, 400 gained 1.3 points of Hit@1 on dev but lost 9.1 on
+  test, and 1200 gained 3.8 on dev but lost 1.3 on test. 800 stays as the middle choice, since 1200 sends the LLM up
+  to 50% more text.
 
 ### STAIR: table-of-contents routing
 
@@ -410,6 +417,8 @@ python eval/e2e_eval.py generate --system v1 --provider ollama    # original pip
 python eval/e2e_eval.py judge --run v2-groq --faithfulness
 python eval/e2e_eval.py judge --run v2-ollama
 python eval/e2e_eval.py judge --run v1-ollama
+python eval/second_judge.py grade                  # a second judge grades both offline runs (about 154 requests)
+python eval/second_judge.py report                 # how far the two judges agree
 python eval/stair_eval.py --split test             # STAIR ToC routing (section + chunk level)
 python eval/stair_gate.py                          # end-to-end effect of the STAIR scope gate
 python eval/e2e_eval.py report
@@ -496,22 +505,24 @@ echosight/
 app.py            command-line assistant
 ingest.py         build the index
 eval/             question set, v1 reproduction, retrieval/end-to-end/listening evaluations, four-arm
-                  comparison (compare_arms.py, latency_eval.py, run_graph_eval.sh), results
+                  comparison (compare_arms.py, latency_eval.py, run_graph_eval.sh), a check of the judge
+                  (second_judge.py), results
 tests/            unit tests (parser, chunker, retrieval, RAG logic, agents, MCP server, speech, eval metrics)
 ```
 
 ## Limitations
 
 - **Free-tier capacity.** Groq's free tier allows about 8,000 tokens per minute and 100 requests per day for each
-  model used here (December 2026), plus a daily token limit. A tool-use or multi-agent answer takes several model calls and 3,000 to 4,000 tokens, so a
-  full evaluation of those modes takes days on the free tier.
+  model used here (December 2026), plus a daily token limit. A tool-use or multi-agent answer takes several model
+  calls and 3,000 to 4,000 tokens, so a full evaluation of those modes takes days on the free tier.
 - **Prompt example.** The yes/no instruction in the standard prompt ([echosight/prompts.py](echosight/prompts.py))
   uses the example "Will I get in trouble?", worded like one test question (a089). The agent prompt uses a
   neutral example instead. In the four-arm comparison, the one-step, v2 and multi-agent modes use the standard
   prompt, so that one question could favour them over the tool-calling agent.
 - **Offline mode and memory.** On Apple silicon, Ollama 0.40 keeps every prompt it has seen in memory, about
   0.15 GB per question in the test run, and has no setting to limit it. Echo-Sight reloads the local model every
-  10 questions so an 8 GB laptop doesn't run out. A question asked during a reload waits a few seconds longer.
+  10 model calls so an 8 GB laptop doesn't run out. That is every 10 questions in the default mode and more often
+  with `--agent` or `--graph`. A question asked during a reload waits a few seconds longer.
 - **One document.** The parser relies on this PDF's font styles. A different handbook would need its
   heading styles mapped, or the PDF's structure tags read instead.
 - **Small test set.** With 77 answerable test questions, differences of 2 to 3 points between

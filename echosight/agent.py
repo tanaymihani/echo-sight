@@ -18,7 +18,7 @@ from echosight.retrieval import Hit, Retriever
 from echosight.toc import number_sections
 
 MAX_TOOL_ROUNDS = 3          # after this the model must answer with what it has
-SECTION_PASSAGES = 6         # read_section returns at most this many passages of a long section
+SECTION_PASSAGES = 6         # read_section returns at most this many passages of a long section, and says so
 
 
 def tool_schemas(section_numbers: list[str]) -> list[dict]:
@@ -57,14 +57,20 @@ class Agent:
         self.system = AGENT_PROMPT.format(toc=toc_text())
         self.tools = tool_schemas(self.numbers)
 
-    def _run_tool(self, name: str, args: dict, passages: list[Hit]) -> str:
-        if name == "search_code":
-            found = self.retriever.search(str(args.get("query", ""))[:300])
-        elif name == "read_section" and args.get("number") in self.section_paths:
-            path = self.section_paths[args["number"]]
-            found = [Hit(c, 1.0) for c in self.retriever.chunks if c.path == path][:SECTION_PASSAGES]
+    def _run_tool(self, name: str, args: dict, passages: list[Hit],
+                  section_limit: int | None = SECTION_PASSAGES) -> str:
+        note = None
+        if name == "search_code" and str(args.get("query") or "").strip():
+            found = self.retriever.search(str(args["query"])[:300])
+        elif name == "read_section" and str(args.get("number")) in self.section_paths:
+            path = self.section_paths[str(args["number"])]
+            section = [Hit(c, 1.0) for c in self.retriever.chunks if c.path == path]
+            found = section[:section_limit]
+            if len(found) < len(section):
+                note = (f"only the first {len(found)} of this section's {len(section)} passages; "
+                        "use search_code to find the rest")
         else:
-            return json.dumps({"error": f"unknown tool or section: {name} {args}"})
+            return json.dumps({"error": f"unknown tool or section, or no query: {name} {args}"})
         known = {p.chunk.id: n for n, p in enumerate(passages, 1)}
         results = []
         for hit in found:
@@ -73,7 +79,8 @@ class Agent:
                 known[hit.chunk.id] = len(passages)
             results.append({"number": known[hit.chunk.id], "section": hit.chunk.breadcrumb,
                             "page": hit.chunk.page, "text": hit.chunk.text})
-        return json.dumps({"passages": results} if results else {"passages": [], "note": "nothing found"})
+        note = note if results else "nothing found"
+        return json.dumps({"passages": results, "note": note} if note else {"passages": results})
 
     def ask(self, question: str, on_text: Callable[[str], None] | None = None,
             history: list[tuple[str, str]] | None = None) -> Answer:
@@ -98,6 +105,8 @@ class Agent:
                 try:
                     args = json.loads(call.function.arguments or "{}")
                 except json.JSONDecodeError:
+                    args = {}
+                if not isinstance(args, dict):      # valid JSON, but null or a bare string
                     args = {}
                 t = time.perf_counter()
                 result = self._run_tool(call.function.name, args, passages)

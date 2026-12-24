@@ -144,7 +144,7 @@ def main(argv: list[str] | None = None) -> None:
         assistant.retriever.search("warm up the search models")
     listener = Listener() if args.voice else None
     speaker.say("Echo-Sight is ready. Ask a question about the Code of Student Conduct.")
-    history, last, answered = [], None, 0
+    history, last = [], None
     while True:
         wait_for_speech(speaker)
         try:
@@ -168,8 +168,7 @@ def main(argv: list[str] | None = None) -> None:
             continue
         if not last.refused:
             history.append((question, last.text))
-        answered += 1
-        if answered % LOCAL_REFRESH_EVERY == 0:    # offline mode: free Ollama's memory while the answer is read out
+        if assistant.llm.calls >= LOCAL_REFRESH_EVERY:     # offline: free Ollama's memory while the answer is read out
             threading.Thread(target=assistant.llm.free_prompt_cache, daemon=True).start()
     speaker.say("Goodbye.")
     wait_for_speech(speaker)

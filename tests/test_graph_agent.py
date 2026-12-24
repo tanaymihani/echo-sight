@@ -1,6 +1,8 @@
 import json
 
 from echosight.chunking import Chunk
+import pytest
+
 from echosight.graph_agent import GraphAgent, GraphCaps, route_after_verifier, trace_line
 from echosight.llm import Completion
 from echosight.prompts import REFUSAL
@@ -47,7 +49,8 @@ def test_routing_rules():
     assert route_after_verifier({"verdict": "fail", "iteration": 0}, caps) == "retry"
     assert route_after_verifier({"verdict": "fail", "iteration": 1}, caps) == "retry"
     assert route_after_verifier({"verdict": "fail", "iteration": 2}, caps) == "abstain"
-    assert route_after_verifier({"verdict": "pass", "iteration": 0, "cap": "max_tokens"}, caps) == "abstain"
+    assert route_after_verifier({"verdict": "fail", "iteration": 0, "cap": "max_tokens"}, caps) == "abstain"
+    assert route_after_verifier({"verdict": "pass", "iteration": 0, "cap": "max_tokens"}, caps) == "end"
 
 
 def test_pass_goes_to_end():
@@ -81,6 +84,43 @@ def test_token_cap_abstains_and_is_recorded():
     _, answer = run([PLAN, "Graffiti is vandalism [1].", OK], GraphCaps(max_tokens=150))
     assert answer.text == REFUSAL and answer.graph["cap"] == "max_tokens"
     assert answer.graph["nodes"][-1] == "abstain"
+
+
+def test_a_verified_answer_is_kept_when_checking_it_crosses_the_token_cap():
+    _, answer = run([PLAN, "Graffiti is vandalism [1].", OK], GraphCaps(max_tokens=250))
+    assert answer.text == "Graffiti is vandalism [1]." and not answer.graph["abstained"]
+    assert answer.graph["cap"] == "max_tokens" and answer.tokens == 300
+
+
+@pytest.mark.parametrize("plan, query", [
+    ({"searches": "graffiti", "sections": None}, "graffiti"),                  # a bare string is one search
+    ({"searches": None, "sections": 5}, "Is graffiti a violation?"),           # nothing usable: search the question
+    ("", "Is graffiti a violation?"),                                          # Groq rejected the reply as invalid JSON
+])
+def test_odd_plans_still_lead_to_a_lookup(plan, query):
+    _, answer = run([plan, "Graffiti is vandalism [1].", OK])
+    assert [c["args"] for c in answer.graph["tool_calls"]] == [{"query": query}]
+    assert answer.text == "Graffiti is vandalism [1]."
+
+
+def test_an_unusable_review_is_asked_for_once_more():
+    agent, answer = run([PLAN, "Graffiti is vandalism [1].", "", OK])
+    assert answer.text == "Graffiti is vandalism [1]." and answer.graph["iterations"] == 0
+    assert len(agent.llm.calls) == 4 and answer.tokens == 400                  # both reviews are counted
+
+
+def test_an_answer_that_could_not_be_checked_does_not_pass():
+    _, answer = run([PLAN, "Claim [1].", "It looks fine.", {"problems": None}] * 3)
+    assert answer.text == REFUSAL and answer.graph["abstained"]
+    assert all(v["reasons"] == ["the answer could not be checked"] and not v["llm_checked"]
+               for v in answer.graph["verdicts"])
+
+
+def test_false_written_as_a_string_is_a_rejection():
+    _, answer = run([PLAN, "It costs $500 [1].", {"supported": "false", "problems": "the $500 fine is made up"},
+                     PLAN, "Graffiti is vandalism [1].", OK])
+    assert answer.graph["verdicts"][0]["reasons"] == ["the $500 fine is made up"]
+    assert answer.text == "Graffiti is vandalism [1]."
 
 
 def test_tool_call_cap_abstains():

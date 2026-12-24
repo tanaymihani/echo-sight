@@ -16,6 +16,8 @@ $PY eval/e2e_eval.py generate --system v2 --provider groq       # default mode
 $PY eval/e2e_eval.py judge --run v2-groq --faithfulness
 $PY eval/e2e_eval.py judge --run v2-ollama
 $PY eval/e2e_eval.py judge --run v1-ollama
+ECHO_RATE_LIMIT_WAIT=1 $PY eval/second_judge.py grade             # more than one day of the free tier's requests
+$PY eval/second_judge.py report
 $PY eval/stair_eval.py --split dev
 $PY eval/stair_eval.py --split test
 $PY eval/stair_gate.py
