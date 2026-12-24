@@ -5,23 +5,28 @@
 
 All arms are answered by the same model (Groq gpt-oss-120b) and graded by the same judge (qwen3.8-27b).
 Accuracy counts fully correct answers to answerable questions plus correct refusals of out-of-scope ones.
-Differences come with paired bootstrap 95% confidence intervals over 10,000 resamples of the questions.
-Writes eval/results/comparison_test.json and .md. Arms that are still running show as pending.
+Differences come with paired bootstrap 95% confidence intervals over 10,000 resamples of the questions and an
+exact McNemar test. A difference counts as clear only if its p-value is below 0.05 after Holm's correction for
+testing every pair of modes. Latency comes from eval/latency_eval.py, which times the modes side by side.
+Writes eval/results/comparison_test.json and .md, which eval/update_readme.py puts in the README. Arms that are
+still running show as pending.
 """
 
 import json
+import math
+from itertools import combinations
 
 import numpy as np
-from common import RESULTS, is_relevant, load_questions, mean, percentile
+from common import RESULTS, is_relevant, load_questions, mean
 
 from echosight.rag import build_messages, cited_numbers, is_refusal
 
 E2E = RESULTS / "e2e"
 ARMS = [("onestep-groq", "One-step"), ("v2-groq", "v2 pipeline"), ("agent-groq", "Tool-calling agent"),
-        ("graph-groq", "LangGraph graph")]
+        ("graph-groq", "LangGraph graph")]      # simplest first
 # Groq list prices for openai/gpt-oss-120b (console.groq.com/docs/models, read 2026-12-17), USD per token.
 PRICE = {"prompt": 0.33 / 1e6, "completion": 0.71 / 1e6}
-RESAMPLES, SEED = 10_000, 0
+RESAMPLES, SEED, ALPHA = 10_000, 0, 0.05
 
 
 def load(path):
@@ -55,8 +60,9 @@ def summarize(run, items):
         return row
     rows = [answers[q["id"]] for q in answered]
     row["model"] = rows[0]["model"]
-    row["latency_mean_s"] = mean(r["timings"]["total_s"] for r in rows)
-    row["latency_p50_s"] = percentile([r["timings"]["total_s"] for r in rows], 50)
+    timing = RESULTS / "latency_dev.json"
+    row["latency_p50_s"] = (json.loads(timing.read_text())["modes"].get(run, {}).get("total_p50_s")
+                            if timing.exists() else None)
     row["tokens_mean"] = mean(r["tokens"] for r in rows)
     costs, estimated = [], False
     for q, r in zip(answered, rows):
@@ -105,6 +111,8 @@ def summarize(run, items):
         row["accuracy"] = mean(row["outcomes"].values())
         declined = [bool(verdicts[q["id"]].get("declined")) for q in judged_answerable]
         correct = [int(verdicts[q["id"]].get("correct", 0)) for q in judged_answerable]
+        oos = [bool(verdicts[q["id"]].get("declined")) for q in judged if q["type"] == "out_of_scope"]
+        row["oos_declined"], row["oos_total"] = sum(oos), len(oos)
         row["wrongly_declined"] = mean(declined)
         row["wrong_answers"] = mean((not d) and c == 0 for d, c in zip(declined, correct))
         row["partly_correct"] = mean((not d) and c == 1 for d, c in zip(declined, correct))
@@ -118,8 +126,38 @@ def paired_bootstrap(a: dict, b: dict) -> dict:
     rng = np.random.default_rng(SEED)
     samples = diff[rng.integers(0, len(diff), size=(RESAMPLES, len(diff)))].mean(axis=1)
     low, high = np.percentile(samples, [2.5, 97.5])
-    return {"difference": float(diff.mean()), "ci95": [float(low), float(high)],
-            "significant": bool(low > 0 or high < 0)}
+    return {"difference": float(diff.mean()), "ci95": [float(low), float(high)]}
+
+
+def mcnemar_exact(a: dict, b: dict) -> dict:
+    """Exact two-sided McNemar test: of the questions only one mode got right, is the split uneven?"""
+    only_a, only_b = sum(a[i] > b[i] for i in a), sum(b[i] > a[i] for i in a)
+    n = only_a + only_b
+    tail = sum(math.comb(n, k) for k in range(min(only_a, only_b) + 1)) / 2 ** n
+    return {"only_a": only_a, "only_b": only_b, "p": min(1.0, 2 * tail)}
+
+
+def holm(p_values: list[float]) -> list[float]:
+    """Holm-adjusted p-values, so that testing many pairs doesn't make a chance difference look real."""
+    order = sorted(range(len(p_values)), key=p_values.__getitem__)
+    adjusted, largest = [0.0] * len(p_values), 0.0
+    for rank, i in enumerate(order):
+        largest = max(largest, min(1.0, (len(p_values) - rank) * p_values[i]))
+        adjusted[i] = largest
+    return adjusted
+
+
+def compare_all(rows: dict) -> list[dict]:
+    """Every pair of fully graded modes, the later one in ARMS first ("graph vs one-step")."""
+    label = dict(ARMS)
+    pairs = [(a, b) for b, a in combinations([run for run, _ in ARMS if "outcomes" in rows[run]], 2)]
+    pairs.sort(key=lambda pair: -[run for run, _ in ARMS].index(pair[0]))
+    out = [{"a": a, "b": b, "label": f"{label[a]} vs {label[b]}",
+            **paired_bootstrap(rows[a]["outcomes"], rows[b]["outcomes"]),
+            **mcnemar_exact(rows[a]["outcomes"], rows[b]["outcomes"])} for a, b in pairs]
+    for row, p in zip(out, holm([row["p"] for row in out])):
+        row.update(p_holm=p, clear=p < ALPHA)
+    return out
 
 
 def fmt(value, kind="pct"):
@@ -143,11 +181,7 @@ def main():
         common = set.intersection(*[j for j in judged if j]) if any(judged) else set()
         items = [q for q in items if q["id"] in common]
     rows = {run: summarize(run, items) for run, _ in ARMS}
-    comparisons = {}
-    graph = rows["graph-groq"]
-    for other in ("onestep-groq", "agent-groq", "v2-groq"):
-        if "outcomes" in graph and "outcomes" in rows[other]:
-            comparisons[f"graph vs {other}"] = paired_bootstrap(graph["outcomes"], rows[other]["outcomes"])
+    comparisons, graph = compare_all(rows), rows["graph-groq"]
 
     lines = ["| Metric | " + " | ".join(label for _, label in ARMS) + " |", "|---|" + "---|" * len(ARMS)]
 
@@ -157,7 +191,7 @@ def main():
             r = rows[run]
             value = r.get(key)
             if value is None and r["answered"] < r["n"]:
-                cells.append(f"pending ({r['answered']}/{r['n']} answered)" if key in ("latency_mean_s", "tokens_mean")
+                cells.append(f"pending ({r['answered']}/{r['n']} answered)" if key == "tokens_mean"
                              else "pending")
             else:
                 cell = fmt(value, kind) if value is not None else "n/a"
@@ -167,12 +201,13 @@ def main():
                 cells.append(cell)
         lines.append(f"| {label} | " + " | ".join(cells) + " |")
 
-    line("Accuracy (correct answers + correct abstentions)", "accuracy")
+    line("Accuracy (correct answers + correct refusals)", "accuracy")
     line("Answerable questions wrongly declined", "wrongly_declined")
     line("Wrong answers on answerable questions", "wrong_answers")
     line("Partly correct answers on answerable questions", "partly_correct")
+    line("Out-of-scope questions declined", "oos_declined", "int", lambda r: f" / {r['oos_total']}")
     line("Citation precision (code check)", "citation_precision")
-    line("Mean latency per question", "latency_mean_s", "s")
+    line("Median latency per question (timed side by side)", "latency_p50_s", "s")
     line("Mean tokens per question", "tokens_mean", "int")
     line("Mean cost per question (list price)", "cost_mean_usd", "usd", lambda r: " (est.)" if r["cost_estimated"] else "")
     text = "\n".join(lines)
@@ -187,10 +222,11 @@ def main():
         if graph.get("retries_compared"):
             notes.append(f"Retries that changed the judged outcome: {fmt(graph.get('retry_changed_outcome'))} of "
                          f"{graph['retries_compared']} ({graph['retry_fixed']} fixed, {graph['retry_broke']} broke).")
-    for name, c in comparisons.items():
-        notes.append(f"{name}: accuracy difference {c['difference']:+.1%}, 95% CI [{c['ci95'][0]:+.1%}, "
-                     f"{c['ci95'][1]:+.1%}], {'significant' if c['significant'] else 'not significant'} "
-                     f"(paired bootstrap, {RESAMPLES:,} resamples).")
+    for c in comparisons:
+        notes.append(f"{c['label']}: accuracy difference {c['difference']:+.1%}, 95% CI [{c['ci95'][0]:+.1%}, "
+                     f"{c['ci95'][1]:+.1%}] (paired bootstrap, {RESAMPLES:,} resamples); McNemar p {c['p']:.3f}, "
+                     f"{c['p_holm']:.3f} after Holm over {len(comparisons)} pairs: "
+                     f"{'clear' if c['clear'] else 'no clear'} difference.")
     if interim:
         notes.insert(0, f"INTERIM: only the {len(items)} test questions that every arm with judged answers has "
                         "completed; final numbers need all 92.")

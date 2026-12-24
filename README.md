@@ -27,28 +27,22 @@ separate dev split. See [Evaluation](#evaluation) for how each metric is compute
 
 **Answers**: 92 test questions (77 answerable, 15 out of scope).
 
-| Metric | v1 pipeline<br>(local qwen3.5:4b) | Echo-Sight offline<br>(local qwen3.5:4b) | Echo-Sight default<br>(Groq gpt-oss-120b) |
-|---|---|---|---|
-| Overall accuracy (correct answer or correct refusal) | 64.1% | 73.9% | 80.4% |
-| Answer accuracy (fully correct, LLM-judged) | 58.4% | 71.4% | 76.6% |
-| Partly or fully correct | 85.7% | 94.8% | 92.2% |
-| Faithful to the retrieved passages (LLM-judged) | — | — | 94.4% |
-| Citations point to the evidence | — | 85.7% | 94.4% |
-| Out-of-scope questions declined | 93.3% | 86.7% | 100.0% |
-| Answerable questions wrongly declined | 10.4% | 0.0% | 6.5% |
-| Required evidence in the LLM's context | 77.3% | 89.0% | 89.0% |
-| Tokens per question (prompt + answer) | 997 | 815 | 867 |
-| First spoken sentence, median | 6.9 s | 6.2 s | 0.9 s |
-| Full answer, median | 10.2 s | 8.0 s | 0.9 s |
-| Full answer, 95th percentile | 12.6 s | 10.9 s | 2.8 s |
+| Metric | v1 pipeline<br>(local qwen3.5:4b) | Echo-Sight offline<br>(local qwen3.5:4b) | Echo-Sight default<br>(Groq gpt-oss-120b) | Echo-Sight agent, tool use<br>(Groq gpt-oss-120b) |
+|---|---|---|---|---|
+| Overall accuracy (correct answer or correct refusal) | 64.1% | pending | 77.2% | 83.7% |
+| Answer accuracy (fully correct, LLM-judged) | 58.4% | pending | 74.0% | 83.1% |
+| Partly or fully correct | 85.7% | pending | 94.8% | 97.4% |
+| Faithful to the retrieved passages (LLM-judged) | — | — | 97.3% | 93.5% |
+| Citations point to the evidence | — | 86.7% | 93.2% | 94.7% |
+| Out-of-scope questions declined | 93.3% | pending | 93.3% | 86.7% |
+| Answerable questions wrongly declined | 10.4% | pending | 3.9% | 0.0% |
+| Required evidence in the LLM's context | 77.3% | 89.0% | 89.0% | 94.8% |
+| Tokens per question (prompt + answer) | 997 | 846 | 896 | 4,221 |
+| First spoken sentence, median | 6.9 s | 5.7 s | 0.9 s | 1.3 s |
+| Full answer, median | 10.2 s | 7.6 s | 1.0 s | 1.3 s |
+| Full answer, 95th percentile | 12.6 s | 11.0 s | 2.8 s | — |
 
-Judge: groq/qwen/qwen3.8-27b. Citation accuracy is computed without a judge. The v1 pipeline does not cite.
-
-*Note: the answer numbers above, and the STAIR gate results derived from them, were measured on 30 October
-2026, before the yes/no instruction in the answer prompt was reworded (see [Limitations](#limitations)). The
-Groq run has been repeated with the current prompt: 77.2% overall accuracy, 74.0% answer accuracy, 97.3%
-faithful, 93.3% of out-of-scope questions declined and 3.9% of answerable ones wrongly declined. The offline
-rerun has 18 of 92 questions done, and this section will be updated when it finishes.*
+Judge: groq/qwen/qwen3.8-27b. Citation accuracy is computed without a judge. The v1 pipeline does not cite. The agent's speed comes from the side-by-side timing under [Multi-agent mode](#multi-agent-mode-langgraph), where the default mode took 0.7 s.
 
 **Time until a screen-reader user hears the answer** (median over test questions)
 
@@ -56,37 +50,41 @@ rerun has 18 of 92 questions done, and this section will be updated when it fini
 |---|---|---|
 | Listen from the top of the PDF at 180 words/min | 30 min | 52 min |
 | Expert heading navigation at 360 words/min | 50 s | 99 s |
-| Echo-Sight offline (local qwen3.5:4b): first spoken sentence | 6.2 s | — |
+| Echo-Sight offline (local qwen3.5:4b): first spoken sentence | 5.7 s | — |
 | Echo-Sight default (Groq gpt-oss-120b): first spoken sentence | 0.9 s | — |
+| Echo-Sight agent, tool use (Groq gpt-oss-120b): first spoken sentence | 1.3 s | — |
 <!-- RESULTS:END -->
 
 What the end-to-end numbers show:
 
-- **The pipeline matters as much as the model.** With the same local 4B model, v2 answers 71.4% of questions
-  fully correctly against v1's 58.4%, and stops wrongly declining answerable ones (10.4% → 0%).
-- **Groq's errors are honest.** All 5 answerable questions it declined had no evidence in the 4 retrieved
-  passages, and it said so rather than guessing (faithfulness 94.4%). The local model
-  guesses more and gets more partial credit (94.8% partly or fully correct vs 92.2%). Retrieval on
-  everyday-language "scenario" questions is the main remaining weakness: Groq gets 64.3% of them fully
-  correct, against 92.6% of detail questions.
-- **Voice latency.** With Groq the first sentence is spoken in under a second (p50 0.9 s), more than 50× faster
-  than an expert navigating by headings.
+- **The pipeline matters as much as the model.** With the same local 4B model, v2 answered 71.4% of questions
+  fully correctly against v1's 58.4%, and stopped wrongly declining answerable ones (10.4% → 0%). Those v2
+  numbers are from the 30 October run, before a small change to the answer prompt. The offline rerun with the
+  current prompt is still being graded, so its accuracy shows as pending above.
+- **When the default mode declines, it has a reason.** All 3 answerable questions it declined had no evidence
+  in the 4 retrieved passages, and it said so rather than guessing. 97.3% of its answers were fully supported by
+  their passages.
+- **Everyday wording is the main weakness.** The default mode gets 57.1% of the "scenario" questions fully
+  correct, against 85.2% of detail questions. For half of the ones it misses (6 of 12), the evidence was not
+  among the retrieved passages. The tool-calling agent picks its own search words and gets 78.6% of them.
+- **Voice latency.** With Groq the first sentence is spoken after about a second, roughly 50× faster than an
+  expert navigating by headings.
 
 ### Example
 
-A real answer from the offline-mode test run (local qwen3.5:4b), shown in the app's output format. Answers
-vary slightly between runs because sampling temperature is 0.2. All three citations point to passages from
-the Medical Amnesty subsection.
+A real answer from the default mode, as the app prints it. Answers vary slightly between runs because the sampling
+temperature is 0.2.
 
 ```
-$ python app.py --provider ollama -q "My friend is dangerously drunk. Will I get in trouble if I call for help?"
+$ python app.py -q "My friend is dangerously drunk. Will I get in trouble if I call for help?"
 
-No, you will not get in trouble for calling for medical assistance [1]. You must stay with your friend
-until emergency help arrives to be protected by this policy [2]. However, the university can still take
-disciplinary action if they find out you violated the rules repeatedly [4].
-Sources: [1] Medical Amnesty, page 8; [2] Medical Amnesty, page 8; [4] Medical Amnesty, page 8
+No, you will not be subject to university disciplinary action for calling for help for a dangerously drunk
+friend. The policy states that neither the caller nor the student needing assistance will be disciplined for
+possession or consumption when emergency help is sought, and the caller must stay with the student until help
+arrives [1].
+Sources: [1] Medical Amnesty, page 8
 
-Spoken: "No, you will not get in trouble for calling for medical assistance. ... Source: Medical Amnesty, page 8."
+Spoken: "No, you will not be subject to university disciplinary action ... Source: Medical Amnesty, page 8."
 ```
 
 ## The problem
@@ -133,8 +131,8 @@ PDF ──► heading parser ──► heading-aware chunks ──┬──► B
 `python app.py --agent` ([echosight/agent.py](echosight/agent.py)) replaces the fixed retrieve-then-answer step
 with tool calls. The model gets two tools and decides what to look up: `search_code` runs the retriever, and
 `read_section` opens a section by its number in the table of contents, which is in the system prompt, as in
-[STAIR](#stair-table-of-contents-routing). If a first search misses, it searches again in policy wording or opens
-the right section.
+[STAIR](#stair-table-of-contents-routing). It writes its own search words, and it can search again or open a section
+if the first search misses. In the test run it scored highest of the four answer modes (see the results below).
 
 ### Multi-agent mode (LangGraph)
 
@@ -180,13 +178,71 @@ ids, the verifier's verdicts and reasons, the tokens and the latency
 Accuracy counts correct answers plus correct refusals. Citation precision is checked by code: the share of
 cited passages that contain the labelled evidence. Cost is the pay-as-you-go equivalent at Groq's list price
 for gpt-oss-120b ($0.33 per million input tokens and $0.71 per million output tokens, December 2026); the runs
-themselves use the free tier. Differences come with paired bootstrap 95% confidence intervals over 10,000
-resamples. Nothing was tuned on the test questions.
+themselves use the free tier. Accuracy differences come with paired bootstrap 95% confidence intervals over
+10,000 resamples and the p-value of an exact McNemar test. Testing six pairs makes a chance result more likely,
+so the p-values are also corrected for that (Holm's method), and a difference counts as clear only if the
+corrected p-value is below 0.05. Nothing was tuned on the test questions.
 
-**Results.** The comparison is still running. Groq's free tier allows about 100 requests a day for this model,
-and the graph makes three or more calls per question, so all four arms take about a week. The table will be
-added here when they finish. `python eval/compare_arms.py` builds it, with the confidence intervals, from
-whatever has finished so far.
+**Results.**
+
+<!-- ARMS:START -->
+| Metric | One-step | v2 pipeline | Tool-calling agent | LangGraph graph |
+|---|---|---|---|---|
+| Accuracy (correct answers + correct refusals) | 73.9% | 77.2% | **83.7%** | 75.0% |
+| Answerable questions wrongly declined | 6.5% | 3.9% | **0.0%** | 2.6% |
+| Wrong answers on answerable questions | 2.6% | **1.3%** | 2.6% | **1.3%** |
+| Partly correct answers on answerable questions | 22.1% | 20.8% | **14.3%** | 26.0% |
+| Out-of-scope questions declined | **15 / 15** | 14 / 15 | 13 / 15 | **15 / 15** |
+| Citation precision (code check) | **84.0%** | 78.6% | 78.3% | 74.8% |
+| Median latency per question, timed side by side | **0.47 s** | 0.73 s | 1.27 s | 2.06 s |
+| Mean tokens per question | **886** | 896 | 4,221 | 3,436 |
+| Cost per question at list price | **$0.0003** | $0.0004 (est.) | $0.0014 | $0.0013 |
+
+| Accuracy difference | Points | 95% confidence interval | p-value | p-value, corrected for 6 comparisons | Clear difference? |
+|---|---|---|---|---|---|
+| LangGraph graph vs One-step | +1.1 | -6.5 to +9.8 | 1.000 | 1.00 | No |
+| LangGraph graph vs v2 pipeline | -2.2 | -10.9 to +6.5 | 0.815 | 1.00 | No |
+| LangGraph graph vs Tool-calling agent | -8.7 | -18.5 to +1.1 | 0.134 | 0.67 | No |
+| Tool-calling agent vs One-step | +9.8 | +1.1 to +18.5 | 0.049 | 0.29 | No |
+| Tool-calling agent vs v2 pipeline | +6.5 | -3.3 to +16.3 | 0.286 | 1.00 | No |
+| v2 pipeline vs One-step | +3.3 | -4.3 to +12.0 | 0.607 | 1.00 | No |
+<!-- ARMS:END -->
+
+**The multi-agent graph did not beat the simpler modes.** It scored 1.1 points above the one-step baseline, 2.2
+below v2 and 8.7 below the tool-calling agent.
+
+**The tool-calling agent scored highest, but no difference here is clear.** Its 9.8-point lead over one-step is
+the closest: taken alone, its interval leaves out zero and its p-value is just under 0.05. Across six comparisons
+one result like that can turn up by chance, and it does not hold after the correction.
+
+**Where the agent gained.** Mostly on scenario questions, the ones asked in everyday words: 22 of 28 fully
+correct, against 17 for the graph, 16 for v2 and 15 for one-step. It rarely searched twice (1.04 lookups per
+question on average). What helped was choosing its own search words: "now the student is threatening to tank my
+grade" became a search for "retaliation witness grade threat". All the required evidence reached the model on 73
+of 77 answerable questions, against 68 for v2.
+
+**Where it fell short.** It answered two out-of-scope questions that it should have declined (a reporting deadline
+and a pet rule), and both answers stated things the Code doesn't say. The graph and one-step declined all 15.
+
+**What the verifier did.** It sent 27 of 92 questions back for another try (all 15 out-of-scope questions and 12
+answerable ones). Four retries changed the graded result: three went from wrong to right and one from right to
+wrong. No step, tool or token limit fired. The judge found one unsupported answer among the graph's 75, but more
+of its answers were only partly correct, and its citations were the least precise. It costs about four times as
+much as one-step, for no clear gain in accuracy.
+
+**Which mode to use.** The standard v2 mode stays the default: it makes one model call, answers in under a second,
+and no other mode is clearly more accurate. `--agent` is the one to try for questions in everyday words. It takes
+about half a second longer, but it uses almost five times the tokens, so the free tier allows far fewer questions.
+This comparison gives no reason to prefer `--graph`.
+
+**How speed was measured.** The accuracy runs can't be compared on speed. On the free tier many questions waited
+about 14 minutes for the next request, long enough for the laptop to move the search models out of memory, and
+one-step's search then took 1.4 s instead of 0.07 s. So [eval/latency_eval.py](eval/latency_eval.py) times all
+four modes on the same 8 dev questions, one after another, in rotating order, with the models warm. The order was
+the same on 7 of the 8 questions. That gives a fair ranking, not exact times.
+
+The test set is small (92 questions), so the confidence intervals are wide. `python eval/compare_arms.py` and then
+`python eval/update_readme.py` rebuild both tables from the saved runs.
 
 ### What went wrong in v1
 
@@ -207,8 +263,8 @@ test question:
 > wrong: the jurisdiction section was never indexed, so the model reasoned from the drug sanctions.
 >
 > **v2:** "Yes, you can be disciplined for behavior that occurs off campus if it negatively affects the
-> university's educational mission or its relationship with the community [1]..." This is correct, and it
-> cites *Applicability of the Code On and Off Campus*.
+> university's mission or relationship with the community [1]..." This is correct, and it cites *Applicability
+> of the Code On and Off Campus*.
 
 ## Evaluation
 
@@ -223,7 +279,7 @@ stratified by type:
 | Detail | 55 | "How many days do I have to file an appeal?" |
 | Scenario (everyday wording, no policy terms) | 57 | "My friend is dangerously drunk. Will I get in trouble if I call for help?" |
 | Multi-section | 10 | "If I'm caught with alcohol a second time, what sanctions should I expect, and could my parents be notified?" |
-| Out of scope (24 near-misses, 6 unrelated) | 30 | "How do I appeal a campus parking ticket?" |
+| Out of scope (18 near-misses, 12 unrelated) | 30 | "How do I appeal a campus parking ticket?" |
 
 Each answerable question has a reference answer and one or more **evidence quotes**, copied verbatim from
 the PDF. A test checks that every quote really appears in the document. A retrieved passage counts as
@@ -244,9 +300,10 @@ but the set has not been reviewed by OSCCR staff.
 
 - **Hit@k / MRR@10**: whether an evidence passage ranks in the top k, and how high.
 - **Evidence recall@4**: the share of required evidence present in the 4 passages the LLM actually sees.
-- **Answer accuracy**: an LLM judge (a different model family from the answering model) compares each
-  answer with the reference answer and grades it fully correct, partly correct or wrong. The headline
-  number counts only fully correct answers.
+- **Answer accuracy**: an LLM judge (qwen3.8-27b) compares each answer with the reference answer and grades it
+  fully correct, partly correct or wrong. The headline number counts only fully correct answers. For the Groq
+  modes the judge comes from a different model family than the answering model (gpt-oss). The two local columns
+  are answered by a smaller Qwen model, so the judge could favour them a little. That affects v1 and v2 alike.
 - **Faithfulness**: the judge checks every claim in the answer against the passages the model was given.
 - **Citation accuracy**: for answers that cite, whether a cited passage contains the evidence. This is
   computed deterministically, with no judge.
@@ -328,8 +385,9 @@ below 0.05, `--stair` refuses without calling the LLM. Both conditions and the t
 dev. On the test split the gate:
 
 - refused 9 of 15 out-of-scope questions before generation, and **0 of 77 answerable questions**;
-- raised the offline model's correct refusals from 86.7% to 93.3% (overall accuracy 73.9% → 75.0%). Groq's
-  model already declines every out-of-scope question, so with Groq the gate only saves those 9 LLM calls;
+- raised the offline model's correct refusals from 86.7% to 93.3% (overall accuracy 73.9% → 75.0%) in the 30
+  October run. Groq's model already declines 14 of the 15 out-of-scope questions, and the gate does not catch the
+  one it answers, so with Groq the gate only saves those 9 LLM calls;
 - costs nothing on confident queries, because the app waits for the router (p50 0.64 s, running alongside
   retrieval) only when the rerank score is low.
 
@@ -339,8 +397,8 @@ result is exact, not an estimate.
 
 ### Reproduce
 
-`bash eval/run_all.sh` runs everything below in order. Then `python eval/update_readme.py` rewrites the
-Results section from `eval/results/`.
+`bash eval/run_all.sh` runs everything below in order, then `python eval/update_readme.py` rewrites every
+results table in this README from `eval/results/`.
 
 ```bash
 python eval/check_dataset.py                       # validate every evidence quote against the PDF
@@ -356,8 +414,9 @@ python eval/stair_eval.py --split test             # STAIR ToC routing (section 
 python eval/stair_gate.py                          # end-to-end effect of the STAIR scope gate
 python eval/e2e_eval.py report
 bash eval/run_graph_eval.sh                        # four-arm comparison: graph, one-step, agent (about a week)
-python eval/compare_arms.py                        # comparison table with paired bootstrap 95% CIs
-python -m pytest                                   # 53 unit tests, no network needed
+python eval/latency_eval.py                        # times the four modes side by side (about 60 requests)
+python eval/compare_arms.py                        # comparison table, confidence intervals and p-values
+python -m pytest                                   # unit tests, no network needed
 ```
 
 Answers and judgements are cached in `eval/results/e2e/`, so reruns cost no API calls. The evaluator
@@ -388,8 +447,10 @@ python app.py               # first run downloads the embedding and reranking mo
 | `python app.py --graph` | Multi-agent mode: planner, tools, answerer and verifier, with retries (see [Multi-agent mode](#multi-agent-mode-langgraph)) |
 | `python -m echosight.mcp_server` | Serve `search_code` / `read_section` to other AI apps over MCP (see below) |
 
-Inside the app, say or type "repeat" to hear the last answer again. Follow-up questions such as "what about
-a second offense?" are rewritten into standalone questions using the conversation so far. `ingest.py`
+Inside the app, say or type "repeat" to hear the last answer again, and press Ctrl-C to stop an answer that is
+being read out. Follow-up questions such as "what about a second offense?" are rewritten into standalone
+questions using the conversation so far, in every answer mode. If the model can't be reached or the free limit is
+used up, the app says so in a sentence and carries on. `ingest.py`
 rebuilds the index manually, but the app also rebuilds it automatically whenever the PDF or chunking
 settings change.
 
@@ -435,20 +496,22 @@ echosight/
 app.py            command-line assistant
 ingest.py         build the index
 eval/             question set, v1 reproduction, retrieval/end-to-end/listening evaluations, four-arm
-                  comparison (compare_arms.py, run_graph_eval.sh), results
+                  comparison (compare_arms.py, latency_eval.py, run_graph_eval.sh), results
 tests/            unit tests (parser, chunker, retrieval, RAG logic, agents, MCP server, speech, eval metrics)
 ```
 
 ## Limitations
 
-- **Free-tier capacity.** Groq's free tier allows about 8,000 tokens per minute per model, plus daily request
-  and token limits. A tool-use or multi-agent answer takes several model calls and 3,000 to 4,000 tokens, so a
+- **Free-tier capacity.** Groq's free tier allows about 8,000 tokens per minute and 100 requests per day for each
+  model used here (December 2026), plus a daily token limit. A tool-use or multi-agent answer takes several model calls and 3,000 to 4,000 tokens, so a
   full evaluation of those modes takes days on the free tier.
 - **Prompt example.** The yes/no instruction in the standard prompt ([echosight/prompts.py](echosight/prompts.py))
   uses the example "Will I get in trouble?", worded like one test question (a089). The agent prompt uses a
   neutral example instead. In the four-arm comparison, the one-step, v2 and multi-agent modes use the standard
   prompt, so that one question could favour them over the tool-calling agent.
-
+- **Offline mode and memory.** On Apple silicon, Ollama 0.40 keeps every prompt it has seen in memory, about
+  0.15 GB per question in the test run, and has no setting to limit it. Echo-Sight reloads the local model every
+  10 questions so an 8 GB laptop doesn't run out. A question asked during a reload waits a few seconds longer.
 - **One document.** The parser relies on this PDF's font styles. A different handbook would need its
   heading styles mapped, or the PDF's structure tags read instead.
 - **Small test set.** With 77 answerable test questions, differences of 2 to 3 points between
@@ -458,9 +521,11 @@ tests/            unit tests (parser, chunker, retrieval, RAG logic, agents, MCP
   questions even when the right passage ranks first. On dev, any threshold that refused meaningful
   out-of-scope traffic also refused about 1 in 16 answerable questions. Combined with the STAIR router
   (`--stair`) it refused none. That gate is opt-in because it needs a network call to Groq.
-- **Scenario questions** are the weakest category (64.3% fully correct with Groq), mostly because the
-  evidence isn't retrieved. Zero-shot ToC routing didn't fix this. A fine-tuned router, as in the STAIR
-  paper, is the natural next step.
+- **Scenario questions** are the weakest category (57.1% fully correct in the default mode), and for half of the
+  misses the evidence isn't retrieved. Zero-shot ToC routing didn't fix this. The agent's results suggest a
+  cheaper fix: one short call that rewrites the question into policy words before v2's search. That idea comes
+  from looking at the test results, so it needs new questions for a fair test. A fine-tuned router, as in the
+  STAIR paper, is another option.
 - Echo-Sight explains policy. It is not legal advice, and students should confirm anything important with
   OSCCR.
 

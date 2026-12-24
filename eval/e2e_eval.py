@@ -22,7 +22,8 @@ from openai import RateLimitError
 from echosight.agent import Agent
 from echosight.config import LLMConfig, RetrievalConfig
 from echosight.graph_agent import GraphAgent, trace_line
-from echosight.llm import LLM
+from echosight.llm import LLM, LOCAL_REFRESH_EVERY
+from echosight.prompts import SYSTEM_PROMPT
 from echosight.rag import EchoSight, cited_numbers, is_refusal
 from echosight.retrieval import Retriever
 from echosight.voice import SentenceStream
@@ -96,6 +97,12 @@ def first_sentence_timer(start: float):
     return SentenceStream(emit), state
 
 
+def refresh_local_model(llm: LLM) -> None:
+    """Free Ollama's memory and warm the model up again, between questions so it never counts as latency."""
+    llm.free_prompt_cache()
+    llm.chat([{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": "Ready?"}], max_tokens=1)
+
+
 def generate(args) -> None:
     llm = LLM(LLMConfig.from_env(args.provider, args.model))
     name = run_name(args.system, args.provider, args.model)
@@ -118,6 +125,8 @@ def generate(args) -> None:
     else:
         v1 = v1_baseline.V1Retriever()
     for i, item in enumerate(items, 1):
+        if args.provider == "ollama" and (i - 1) % LOCAL_REFRESH_EVERY == 0:
+            refresh_local_model(llm)
         throttle.wait(expected=expected)
         waited_before = getattr(llm, "waited_s", 0.0)
         start = time.perf_counter()
@@ -217,6 +226,11 @@ def judge(args) -> None:
               f"correct={verdict.get('correct')} faithful={verdict.get('faithful')}", flush=True)
 
 
+def saved_runs() -> list[str]:
+    """Names of the runs with saved answers. Verdict and trace files sit next to them and are not runs."""
+    return sorted(p.stem for p in E2E.glob("*.jsonl") if not p.stem.endswith((".judge", ".trace")))
+
+
 def summarize(run: str, split: str) -> dict | None:
     answers = load_jsonl(E2E / f"{run}.jsonl")
     verdicts = load_jsonl(E2E / f"{run}.judge.jsonl")
@@ -228,7 +242,7 @@ def summarize(run: str, split: str) -> dict | None:
     judged = all(q["id"] in verdicts for q in items)
 
     def declined(q):
-        verdict = verdicts.get(q["id"], {})
+        verdict = verdicts[q["id"]]
         return bool(verdict["declined"]) if "declined" in verdict else is_refusal(answers[q["id"]]["text"])
 
     row = {"run": run, "model": answers[items[0]["id"]]["model"], "n": len(items),
@@ -243,8 +257,7 @@ def summarize(run: str, split: str) -> dict | None:
                     if "faithful" in verdicts[q["id"]] and not declined(q)]
         if faithful:
             row["faithful"] = mean(bool(f) for f in faithful)
-    # v1 has no fixed refusal sentence, so its refusals can only be counted by the judge.
-    if judged or answers[items[0]["id"]]["refused"] is not None:
+        # Models also decline in their own words, so only the judge can count refusals.
         row["false_refusal"] = mean(declined(q) for q in answerable)
         row["correct_refusal"] = mean(declined(q) for q in unanswerable)
     gated = [answers[q["id"]]["gated"] for q in unanswerable]
@@ -262,11 +275,13 @@ def summarize(run: str, split: str) -> dict | None:
     total = [answers[q["id"]]["timings"]["total_s"] for q in items]
     first = [answers[q["id"]]["timings"]["first_sentence_s"] for q in items
              if answers[q["id"]]["timings"].get("first_sentence_s")]
-    row["p50_s"], row["p95_s"] = percentile(total, 50), percentile(total, 95)
-    row["first_sentence_p50_s"] = percentile(first, 50)
-    row["ttft_p50_s"] = percentile([a["timings"]["ttft_s"] for a in llm_calls if a["timings"].get("ttft_s")], 50)
-    row["retrieval_p50_s"] = percentile([answers[q["id"]]["timings"]["retrieval_s"] for q in items
-                                         if answers[q["id"]]["timings"].get("retrieval_s") is not None], 50)
+    # A run that kept waiting for daily limits has inflated times (see latency_eval.py), so it reports none.
+    if mean((answers[q["id"]].get("rate_limit_wait_s") or 0) > 60 for q in items) < 0.1:
+        row["p50_s"], row["p95_s"] = percentile(total, 50), percentile(total, 95)
+        row["first_sentence_p50_s"] = percentile(first, 50)
+        row["ttft_p50_s"] = percentile([a["timings"]["ttft_s"] for a in llm_calls if a["timings"].get("ttft_s")], 50)
+        row["retrieval_p50_s"] = percentile([answers[q["id"]]["timings"]["retrieval_s"] for q in items
+                                             if answers[q["id"]]["timings"].get("retrieval_s") is not None], 50)
     row["tokens"] = mean(a["tokens"] for a in llm_calls)
     row["by_type"] = {}
     if judged:
@@ -281,8 +296,7 @@ def summarize(run: str, split: str) -> dict | None:
 
 
 def report(args) -> None:
-    runs = sorted(p.stem for p in E2E.glob("*.jsonl") if not p.stem.endswith(".judge"))
-    rows = [r for r in (summarize(run, args.split) for run in runs) if r]
+    rows = [r for r in (summarize(run, args.split) for run in saved_runs()) if r]
     (RESULTS / f"e2e_{args.split}.json").write_text(json.dumps(rows, indent=2))
     table = markdown_table(rows, [
         ("run", "System"), ("model", "LLM"), ("overall", "Overall accuracy"), ("correct", "Answer accuracy"),
@@ -290,7 +304,9 @@ def report(args) -> None:
         ("correct_refusal", "OOS refusal rate"), ("false_refusal", "False refusals"),
         ("first_sentence_p50_s", "First sentence p50 (s)"), ("p50_s", "Total p50 (s)"),
         ("p95_s", "Total p95 (s)")])
-    (RESULTS / f"e2e_{args.split}.md").write_text(table + "\n")
+    (RESULTS / f"e2e_{args.split}.md").write_text(
+        table + "\n\nNo accuracy: the run is not fully graded yet. No times: the run waited on daily limits, which "
+        "inflates them; latency_dev.json has the side-by-side timing.\n")
     print(table)
     for r in rows:
         print(r["run"], {k: round(v, 3) for k, v in r["by_type"].items()},

@@ -23,5 +23,6 @@ $PY eval/e2e_eval.py report
 
 # Four-arm comparison (one-step, v2, tool-calling agent, LangGraph graph); runs for days on the free tier
 PYTHON=$PY bash eval/run_graph_eval.sh
+$PY eval/latency_eval.py
 $PY eval/compare_arms.py
 $PY eval/update_readme.py

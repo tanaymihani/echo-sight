@@ -1,4 +1,4 @@
-"""Regenerate the Results section of README.md from eval/results/*.json.
+"""Regenerate every results table in README.md from eval/results/*.json.
 
     python eval/update_readme.py
 """
@@ -15,6 +15,7 @@ SYSTEMS = [("v1-ollama", "v1 pipeline<br>(local qwen3.5:4b)"),
            ("v2-groq", "Echo-Sight default<br>(Groq gpt-oss-120b)"),
            ("agent-groq", "Echo-Sight agent, tool use<br>(Groq gpt-oss-120b)")]
 PENDING = "pending"
+JUDGED = ("overall", "correct", "lenient", "correct_refusal", "false_refusal")      # known once a run is graded
 
 
 def load(name):
@@ -30,6 +31,16 @@ def secs(value):
     return f"{value:.1f} s" if isinstance(value, float) and value == value else "—"
 
 
+def with_side_by_side_latency(e2e, latency):
+    """Replace the agent's latency with the side-by-side timing (see eval/latency_eval.py for why)."""
+    timed = (latency or {}).get("modes", {}).get("agent-groq")
+    for row in e2e or []:
+        if row["run"] == "agent-groq":
+            row.update(first_sentence_p50_s=timed["first_sentence_p50_s"] if timed else None,
+                       p50_s=timed["total_p50_s"] if timed else None, p95_s=None)
+    return e2e
+
+
 def retrieval_section(rows) -> list[str]:
     v1, final = rows[0], next(r for r in rows if r["config"].endswith("(final)"))
     lines = [f"**Retrieval**: {final['n']} answerable test questions, no LLM involved.", "",
@@ -42,7 +53,7 @@ def retrieval_section(rows) -> list[str]:
     return lines
 
 
-def answers_section(rows) -> list[str]:
+def answers_section(rows, latency=None) -> list[str]:
     by_run = {r["run"]: r for r in rows or []}
     present = [(run, label) for run, label in SYSTEMS if run in by_run]
     if not present:
@@ -56,7 +67,7 @@ def answers_section(rows) -> list[str]:
 
     def row(label, key, fmt, bold_best=True):
         values = [by_run[run].get(key) for run, _ in present]
-        cells = [fmt(v) if v is not None else (PENDING if key in ("overall", "correct") else "—") for v in values]
+        cells = [fmt(v) if v is not None else (PENDING if key in JUDGED else "—") for v in values]
         lines.append(f"| {label} | " + " | ".join(cells) + " |")
 
     row("Overall accuracy (correct answer or correct refusal)", "overall", pct)
@@ -72,8 +83,12 @@ def answers_section(rows) -> list[str]:
     row("Full answer, median", "p50_s", secs)
     row("Full answer, 95th percentile", "p95_s", secs)
     note = "Judge: " + ", ".join(judges) + "." if judges else "Judging pending: needs a Groq key."
-    lines += ["", f"{note} Citation accuracy is computed without a judge. The v1 pipeline does not cite."]
-    return lines
+    note += " Citation accuracy is computed without a judge. The v1 pipeline does not cite."
+    if latency and "agent-groq" in by_run:
+        modes = latency["modes"]
+        note += (f" The agent's speed comes from the side-by-side timing under [Multi-agent mode]"
+                 f"(#multi-agent-mode-langgraph), where the default mode took {modes['v2-groq']['total_p50_s']:.1f} s.")
+    return lines + ["", note]
 
 
 def listening_section(listening, e2e) -> list[str]:
@@ -87,7 +102,7 @@ def listening_section(listening, e2e) -> list[str]:
              f"| Expert heading navigation at 360 words/min | {head['median_s']:.0f} s | {head['p90_s']:.0f} s |"]
     for run, label in SYSTEMS[1:]:
         row = next((r for r in e2e or [] if r["run"] == run), None)
-        if row:
+        if row and row.get("first_sentence_p50_s"):
             lines.append(f"| {label.replace('<br>', ' ')}: first spoken sentence | "
                          f"{row['first_sentence_p50_s']:.1f} s | — |")
     return lines
@@ -121,6 +136,41 @@ def stair_table(stair) -> list[str]:
     return lines
 
 
+def arms_section(comparison) -> list[str]:
+    """The four-arm table and the pairwise accuracy differences, from eval/compare_arms.py."""
+    arms = list(comparison["arms"].values())
+    if any("accuracy" not in arm or arm["latency_p50_s"] is None for arm in arms):
+        return []                                  # keep the README as it is until every arm is graded and timed
+    names = {"onestep-groq": "One-step", "v2-groq": "v2 pipeline", "agent-groq": "Tool-calling agent",
+             "graph-groq": "LangGraph graph"}
+    lines = ["| Metric | " + " | ".join(names[arm["run"]] for arm in arms) + " |", "|---|" + "---|" * len(arms)]
+
+    def row(label, key, fmt, best):
+        cells = [fmt(arm) for arm in arms]
+        top = cells[[arm[key] for arm in arms].index(best(arm[key] for arm in arms))]
+        lines.append(f"| {label} | " + " | ".join(f"**{c}**" if c == top else c for c in cells) + " |")
+
+    row("Accuracy (correct answers + correct refusals)", "accuracy", lambda a: f"{a['accuracy']:.1%}", max)
+    row("Answerable questions wrongly declined", "wrongly_declined", lambda a: f"{a['wrongly_declined']:.1%}", min)
+    row("Wrong answers on answerable questions", "wrong_answers", lambda a: f"{a['wrong_answers']:.1%}", min)
+    row("Partly correct answers on answerable questions", "partly_correct", lambda a: f"{a['partly_correct']:.1%}", min)
+    row("Out-of-scope questions declined", "oos_declined", lambda a: f"{a['oos_declined']} / {a['oos_total']}", max)
+    row("Citation precision (code check)", "citation_precision", lambda a: f"{a['citation_precision']:.1%}", max)
+    row("Median latency per question, timed side by side", "latency_p50_s", lambda a: f"{a['latency_p50_s']:.2f} s", min)
+    row("Mean tokens per question", "tokens_mean", lambda a: f"{a['tokens_mean']:,.0f}", min)
+    row("Cost per question at list price", "cost_mean_usd",
+        lambda a: f"${a['cost_mean_usd']:.4f}" + (" (est.)" if a["cost_estimated"] else ""), min)
+
+    pairs = comparison["comparisons"]
+    lines += ["", f"| Accuracy difference | Points | 95% confidence interval | p-value | p-value, corrected for {len(pairs)} "
+              "comparisons | Clear difference? |", "|---|---|---|---|---|---|"]
+    for c in pairs:
+        low, high = c["ci95"]
+        lines.append(f"| {c['label']} | {100 * c['difference']:+.1f} | {100 * low:+.1f} to {100 * high:+.1f} | "
+                     f"{c['p']:.3f} | {c['p_holm']:.2f} | {'Yes' if c['clear'] else 'No'} |")
+    return lines
+
+
 def replace_block(text: str, tag: str, lines: list[str]) -> str:
     start, end = f"<!-- {tag}:START -->", f"<!-- {tag}:END -->"
     if start not in text or not lines:
@@ -130,8 +180,10 @@ def replace_block(text: str, tag: str, lines: list[str]) -> str:
 
 
 def main():
-    retrieval, e2e, listening = load("retrieval_test.json"), load("e2e_test.json"), load("listening_test.json")
-    parts = [retrieval_section(retrieval), answers_section(e2e), listening_section(listening, e2e)]
+    retrieval, listening = load("retrieval_test.json"), load("listening_test.json")
+    latency = load("latency_dev.json")
+    e2e = with_side_by_side_latency(load("e2e_test.json"), latency)
+    parts = [retrieval_section(retrieval), answers_section(e2e, latency), listening_section(listening, e2e)]
     body = "\n\n".join("\n".join(p) for p in parts if p)
     text = README.read_text()
     block = f"{START}\n{body}\n{END}"
@@ -140,6 +192,8 @@ def main():
     else:
         text = text.replace("<!-- RESULTS -->", block)
     text = replace_block(text, "ABLATION", ablation_table(retrieval) if retrieval else [])
+    comparison = load("comparison_test.json")
+    text = replace_block(text, "ARMS", arms_section(comparison) if comparison else [])
     stair = load("stair_test_gpt-oss-20b.json")
     text = replace_block(text, "STAIR", stair_table(stair) if stair else [])
     README.write_text(text)
