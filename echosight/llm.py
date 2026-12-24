@@ -1,8 +1,10 @@
 """Streaming chat client for any OpenAI-compatible endpoint (Groq, Ollama, Gemini, ...)."""
 
+import json
 import os
 import re
 import time
+import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -12,6 +14,7 @@ from echosight.config import LLMConfig
 
 
 MAX_RATE_LIMIT_WAIT = 30 * 3600     # give up after 30 hours of waiting on one call
+LOCAL_REFRESH_EVERY = 10            # questions between reloads of a local model (see free_prompt_cache)
 
 
 def retry_delay(error) -> float:
@@ -29,6 +32,10 @@ def retry_delay(error) -> float:
     return min(max(seconds, 5.0), 2 * 3600) + 2.0
 
 
+class ConfigError(ValueError):
+    """The LLM settings are incomplete, with a message that tells the user what to add."""
+
+
 @dataclass
 class Completion:
     text: str
@@ -42,9 +49,9 @@ class LLM:
     def __init__(self, cfg: LLMConfig | None = None):
         self.cfg = cfg or LLMConfig.from_env()
         if not self.cfg.base_url or not self.cfg.model:
-            raise ValueError(f"Unknown LLM provider {self.cfg.provider!r}: set ECHO_LLM_BASE_URL and ECHO_LLM_MODEL")
+            raise ConfigError(f"Unknown LLM provider {self.cfg.provider!r}: set ECHO_LLM_BASE_URL and ECHO_LLM_MODEL")
         if self.cfg.provider in ("groq", "gemini") and not self.cfg.api_key:
-            raise ValueError(f"No API key for {self.cfg.provider}: add it to .env (see README)")
+            raise ConfigError(f"No API key for {self.cfg.provider}: add it to .env (see README)")
         self.client = OpenAI(base_url=self.cfg.base_url, api_key=self.cfg.api_key or "unused",
                              max_retries=6, timeout=120)
         self._unsupported: set[str] = set()     # optional parameters this endpoint rejected
@@ -65,6 +72,23 @@ class LLM:
         if self.cfg.provider == "ollama" or "qwen3" in model:
             return {"reasoning_effort": "none"}
         return {}
+
+    def free_prompt_cache(self) -> None:
+        """Reload a local Ollama model to free the prompts it has kept. Does nothing for hosted models.
+
+        Ollama 0.40 on Apple silicon keeps every prompt it has seen in memory, about 0.15 GB per question
+        here, so a 4 GB model outgrows an 8 GB laptop after about 25 questions. There is no setting for it."""
+        if self.cfg.provider != "ollama":
+            return
+        url = self.cfg.base_url.removesuffix("/v1") + "/api/generate"
+        for options in ({"keep_alive": 0}, {}):         # unload, then load again
+            body = json.dumps({"model": self.cfg.model, **options}).encode()
+            request = urllib.request.Request(url, body, {"Content-Type": "application/json"})
+            try:
+                with urllib.request.urlopen(request, timeout=300) as reply:
+                    reply.read()
+            except OSError:                             # a server that is down is reported by the next question
+                return
 
     def _create(self, **request):
         """Send the request, dropping optional parameters that the endpoint rejects by name.

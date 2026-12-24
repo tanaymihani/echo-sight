@@ -86,3 +86,22 @@ def test_evaluation_runs_wait_out_rate_limits_instead_of_failing(monkeypatch):
     flaky.attempts = 0
     llm.chat([{"role": "user", "content": "hi"}])             # an evaluation run waits and retries
     assert slept == [5.0 + 2.0] and flaky.attempts == 2
+
+
+def test_only_local_models_are_reloaded_to_free_memory(monkeypatch):
+    import io
+    import json
+
+    import echosight.llm as llm_module
+    sent = []
+
+    def fake_urlopen(request, timeout):
+        sent.append((request.full_url, json.loads(request.data)))
+        return io.BytesIO(b"{}")
+
+    monkeypatch.setattr(llm_module.urllib.request, "urlopen", fake_urlopen)
+    llm_with(FakeCompletions([])).free_prompt_cache()                      # Groq: nothing to do
+    assert sent == []
+    LLM(LLMConfig(provider="ollama", model="qwen3.5:4b", base_url="http://localhost:11434/v1")).free_prompt_cache()
+    assert sent == [("http://localhost:11434/api/generate", {"model": "qwen3.5:4b", "keep_alive": 0}),
+                    ("http://localhost:11434/api/generate", {"model": "qwen3.5:4b"})]

@@ -23,7 +23,7 @@ from langgraph.graph import END, START, StateGraph
 from echosight.agent import Agent, toc_text
 from echosight.llm import LLM
 from echosight.prompts import PASSAGE_TEMPLATE, REFUSAL, SYSTEM_PROMPT, USER_TEMPLATE
-from echosight.rag import Answer, cited_numbers, is_refusal
+from echosight.rag import Answer, cited_numbers, condense, is_refusal, is_standard_refusal
 from echosight.retrieval import Hit, Retriever
 
 # Groq list prices for openai/gpt-oss-120b (console.groq.com/docs/models, read 2026-12-17), USD per token.
@@ -115,8 +115,11 @@ def parse_json(text: str) -> dict:
 
 
 def deterministic_check(draft: str, n_passages: int) -> list[str]:
-    """Problems found by code alone: citations to passages that weren't retrieved, or no citations at all."""
-    if is_refusal(draft):
+    """Problems found by code alone: citations to passages that weren't retrieved, or no citations at all.
+
+    Inside the graph a refusal means the exact sentence from the prompt, as in the evaluated runs. Any other
+    wording cites nothing, so it fails here and gets another look."""
+    if is_standard_refusal(draft):
         return []
     cited = cited_numbers(draft)
     problems = [f"cites passage {n}, but only {n_passages} passages were retrieved"
@@ -128,7 +131,7 @@ def deterministic_check(draft: str, n_passages: int) -> list[str]:
 
 def uncited_sentences(draft: str) -> list[str]:
     """Sentences of more than three words that cite no passage (flagged, and checked by the LLM step)."""
-    if is_refusal(draft):
+    if is_standard_refusal(draft):
         return []
     return [s for s in _SENTENCES.split(draft.strip()) if len(s.split()) > 3 and not cited_numbers(s)]
 
@@ -211,7 +214,7 @@ class GraphAgent:
         passages = state.get("passages", [])
         if not passages:
             draft, usage = REFUSAL, {}
-        elif state.get("iteration", 0) and is_refusal(state.get("draft", "")) and not state.get("new_passages"):
+        elif state.get("iteration", 0) and is_standard_refusal(state.get("draft", "")) and not state.get("new_passages"):
             draft, usage = state["draft"], {}           # the retry found nothing new: the refusal stands
             update["trace"][-1]["skipped"] = "no new passages"
         else:
@@ -234,7 +237,7 @@ class GraphAgent:
             return update
         draft, passages = state.get("draft", ""), state.get("passages", [])
         problems, llm_checked, usage = deterministic_check(draft, len(passages)), False, {}
-        if is_refusal(draft):
+        if is_standard_refusal(draft):
             # Nothing to verify, but a refusal on the first round may be a retrieval miss: look again once.
             if state.get("iteration", 0) == 0:
                 problems = ["the passages found did not answer the question"]
@@ -279,9 +282,11 @@ class GraphAgent:
         return graph.compile()
 
     # ---- public API, same shape as EchoSight.ask and Agent.ask ---------------------------------
-    def ask(self, question: str, on_text: Callable[[str], None] | None = None, history=None) -> Answer:
+    def ask(self, question: str, on_text: Callable[[str], None] | None = None,
+            history: list[tuple[str, str]] | None = None) -> Answer:
         start = time.perf_counter()
-        state = self.graph.invoke({"question": question, "iteration": 0, "trace": [], "passages": []},
+        query = condense(self.llm, question, history) if history else question
+        state = self.graph.invoke({"question": query, "iteration": 0, "trace": [], "passages": []},
                                   {"recursion_limit": 4 * self.caps.max_steps})
         text = state.get("final") or REFUSAL
         if on_text:

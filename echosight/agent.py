@@ -13,7 +13,7 @@ from collections.abc import Callable
 from echosight.index import load_sections
 from echosight.llm import LLM
 from echosight.prompts import AGENT_PROMPT, REFUSAL
-from echosight.rag import Answer, cited_numbers, is_refusal
+from echosight.rag import Answer, cited_numbers, condense, is_refusal
 from echosight.retrieval import Hit, Retriever
 from echosight.toc import number_sections
 
@@ -75,9 +75,11 @@ class Agent:
                             "page": hit.chunk.page, "text": hit.chunk.text})
         return json.dumps({"passages": results} if results else {"passages": [], "note": "nothing found"})
 
-    def ask(self, question: str, on_text: Callable[[str], None] | None = None, history=None) -> Answer:
+    def ask(self, question: str, on_text: Callable[[str], None] | None = None,
+            history: list[tuple[str, str]] | None = None) -> Answer:
         start = time.perf_counter()
-        messages = [{"role": "system", "content": self.system}, {"role": "user", "content": question}]
+        query = condense(self.llm, question, history) if history else question
+        messages = [{"role": "system", "content": self.system}, {"role": "user", "content": query}]
         passages: list[Hit] = []
         tokens, tool_s, calls, prompt_tokens, completion_tokens = 0, 0.0, [], 0, 0
         for round_ in range(MAX_TOOL_ROUNDS + 1):

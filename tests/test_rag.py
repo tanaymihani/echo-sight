@@ -4,7 +4,8 @@ from echosight.chunking import Chunk
 from echosight.document import spoken_title
 from echosight.llm import Completion
 from echosight.prompts import REFUSAL
-from echosight.rag import EchoSight, build_messages, cited_numbers, is_refusal, strip_citations
+from echosight.rag import (EchoSight, build_messages, cited_numbers, condense, is_refusal, is_standard_refusal,
+                           strip_citations)
 from echosight.retrieval import BM25Index, Hit, rrf, tokenize
 
 
@@ -40,6 +41,12 @@ def test_refusal_detection_tolerates_curly_apostrophes():
     assert not is_refusal("Yes, you can appeal within five business days.")
 
 
+def test_refusal_detection_accepts_the_shortened_document_name():
+    shortened = "I couldn’t find that in the Code of Conduct. You may want to contact the Registrar's Office."
+    assert is_refusal(shortened) and not is_standard_refusal(shortened)
+    assert not is_refusal("You can find that in the Code of Conduct under Appeals [1].")
+
+
 def test_spoken_title():
     assert spoken_title("FAILURE TO COMPLY") == "Failure to Comply"
     assert spoken_title("THE ROLE OF THE OFFICE") == "The Role of the Office"
@@ -72,6 +79,19 @@ class FakeLLM:
         if on_text:
             on_text(self.text)
         return Completion(self.text, 0.1, 0.5, 100, 20)
+
+
+def test_a_follow_up_is_rewritten_before_the_search():
+    searched = []
+    retriever = FakeRetriever(score=0.9)
+    retriever.search = lambda query: searched.append(query) or [Hit(chunk(0), 0.9)]
+    EchoSight(retriever, FakeLLM("What happens after a second alcohol offense?")).ask(
+        "What about a second one?", history=[("What happens after an alcohol offense?", "You get a warning [1].")])
+    assert searched == ["What happens after a second alcohol offense?"]
+
+
+def test_an_empty_rewrite_falls_back_to_the_question_as_asked():
+    assert condense(FakeLLM(""), "What about a second one?", [("q", "a")]) == "What about a second one?"
 
 
 def test_low_confidence_retrieval_refuses_without_calling_llm():

@@ -8,18 +8,53 @@
     python app.py --agent                tool use: the model searches and opens sections itself
     python app.py --graph                LangGraph planner / tools / answerer / verifier with retries
 
-Say or type "repeat" to hear the last answer again, or press Enter on an empty line to quit.
+Say or type "repeat" to hear the last answer again. Press Ctrl-C to stop an answer that is being read out, and
+Enter on an empty line (or Ctrl-C at the question prompt) to quit.
 """
 
 import argparse
+import sys
+import threading
+
+from openai import (APIConnectionError, AuthenticationError, NotFoundError, OpenAIError, PermissionDeniedError,
+                    RateLimitError)
 
 from echosight.config import LLMConfig, RetrievalConfig
 from echosight.agent import Agent
 from echosight.graph_agent import GraphAgent
-from echosight.llm import LLM
+from echosight.llm import LLM, LOCAL_REFRESH_EVERY, ConfigError
 from echosight.rag import EchoSight
 from echosight.retrieval import Retriever
 from echosight.voice import Listener, SentenceStream, Speaker
+
+
+def explain_error(error: OpenAIError, llm: LLM) -> str:
+    """One plain sentence for each way a model call can fail: a traceback is no help read out loud."""
+    local = llm.cfg.provider == "ollama"
+    if isinstance(error, RateLimitError):
+        return "The answer service has reached its free limit for now. Please try again in a few minutes."
+    if isinstance(error, (AuthenticationError, PermissionDeniedError)):
+        return "The answer service did not accept the API key. Please check the key in the .env file."
+    if isinstance(error, NotFoundError):
+        hint = f" Download it with: ollama pull {llm.cfg.model}" if local else ""
+        return f"The model {llm.cfg.model} is not available.{hint}"
+    if isinstance(error, APIConnectionError):      # includes timeouts
+        return ("I can't reach the local model. Please check that Ollama is running." if local
+                else "I can't reach the answer service. Please check the internet connection.")
+    return "The answer service had a problem. Please ask again."
+
+
+def wait_for_speech(speaker: Speaker) -> None:
+    """Let queued speech finish. Ctrl-C cuts it short without ending the app."""
+    try:
+        speaker.wait()
+    except KeyboardInterrupt:
+        speaker.stop()
+
+
+def report_problem(speaker: Speaker, message: str) -> None:
+    print(f"\n{message}", file=sys.stderr)
+    speaker.say(message)
 
 
 def answer_aloud(assistant: EchoSight, speaker: Speaker, question: str, history, verbose: bool):
@@ -51,44 +86,71 @@ def answer_aloud(assistant: EchoSight, speaker: Speaker, question: str, history,
     return answer
 
 
-def main():
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("-q", "--question", help="answer a single question and exit")
     parser.add_argument("--provider", help="groq (default), ollama or gemini")
     parser.add_argument("--model", help="override the provider's default model")
     parser.add_argument("--voice", action="store_true", help="speak questions instead of typing them")
-    parser.add_argument("--agent", action="store_true",
-                        help="tool use: let the model call search_code / read_section before answering")
-    parser.add_argument("--graph", action="store_true",
-                        help="LangGraph multi-agent mode: planner, tools, answerer and verifier with retries")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--agent", action="store_true",
+                      help="tool use: let the model call search_code / read_section before answering")
+    mode.add_argument("--graph", action="store_true",
+                      help="LangGraph multi-agent mode: planner, tools, answerer and verifier with retries")
     parser.add_argument("--stair", action="store_true",
                         help="STAIR table-of-contents scope gate (routes with Groq gpt-oss-20b; needs GROQ_API_KEY)")
     parser.add_argument("--mute", action="store_true", help="print answers without speaking them")
     parser.add_argument("--rate", type=int, default=190, help="speech rate in words per minute")
     parser.add_argument("-v", "--verbose", action="store_true", help="show timings")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
+    if args.stair and (args.agent or args.graph):
+        parser.error("--stair only works with the standard mode: --agent and --graph look things up themselves, "
+                     "so the scope gate would never run")
+    return args
 
-    speaker = Speaker(rate=args.rate, enabled=not args.mute)
-    print("Loading Echo-Sight...")
+
+def build_assistant(args: argparse.Namespace):
     retrieval = RetrievalConfig(toc_router="groq:openai/gpt-oss-20b") if args.stair else RetrievalConfig()
     llm = LLM(LLMConfig.from_env(args.provider, args.model))
-    if args.graph:
-        assistant = GraphAgent(Retriever(retrieval), llm)
-    elif args.agent:
-        assistant = Agent(Retriever(retrieval), llm)
-    else:
-        assistant = EchoSight(Retriever(retrieval), llm)
+    mode = GraphAgent if args.graph else Agent if args.agent else EchoSight
+    return mode(Retriever(retrieval), llm)
+
+
+def main(argv: list[str] | None = None) -> None:
+    args = parse_args(argv)
+    speaker = Speaker(rate=args.rate, enabled=not args.mute)
+    print("Loading Echo-Sight...")
+    try:
+        assistant = build_assistant(args)
+    except ConfigError as error:                   # no API key, or an unknown provider
+        report_problem(speaker, str(error))
+        wait_for_speech(speaker)
+        raise SystemExit(1) from None
+
     if args.question:
-        answer_aloud(assistant, speaker, args.question, None, args.verbose)
-        speaker.wait()
+        try:
+            answer_aloud(assistant, speaker, args.question, None, args.verbose)
+        except KeyboardInterrupt:
+            speaker.stop()
+            raise SystemExit(130) from None
+        except OpenAIError as error:
+            report_problem(speaker, explain_error(error, assistant.llm))
+            wait_for_speech(speaker)
+            raise SystemExit(1) from None
+        wait_for_speech(speaker)
         return
 
+    if not args.stair:      # the first search takes about a second longer; --stair would spend a Groq call on it
+        assistant.retriever.search("warm up the search models")
     listener = Listener() if args.voice else None
     speaker.say("Echo-Sight is ready. Ask a question about the Code of Student Conduct.")
-    history, last = [], None
+    history, last, answered = [], None, 0
     while True:
-        speaker.wait()
-        question = listener.listen() if listener else input("\nQuestion (Enter to quit): ").strip()
+        wait_for_speech(speaker)
+        try:
+            question = listener.listen() if listener else input("\nQuestion (Enter to quit): ").strip()
+        except (EOFError, KeyboardInterrupt):
+            break
         if listener:
             print(f"You asked: {question}")
         if not question:
@@ -96,11 +158,21 @@ def main():
         if question.lower().strip(" .!?") in ("repeat", "say that again") and last:
             speaker.say(last.spoken)
             continue
-        last = answer_aloud(assistant, speaker, question, history, args.verbose)
+        try:
+            last = answer_aloud(assistant, speaker, question, history, args.verbose)
+        except KeyboardInterrupt:                  # drop this answer and go back to the prompt
+            speaker.stop()
+            continue
+        except OpenAIError as error:
+            report_problem(speaker, explain_error(error, assistant.llm))
+            continue
         if not last.refused:
             history.append((question, last.text))
+        answered += 1
+        if answered % LOCAL_REFRESH_EVERY == 0:    # offline mode: free Ollama's memory while the answer is read out
+            threading.Thread(target=assistant.llm.free_prompt_cache, daemon=True).start()
     speaker.say("Goodbye.")
-    speaker.wait()
+    wait_for_speech(speaker)
 
 
 if __name__ == "__main__":

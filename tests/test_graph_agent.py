@@ -110,6 +110,22 @@ def test_a_refusal_gets_one_more_look_and_no_extra_answer_when_nothing_new_is_fo
     assert len(agent.llm.calls) == 3          # planner, answerer, planner: the second answer was skipped
 
 
+def test_follow_ups_are_rewritten_with_the_conversation():
+    agent = GraphAgent(FakeRetriever(), FakeLLM(["Is a second graffiti offense worse?", PLAN, "Yes [1].", OK]))
+    answer = agent.ask("What about a second offense?", history=[("Is graffiti a violation?", "Yes, it is [1].")])
+    rewrite, planner = agent.llm.calls[0], agent.llm.calls[1]
+    assert "Is graffiti a violation?" in rewrite[0]["content"]
+    assert planner[-1]["content"] == "Is a second graffiti offense worse?"
+    assert answer.question == "What about a second offense?" and answer.text == "Yes [1]."
+
+
+def test_a_shortened_refusal_gets_another_look_and_is_still_reported_as_a_refusal():
+    short = "I couldn't find that in the Code of Conduct."
+    _, answer = run([PLAN, short] * 3)
+    assert [v["verdict"] for v in answer.graph["verdicts"]] == ["fail"] * 3      # as in the evaluated runs
+    assert answer.refused and answer.text == REFUSAL
+
+
 def test_one_trace_line_per_question(tmp_path):
     path = tmp_path / "graph.trace.jsonl"
     agent = GraphAgent(FakeRetriever(), FakeLLM([PLAN, "A [1].", OK, PLAN, "B [2].", OK]))

@@ -68,8 +68,11 @@ class Speaker:
 
     def stop(self) -> None:
         """Silence current speech and drop anything queued."""
-        while not self.queue.empty():
-            self.queue.get_nowait()
+        while True:
+            try:
+                self.queue.get_nowait()
+            except queue.Empty:
+                break
             self.queue.task_done()
         if self._process and self._process.poll() is None:
             self._process.terminate()
@@ -87,7 +90,9 @@ class Speaker:
                     engine.say(text)
                     engine.runAndWait()
                 else:
-                    self._process = subprocess.Popen([self._say, "-r", str(self.rate), text])
+                    # Its own session, so Ctrl-C reaches the app first and stop() can drop the whole queue.
+                    self._process = subprocess.Popen([self._say, "-r", str(self.rate), text],
+                                                     start_new_session=True)
                     self._process.wait()
             finally:
                 self.queue.task_done()

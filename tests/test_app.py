@@ -1,0 +1,125 @@
+"""The command line: conflicting flags, plain-language errors, and quitting without a traceback."""
+
+from types import SimpleNamespace
+
+import httpx
+import pytest
+from openai import APIConnectionError, NotFoundError, RateLimitError
+
+import app
+from echosight.llm import ConfigError
+from echosight.rag import Answer
+
+REQUEST = httpx.Request("POST", "https://api.example.com")
+
+
+def status_error(kind, status):
+    return kind("provider detail", response=httpx.Response(status, request=REQUEST), body=None)
+
+
+class FakeSpeaker:
+    def __init__(self, **_):
+        self.said, self.stopped = [], 0
+        FakeSpeaker.last = self
+
+    def say(self, text):
+        self.said.append(text)
+
+    def wait(self):
+        pass
+
+    def stop(self):
+        self.stopped += 1
+
+
+class FakeAssistant:
+    """Replays a script: a string is an answer, an exception is raised."""
+
+    def __init__(self, script, provider="groq"):
+        self.script, self.histories = list(script), []
+        self.llm = SimpleNamespace(cfg=SimpleNamespace(provider=provider, model="some-model"))
+        self.retriever = SimpleNamespace(search=lambda query: [])
+
+    def ask(self, question, on_text=None, history=None):
+        self.histories.append(list(history or []))
+        step = self.script.pop(0)
+        if isinstance(step, BaseException):
+            raise step
+        on_text(step)
+        return Answer(question, step, hits=[])
+
+
+def run_app(monkeypatch, assistant, typed=(), argv=()):
+    """Run the app with typed lines; an exception in `typed` is raised by input()."""
+    lines = iter(typed)
+
+    def fake_input(_prompt=""):
+        line = next(lines)
+        if isinstance(line, BaseException):
+            raise line
+        return line
+
+    monkeypatch.setattr(app, "Speaker", FakeSpeaker)
+    monkeypatch.setattr(app, "build_assistant", lambda args: assistant)
+    monkeypatch.setattr("builtins.input", fake_input)
+    app.main(list(argv))
+    return FakeSpeaker.last
+
+
+@pytest.mark.parametrize("argv", [["--agent", "--graph"], ["--stair", "--agent"], ["--stair", "--graph"]])
+def test_modes_that_do_not_combine_are_rejected(argv, capsys):
+    with pytest.raises(SystemExit) as stop:
+        app.parse_args(argv)
+    assert stop.value.code == 2 and "usage:" in capsys.readouterr().err
+
+
+def test_a_failed_call_is_explained_and_the_app_carries_on(monkeypatch):
+    assistant = FakeAssistant([status_error(RateLimitError, 429), "You can appeal."])
+    speaker = run_app(monkeypatch, assistant, ["Can I appeal?", "Can I appeal?", ""])
+    assert any("free limit" in s for s in speaker.said) and "You can appeal." in speaker.said
+    assert speaker.said[-1] == "Goodbye."
+    assert assistant.histories[1] == []                     # the failed question is not part of the conversation
+
+
+def test_errors_name_the_fix_for_the_provider_in_use():
+    local, hosted = FakeAssistant([], "ollama").llm, FakeAssistant([], "groq").llm
+    offline = APIConnectionError(request=REQUEST)
+    assert "Ollama is running" in app.explain_error(offline, local)
+    assert "internet connection" in app.explain_error(offline, hosted)
+    assert "ollama pull some-model" in app.explain_error(status_error(NotFoundError, 404), local)
+
+
+def test_one_question_mode_exits_with_an_error_code_when_the_call_fails(monkeypatch, capsys):
+    with pytest.raises(SystemExit) as stop:
+        run_app(monkeypatch, FakeAssistant([APIConnectionError(request=REQUEST)]), argv=["-q", "Can I appeal?"])
+    assert stop.value.code == 1 and "internet connection" in capsys.readouterr().err
+
+
+def test_a_missing_api_key_is_a_sentence_not_a_traceback(monkeypatch, capsys):
+    def no_key(_args):
+        raise ConfigError("No API key for groq: add it to .env (see README)")
+
+    monkeypatch.setattr(app, "Speaker", FakeSpeaker)
+    monkeypatch.setattr(app, "build_assistant", no_key)
+    with pytest.raises(SystemExit) as stop:
+        app.main([])
+    assert stop.value.code == 1 and "No API key for groq" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("ending", [EOFError(), KeyboardInterrupt()])
+def test_ctrl_d_and_ctrl_c_at_the_prompt_quit(monkeypatch, ending):
+    assert run_app(monkeypatch, FakeAssistant([]), [ending]).said[-1] == "Goodbye."
+
+
+def test_ctrl_c_during_an_answer_stops_speech_and_returns_to_the_prompt(monkeypatch):
+    speaker = run_app(monkeypatch, FakeAssistant([KeyboardInterrupt(), "You can appeal."]), ["one", "two", ""])
+    assert speaker.stopped == 1 and "You can appeal." in speaker.said
+
+
+@pytest.mark.parametrize("questions, reloads", [(9, 0), (10, 1)])
+def test_long_offline_sessions_free_the_local_models_memory(monkeypatch, questions, reloads):
+    assistant, freed = FakeAssistant(["Yes."] * questions, "ollama"), []
+    assistant.llm.free_prompt_cache = lambda: freed.append(True)
+    monkeypatch.setattr(app.threading, "Thread", lambda target, daemon: SimpleNamespace(start=target))
+    run_app(monkeypatch, assistant, ["A question?"] * questions + [""])
+    assert len(freed) == reloads

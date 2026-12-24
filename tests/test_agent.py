@@ -3,6 +3,7 @@ from types import SimpleNamespace
 
 from echosight.agent import Agent, tool_schemas
 from echosight.chunking import Chunk
+from echosight.llm import Completion
 from echosight.retrieval import Hit
 
 
@@ -35,6 +36,10 @@ class FakeLLM:
         self.seen.append((json.loads(json.dumps(messages, default=str)), tool_choice))
         content, calls = self.script.pop(0)
         return SimpleNamespace(content=content, tool_calls=calls), 100
+
+    def chat(self, messages, **_):
+        self.rewrite_prompt = messages[0]["content"]
+        return Completion("Is a second graffiti offense worse?", 0.1, 0.2)
 
 
 def agent_with(script):
@@ -72,6 +77,14 @@ def test_model_must_answer_after_the_last_tool_round():
     agent = agent_with(script + [("Final answer [1].", None)])
     answer = agent.ask("Anything?")
     assert agent.llm.seen[-1][1] == "none" and answer.text == "Final answer [1]."
+
+
+def test_follow_ups_are_rewritten_with_the_conversation():
+    agent = agent_with([("Yes [1].", None)])
+    answer = agent.ask("What about a second offense?", history=[("Is graffiti a violation?", "Yes, it is [1].")])
+    assert "Is graffiti a violation?" in agent.llm.rewrite_prompt
+    assert agent.llm.seen[0][0][-1] == {"role": "user", "content": "Is a second graffiti offense worse?"}
+    assert answer.question == "What about a second offense?"
 
 
 def test_unknown_section_is_reported_to_the_model():
