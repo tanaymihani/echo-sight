@@ -127,7 +127,7 @@ def test_evaluation_runs_wait_out_rate_limits_instead_of_failing(monkeypatch):
     assert slept == [5.0 + 2.0] and flaky.attempts == 2
 
 
-def test_long_waits_are_checked_every_minute(monkeypatch):
+def test_long_waits_are_checked_often(monkeypatch):
     import echosight.llm as llm_module
 
     class RefillsAfterThreeTries:
@@ -144,7 +144,8 @@ def test_long_waits_are_checked_every_minute(monkeypatch):
     monkeypatch.setenv("ECHO_RATE_LIMIT_WAIT", "1")
     llm = llm_with(RefillsAfterThreeTries())
     llm.chat([{"role": "user", "content": "hi"}])
-    assert slept == [60, 60, 60] and llm.waited_s == 180
+    poll = llm_module.RATE_LIMIT_POLL
+    assert poll <= 60 and slept == [poll] * 3 and llm.waited_s == 3 * poll
 
 
 def test_only_local_models_are_reloaded_to_free_memory(monkeypatch):
