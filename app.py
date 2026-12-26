@@ -8,11 +8,13 @@
     python app.py --agent                tool use: the model searches and opens sections itself
     python app.py --graph                LangGraph planner / tools / answerer / verifier with retries
 
-Say or type "repeat" to hear the last answer again. Press Ctrl-C to stop an answer that is being read out, and
-Enter on an empty line (or Ctrl-C at the question prompt) to quit.
+Say or type "repeat" to hear the last answer again, and "read me that section" to hear the rule it came from, word
+for word. Press Ctrl-C to stop whatever is being read out, and Enter on an empty line (or Ctrl-C at the question
+prompt) to quit.
 """
 
 import argparse
+import re
 import sys
 import threading
 
@@ -23,9 +25,13 @@ from echosight.config import LLMConfig, RetrievalConfig
 from echosight.agent import Agent
 from echosight.graph_agent import GraphAgent
 from echosight.llm import LLM, LOCAL_REFRESH_EVERY, ConfigError
-from echosight.rag import EchoSight
+from echosight.rag import Answer, EchoSight
 from echosight.retrieval import Retriever
-from echosight.voice import Listener, SentenceStream, Speaker
+from echosight.voice import Listener, SentenceStream, Speaker, spoken_passage
+
+REPEAT = ("repeat", "say that again")
+READ_SOURCE = re.compile(r"(?:please )?(?:(?:can|could) you (?:please )?)?read (?:me |us )?(?:out )?(?:that|the|this|its|your) "
+                         r"(?:exact |whole |original )?(?:section|sources?|passages?|rule|text)(?: (?:again|aloud|out|loud|to me|please))*")
 
 
 def explain_error(error: OpenAIError, llm: LLM) -> str:
@@ -55,6 +61,22 @@ def wait_for_speech(speaker: Speaker) -> None:
 def report_problem(speaker: Speaker, message: str) -> None:
     print(f"\n{message}", file=sys.stderr)
     speaker.say(message)
+
+
+def wants_source(text: str) -> bool:
+    """"Read me that section" asks for the last answer's source. "Read me the section on guests" is a new question."""
+    return bool(READ_SOURCE.fullmatch(text.lower().replace(",", "").strip(" .!?")))
+
+
+def read_source(speaker: Speaker, answer: Answer) -> None:
+    """Read out the passages an answer is based on, word for word, so nobody has to take the answer on trust."""
+    if not answer.cited:
+        message = "The last answer did not come from a section of the Code, so there is nothing to read."
+        print(f"\n{message}")
+        speaker.say(message)
+    for hit in answer.cited:
+        print(f"\nFrom {hit.citation}:\n{hit.chunk.text}")
+        speaker.say(f"From {hit.citation}. {spoken_passage(hit.chunk.text)}")
 
 
 def answer_aloud(assistant: EchoSight, speaker: Speaker, question: str, history, verbose: bool):
@@ -143,7 +165,8 @@ def main(argv: list[str] | None = None) -> None:
     if not args.stair:      # the first search takes about a second longer; --stair would spend a Groq call on it
         assistant.retriever.search("warm up the search models")
     listener = Listener() if args.voice else None
-    speaker.say("Echo-Sight is ready. Ask a question about the Code of Student Conduct.")
+    speaker.say("Echo-Sight is ready. Ask a question about the Code of Student Conduct. "
+                "After an answer, say read me that section to hear the rule itself.")
     history, last = [], None
     while True:
         wait_for_speech(speaker)
@@ -155,8 +178,11 @@ def main(argv: list[str] | None = None) -> None:
             print(f"You asked: {question}")
         if not question:
             break
-        if question.lower().strip(" .!?") in ("repeat", "say that again") and last:
+        if question.lower().strip(" .!?") in REPEAT and last:
             speaker.say(last.spoken)
+            continue
+        if wants_source(question) and last:
+            read_source(speaker, last)
             continue
         try:
             last = answer_aloud(assistant, speaker, question, history, args.verbose)

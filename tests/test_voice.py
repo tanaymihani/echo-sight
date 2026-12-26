@@ -1,4 +1,4 @@
-from echosight.voice import SentenceStream, Speaker
+from echosight.voice import SentenceStream, Speaker, spoken_passage
 
 
 def stream(deltas):
@@ -38,3 +38,8 @@ def test_stop_drops_everything_still_queued():
     speaker.stop()
     assert speaker.queue.empty()
     speaker.queue.join()                  # returns at once: nothing is left unfinished
+
+
+def test_a_passage_is_read_without_links_and_with_pauses_between_list_items():
+    text = "First violation:\n• Disciplinary probation\n• Fine of $100\nSee the policy (https://example.edu/policy7/) for\nmore."
+    assert spoken_passage(text) == "First violation: Disciplinary probation. Fine of $100. See the policy for more."

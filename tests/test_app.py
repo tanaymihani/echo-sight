@@ -7,8 +7,10 @@ import pytest
 from openai import APIConnectionError, NotFoundError, RateLimitError
 
 import app
+from echosight.chunking import Chunk
 from echosight.llm import ConfigError
 from echosight.rag import Answer
+from echosight.retrieval import Hit
 
 REQUEST = httpx.Request("POST", "https://api.example.com")
 
@@ -130,3 +132,29 @@ def test_long_offline_sessions_free_the_local_models_memory(monkeypatch, questio
     monkeypatch.setattr(app.threading, "Thread", lambda target, daemon: SimpleNamespace(start=target))
     run_app(monkeypatch, assistant, ["A question?"] * questions + [""])
     assert len(freed) == reloads
+
+
+def hit(section, text, page=8):
+    return Hit(Chunk(id=section, section=section, path=(section,), page=page, text=text), 0.9)
+
+
+def test_read_me_that_section_reads_the_cited_passages_word_for_word(monkeypatch):
+    guest, noise = hit("UNIVERSITY GUEST POLICY", "Failure to control guests (https://example.edu/a)."), hit("NOISE", "Loud sound.")
+    assistant = FakeAssistant([])
+    assistant.ask = lambda question, on_text=None, history=None: Answer(question, "Yes [1].", hits=[guest, noise], cited=[guest])
+    speaker = run_app(monkeypatch, assistant, ["Am I responsible for my guest?", "Read me that section.", ""])
+    assert "From University Guest Policy, page 8. Failure to control guests." in speaker.said
+    assert not any("Loud sound" in s for s in speaker.said)          # found but not cited
+
+
+def test_read_me_that_section_after_a_refusal_says_there_is_none(monkeypatch):
+    speaker = run_app(monkeypatch, FakeAssistant(["I couldn't find that."]), ["How is the food?", "read the source", ""])
+    assert any("nothing to read" in s for s in speaker.said)
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("Read me that section", True), ("read the source, please.", True), ("Can you read me the rule?", True),
+    ("could you please read that passage out loud", True), ("Read me the section on guests", False),
+    ("What does the rule say?", False), ("read", False)])
+def test_only_a_plain_request_reads_the_source(text, expected):
+    assert app.wants_source(text) is expected

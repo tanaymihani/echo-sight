@@ -481,8 +481,8 @@ python app.py               # first run downloads the embedding and reranking mo
 | `python app.py --graph` | Multi-agent mode: planner, tools, answerer and verifier, with retries (see [Multi-agent mode](#multi-agent-mode-langgraph)) |
 | `python -m echosight.mcp_server` | Serve `search_code` / `read_section` to other AI apps over MCP (see below) |
 
-Inside the app, say or type "repeat" to hear the last answer again, and press Ctrl-C to stop an answer that is
-being read out. Follow-up questions such as "what about a second offense?" are rewritten into standalone
+Inside the app, say or type "repeat" to hear the last answer again, or "read me that section" to hear the passages
+it came from, word for word, with their section and page. Press Ctrl-C to stop whatever is being read out. Follow-up questions such as "what about a second offense?" are rewritten into standalone
 questions using the conversation so far, in every answer mode. If the model can't be reached or the free limit is
 used up, the app says so in a sentence and carries on. `ingest.py`
 rebuilds the index manually, but the app also rebuilds it automatically whenever the PDF or chunking

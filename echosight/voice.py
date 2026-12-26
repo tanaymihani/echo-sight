@@ -12,6 +12,17 @@ from echosight.rag import strip_citations
 _SENTENCE = re.compile(r"(.+?[.!?])(?:\s+|$)", re.S)
 
 
+_LINK = re.compile(r"\s*\(?https?://[^\s)]+\)?")
+
+
+def spoken_passage(text: str) -> str:
+    """A passage of the document as it should be heard: without web addresses, and each list item its own sentence."""
+    lines = [re.sub(r"^[•\-]\s*", "", line.strip()) for line in re.split(r"\n|(?=• )", _LINK.sub("", text))]
+    lines = [line for line in lines if line]
+    return " ".join(line if line[-1] in ".!?:;," or n == len(lines) or not (nxt := lines[n])[:1].isupper() else line + "."
+                    for n, line in enumerate(lines, 1))
+
+
 class SentenceStream:
     """Collects streamed LLM tokens and hands complete sentences, minus citation markers, to `emit`."""
 
