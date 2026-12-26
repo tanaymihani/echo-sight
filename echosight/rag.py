@@ -7,11 +7,10 @@ from dataclasses import dataclass, field
 
 from openai import OpenAIError
 
-from echosight.config import PROVIDERS
 from echosight.index import load_sections
 from echosight.llm import LLM
-from echosight.prompts import (CONDENSE_PROMPT, FACTS_FIRST_PROMPT, PASSAGE_TEMPLATE, REFUSAL, RULE_PROMPT,
-                               SYSTEM_PROMPT, USER_TEMPLATE)
+from echosight.prompts import (CONDENSE_PROMPT, PASSAGE_TEMPLATE, REFUSAL, RULE_PROMPT, SYSTEM_PROMPT,
+                               USER_TEMPLATE)
 from echosight.retrieval import Hit, Retriever
 
 # [2], [1, 3], and gpt-oss's native style 【2】 or 【2†L1-L4】
@@ -43,60 +42,11 @@ def is_refusal(text: str) -> bool:
     return is_standard_refusal(text) or bool(_NEAR_REFUSAL.search(text.replace("’", "'").lower()))
 
 
-class AnswerOnly:
-    """Passes on only the part of a streamed reply that is meant to be heard.
-
-    With the FACTS_FIRST_PROMPT the model writes a "FACTS:" line and then an "ANSWER:" line. Everything from FACTS: on is
-    held back until ANSWER: comes. A reply without these labels passes through from its first word, and a reply that
-    answers first and lists its facts afterwards ends where they begin."""
-    LABELS = ("FACTS:", "ANSWER:")
-
-    def __init__(self, on_text: Callable[[str], None]):
-        self.on_text, self.speaking = on_text, True
-        self.start = ""               # the start of a line, kept while it may still turn into a label; None after that
-        self.after_label = False      # nothing said yet since the label
-        self.said = self.over = False
-
-    def feed(self, delta: str) -> None:
-        for part in delta.splitlines(keepends=True):
-            if self.start is not None:
-                self.start += part
-                head = self.start.lstrip(" *")
-                if any(label.startswith(head) and head != label for label in self.LABELS):
-                    continue
-                label = next((label for label in self.LABELS if head.startswith(label)), None)
-                part, self.start = head[len(label):] if label else self.start, None
-                if label:
-                    self.speaking, self.after_label = label == "ANSWER:", True
-                    self.over = self.over or (label == "FACTS:" and self.said)
-            if self.after_label:
-                part = part.lstrip(" *")
-                self.after_label = not part
-            if self.speaking and part and not self.over:
-                self.on_text(part)
-                self.said = self.said or bool(part.strip())
-            if part.endswith("\n"):
-                self.start = ""
-
-    def finish(self) -> None:
-        """The reply is over, so a line start that was still kept is no label."""
-        if self.start and self.speaking and not self.over:
-            self.on_text(self.start)
-
-
-def answer_only(text: str) -> str:
-    parts: list[str] = []
-    stream = AnswerOnly(parts.append)
-    stream.feed(text)
-    stream.finish()
-    return "".join(parts).strip()
-
-
-def build_messages(question: str, hits: list[Hit], facts_first: bool = False) -> list[dict]:
+def build_messages(question: str, hits: list[Hit]) -> list[dict]:
     passages = "\n\n".join(
         PASSAGE_TEMPLATE.format(n=i, breadcrumb=h.chunk.breadcrumb, page=h.chunk.page, text=h.chunk.text)
         for i, h in enumerate(hits, 1))
-    return [{"role": "system", "content": FACTS_FIRST_PROMPT if facts_first else SYSTEM_PROMPT},
+    return [{"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": USER_TEMPLATE.format(passages=passages, question=question)}]
 
 
@@ -154,7 +104,6 @@ class EchoSight:
         self.retriever = retriever or Retriever()
         self.llm = llm or LLM()
         self.rewriter = self.llm.small() if getattr(self.retriever.cfg, "rewrite", False) else None
-        self.facts_first = PROVIDERS.get(self.llm.cfg.provider, {}).get("facts_first", False)
 
     def _out_of_scope(self, hits: list[Hit], timings: dict) -> bool:
         """Refuse before generation when retrieval is not confident (see RetrievalConfig)."""
@@ -192,20 +141,10 @@ class EchoSight:
             timings["total_s"] = time.perf_counter() - start
             return Answer(question, REFUSAL, hits, refused=True, gated=True, timings=timings, rule=rule)
 
-        stream = AnswerOnly(on_text) if on_text and self.facts_first else None
-        completion = self.llm.chat(build_messages(query, hits, self.facts_first), on_text=stream.feed if stream else on_text)
-        text = completion.text
-        if self.facts_first:
-            text = answer_only(completion.text)
-            if stream:
-                stream.finish()
-            if not text:                      # it listed facts and never answered
-                text = REFUSAL
-                if on_text:
-                    on_text(text)
-        cited = [hits[n - 1] for n in cited_numbers(text) if 0 < n <= len(hits)]
+        completion = self.llm.chat(build_messages(query, hits), on_text=on_text)
+        cited = [hits[n - 1] for n in cited_numbers(completion.text) if 0 < n <= len(hits)]
         timings.update(ttft_s=completion.ttft_s, llm_s=completion.total_s,
                        total_s=time.perf_counter() - start)
-        return Answer(question, text, hits, cited, refused=is_refusal(text),
+        return Answer(question, completion.text, hits, cited, refused=is_refusal(completion.text),
                       timings=timings, tokens=completion.prompt_tokens + completion.completion_tokens,
                       prompt_tokens=completion.prompt_tokens, completion_tokens=completion.completion_tokens, rule=rule)

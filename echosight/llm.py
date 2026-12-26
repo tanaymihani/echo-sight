@@ -16,7 +16,7 @@ from echosight.config import PROVIDERS, LLMConfig
 MAX_RATE_LIMIT_WAIT = 30 * 3600     # give up after 30 hours of waiting on one call
 RATE_LIMIT_POLL = 15                # try again at least this often: Groq always names the full refill time
                                     # (14m24s), even when most of it has passed, and rejected tries are free
-LOCAL_REFRESH_EVERY = 10            # model calls between reloads of a local model (see free_prompt_cache)
+LOCAL_REFRESH_EVERY = 6             # model calls between reloads of a local model (see free_prompt_cache)
 _WAIT_HINT = re.compile(r"try again in ((?:\d+(?:\.\d+)?(?:ms|h|m|s))+)")
 _UNIT_SECONDS = {"h": 3600, "m": 60, "s": 1, "ms": 0.001}
 

@@ -11,6 +11,7 @@ share an 8 GB laptop with the language model. A variant's extra steps are part o
 
 import argparse
 import json
+import re
 import time
 
 from common import NEW_RESULTS, load_questions
@@ -18,8 +19,7 @@ from e2e_eval import append_jsonl, load_jsonl
 
 from echosight.config import FIRST_SEARCH, LLMConfig, RetrievalConfig
 from echosight.llm import LLM, LOCAL_REFRESH_EVERY
-from echosight.prompts import FACTS_FIRST_PROMPT, PASSAGE_TEMPLATE, REFUSAL, SYSTEM_PROMPT, USER_TEMPLATE
-from echosight.rag import answer_only
+from echosight.prompts import PASSAGE_TEMPLATE, REFUSAL, SYSTEM_PROMPT, USER_TEMPLATE
 
 START_LINE = SYSTEM_PROMPT[SYSTEM_PROMPT.index("- Start with the direct answer."):SYSTEM_PROMPT.index("- End each sentence")]
 OCTOBER_LINE = ('- Start with the direct answer (for example "Yes," or "No,"), then give the key details: deadlines, numbers, '
@@ -34,6 +34,12 @@ front desk and cost 5 dollars. [3] Bicycles in hallways are removed after 24 hou
 Question: can i leave my bike in the hallway for the weekend and where else can it go
 Answer: No, a bicycle left in a hallway is removed after 24 hours [3]. You can keep one bicycle in the storage room if it \
 has a permit [1]. The front desk issues permits for 5 dollars [2]."""
+FACTS = """
+
+Work in two steps, with these exact labels:
+FACTS: one line with every fact in the passages that this student needs, a few words each: the answer to each part of the \
+question, then conditions, exceptions, deadlines, numbers and who decides. Leave out facts that don't matter for the question.
+ANSWER: the spoken reply, following all the rules above and using those facts."""
 CHECK = """Passages from the Code of Student Conduct:
 
 {passages}
@@ -52,7 +58,7 @@ def with_start(line: str) -> str:
 
 
 SYSTEMS = {"current": SYSTEM_PROMPT, "october": with_start(OCTOBER_LINE), "whole": with_start(WHOLE_LINE),
-           "example": with_start(WHOLE_LINE) + EXAMPLE, "facts": FACTS_FIRST_PROMPT,
+           "example": with_start(WHOLE_LINE) + EXAMPLE, "facts": with_start(WHOLE_LINE) + FACTS,
            "check": with_start(WHOLE_LINE)}
 
 
@@ -121,7 +127,8 @@ def answer_one(llm: LLM, variant: str, question: str, passages: list[dict]) -> d
     reply = llm.chat(messages)
     text, tokens, row = reply.text, reply.prompt_tokens + reply.completion_tokens, {}
     if variant == "facts":
-        row["raw"], text = text, answer_only(text) or REFUSAL
+        row["raw"], match = text, re.search(r"ANSWER:\s*(.+)", text, re.S)
+        text = match.group(1).strip() if match else re.sub(r"^FACTS:.*?(\n|$)", "", text, flags=re.S).strip() or REFUSAL
     if variant == "check":
         row["draft"] = text
         second = llm.chat([messages[0], {"role": "user", "content": CHECK.format(passages=shown, question=question, draft=text)}])

@@ -18,6 +18,7 @@ from echosight.retrieval import Hit, Retriever
 from echosight.toc import number_sections
 
 MAX_TOOL_ROUNDS = 3          # after this the model must answer with what it has
+SEARCH_PASSAGES = 4          # search_code returns this many: a model that can search again needs fewer at once
 SECTION_PASSAGES = 6         # read_section returns at most this many passages of a long section, and says so
 
 
@@ -61,7 +62,7 @@ class Agent:
                   section_limit: int | None = SECTION_PASSAGES) -> str:
         note = None
         if name == "search_code" and str(args.get("query") or "").strip():
-            found = self.retriever.search(str(args["query"])[:300])
+            found = self.retriever.search(str(args["query"])[:300], SEARCH_PASSAGES)
         elif name == "read_section" and str(args.get("number")) in self.section_paths:
             path = self.section_paths[str(args["number"])]
             section = [Hit(c, 1.0) for c in self.retriever.chunks if c.path == path]

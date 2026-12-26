@@ -21,7 +21,7 @@ from eval.v1_baseline import V1Retriever
 
 MINILM = "sentence-transformers/all-MiniLM-L6-v2"
 START = RetrievalConfig(embed_model=MINILM, chunk_size=800, section_headers=False, mode="dense",
-                        reranker=None, min_score=None, passage_questions=False, rerank_votes=False, rewrite=False)
+                        reranker=None, min_score=None, passage_questions=False, rerank_votes=False, rewrite=False, top_k=4)
 HEADERS = replace(START, section_headers=True)
 BGE_BASE = replace(HEADERS, embed_model="BAAI/bge-base-en-v1.5")
 HYBRID = replace(BGE_BASE, mode="hybrid")
@@ -29,7 +29,7 @@ RERANKED = replace(HYBRID, reranker="cross-encoder/ms-marco-MiniLM-L-6-v2")
 assert RERANKED == FIRST_SEARCH, "the app until December 2026"
 QUESTIONS = replace(RERANKED, passage_questions=True)
 FINAL = replace(QUESTIONS, rerank_votes=True)
-assert replace(FINAL, rewrite=True) == RetrievalConfig(), "FINAL should match the app's settings, without its model call"
+assert replace(FINAL, rewrite=True, top_k=8) == RetrievalConfig(), "FINAL should match the app's search, without its model call"
 
 ABLATION = [
     ("v2 parsing + heading-aware chunks", START),

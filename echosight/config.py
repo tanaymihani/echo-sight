@@ -36,7 +36,7 @@ class RetrievalConfig:
     # Search also with the question rewritten as the rule that would settle it: one short model call per question
     # (echosight/rag.py). The agent modes choose their own search words instead.
     rewrite: bool = True
-    top_k: int = 4                     # passages given to the LLM
+    top_k: int = 8                     # passages given to the LLM (the agents' search tool returns 4)
     # Optional: refuse without calling the LLM below this rerank score. Off by default because
     # rerank scores of paraphrased questions overlap with out-of-scope ones (see README).
     min_score: float | None = None
@@ -67,7 +67,7 @@ class RetrievalConfig:
 
 
 # The search until December 2026, kept so that earlier results can be made again and compared with.
-FIRST_SEARCH = RetrievalConfig(passage_questions=False, rerank_votes=False, rewrite=False)
+FIRST_SEARCH = RetrievalConfig(passage_questions=False, rerank_votes=False, rewrite=False, top_k=4)
 
 
 # OpenAI-compatible endpoints. Switch with ECHO_LLM_PROVIDER, or point ECHO_LLM_BASE_URL anywhere else.
@@ -82,7 +82,6 @@ PROVIDERS = {
         "base_url": os.getenv("OLLAMA_HOST", "http://localhost:11434").rstrip("/") + "/v1",
         "key_env": None,
         "model": "qwen3.5:4b",
-        "facts_first": True,                        # see FACTS_FIRST_PROMPT in echosight/prompts.py
     },
     "gemini": {
         "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/",

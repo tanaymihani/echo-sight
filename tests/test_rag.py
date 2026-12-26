@@ -7,8 +7,8 @@ from echosight.chunking import Chunk
 from echosight.document import spoken_title
 from echosight.llm import Completion
 from echosight.prompts import REFUSAL
-from echosight.rag import (AnswerOnly, EchoSight, answer_only, as_rule, build_messages, cited_numbers, condense,
-                           is_refusal, is_standard_refusal, strip_citations)
+from echosight.rag import (EchoSight, as_rule, build_messages, cited_numbers, condense, is_refusal,
+                           is_standard_refusal, strip_citations)
 from echosight.retrieval import BM25Index, Hit, rrf, tokenize
 
 
@@ -75,7 +75,7 @@ class FakeRetriever:
 
 class FakeLLM:
     def __init__(self, text):
-        self.text, self.calls, self.cfg = text, 0, SimpleNamespace(provider="groq")
+        self.text, self.calls = text, 0
 
     def chat(self, messages, on_text=None, **_):
         self.calls += 1
@@ -100,7 +100,7 @@ def test_an_empty_rewrite_falls_back_to_the_question_as_asked():
 class Rewriter:
     """An LLM that answers a rewriting prompt with `rule` and any other prompt with an answer."""
     def __init__(self, rule):
-        self.rule, self.prompts, self.cfg = rule, [], SimpleNamespace(provider="groq")
+        self.rule, self.prompts = rule, []
 
     def small(self):
         return self
@@ -128,42 +128,6 @@ def test_without_a_usable_rule_the_search_has_only_the_question():
     offline = openai.APIConnectionError(request=httpx.Request("POST", "http://localhost"))
     for reply in ("", "Can my friend stay over?", offline):
         assert as_rule(Rewriter(reply), "can my friend stay over") is None
-
-
-REPLIES = {     # what the model writes: what the student hears
-    "FACTS: five days; in writing.\n\nANSWER: You have five days [1]. Write it down.": "You have five days [1]. Write it down.",
-    "**FACTS:** five days\n**ANSWER:** Five days.": "Five days.",
-    "You have five days [1].": "You have five days [1].",
-    "Five days.\n\nFACTS: five days; in writing.": "Five days.",
-    "I couldn't find that.\n\nFACTS: none\nANSWER: I couldn't find that.": "I couldn't find that.",
-    "Facts are listed in the letter.\nAnswers come later.": "Facts are listed in the letter.\nAnswers come later.",
-    "FACTS: five days": "",
-    "No": "No",
-}
-
-
-def test_only_the_answer_is_spoken_however_the_stream_is_cut():
-    for reply, heard in REPLIES.items():
-        assert answer_only(reply) == heard
-        for size in range(1, 12):
-            parts = []
-            stream = AnswerOnly(parts.append)
-            for start in range(0, len(reply), size):
-                stream.feed(reply[start: start + size])
-            stream.finish()
-            assert "".join(parts).strip() == heard
-
-
-def test_a_small_offline_model_lists_facts_first_and_never_says_them():
-    llm = FakeLLM("FACTS: doxing is publishing private details\nANSWER: Doxing is publishing private details [1].")
-    llm.cfg.provider = "ollama"
-    heard = []
-    answer = EchoSight(FakeRetriever(score=0.9), llm).ask("What is doxing?", on_text=heard.append)
-    assert "".join(heard) == answer.text == "Doxing is publishing private details [1]."
-    assert [h.chunk.id for h in answer.cited] == ["c0"]
-    llm.text, heard[:] = "FACTS: nothing about that", []
-    answer = EchoSight(FakeRetriever(score=0.9), llm).ask("What is the Wi-Fi password?", on_text=heard.append)
-    assert answer.refused and "".join(heard) == answer.text == REFUSAL
 
 
 def test_low_confidence_retrieval_refuses_without_calling_llm():
