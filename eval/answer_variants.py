@@ -1,8 +1,9 @@
 """Which way of asking gets complete answers from the small offline model? Practice questions only.
 
-    python eval/answer_variants.py passages --split dev2 --search words+vectors                  # no LLM
-    python eval/answer_variants.py answer --split dev2 --search words+vectors --variant current october
-    python eval/point_judge.py grade dev2.words+vectors.current dev2.words+vectors.october --split dev2
+    python eval/answer_variants.py passages --split dev2 --search rewrite                  # no answers yet
+    python eval/answer_variants.py evidence --split dev2 --runs default rewrite rewrite.k8       # what the model is given
+    python eval/answer_variants.py answer --split dev2 --search rewrite --variant current october
+    python eval/point_judge.py grade dev2.rewrite.current dev2.rewrite.october --split dev2
 
 Passages are searched once and saved, so every variant gets exactly the same ones and the search models need not
 share an 8 GB laptop with the language model. A variant's extra steps are part of its time.
@@ -10,15 +11,15 @@ share an 8 GB laptop with the language model. A variant's extra steps are part o
 
 import argparse
 import json
-import re
 import time
 
 from common import NEW_RESULTS, load_questions
 from e2e_eval import append_jsonl, load_jsonl
 
-from echosight.config import LLMConfig
+from echosight.config import FIRST_SEARCH, LLMConfig, RetrievalConfig
 from echosight.llm import LLM, LOCAL_REFRESH_EVERY
-from echosight.prompts import PASSAGE_TEMPLATE, REFUSAL, SYSTEM_PROMPT, USER_TEMPLATE
+from echosight.prompts import FACTS_FIRST_PROMPT, PASSAGE_TEMPLATE, REFUSAL, SYSTEM_PROMPT, USER_TEMPLATE
+from echosight.rag import answer_only
 
 START_LINE = SYSTEM_PROMPT[SYSTEM_PROMPT.index("- Start with the direct answer."):SYSTEM_PROMPT.index("- End each sentence")]
 OCTOBER_LINE = ('- Start with the direct answer (for example "Yes," or "No,"), then give the key details: deadlines, numbers, '
@@ -33,12 +34,6 @@ front desk and cost 5 dollars. [3] Bicycles in hallways are removed after 24 hou
 Question: can i leave my bike in the hallway for the weekend and where else can it go
 Answer: No, a bicycle left in a hallway is removed after 24 hours [3]. You can keep one bicycle in the storage room if it \
 has a permit [1]. The front desk issues permits for 5 dollars [2]."""
-FACTS = """
-
-Work in two steps, with these exact labels:
-FACTS: one line with every fact in the passages that this student needs, a few words each: the answer to each part of the \
-question, then conditions, exceptions, deadlines, numbers and who decides. Leave out facts that don't matter for the question.
-ANSWER: the spoken reply, following all the rules above and using those facts."""
 CHECK = """Passages from the Code of Student Conduct:
 
 {passages}
@@ -57,7 +52,7 @@ def with_start(line: str) -> str:
 
 
 SYSTEMS = {"current": SYSTEM_PROMPT, "october": with_start(OCTOBER_LINE), "whole": with_start(WHOLE_LINE),
-           "example": with_start(WHOLE_LINE) + EXAMPLE, "facts": with_start(WHOLE_LINE) + FACTS,
+           "example": with_start(WHOLE_LINE) + EXAMPLE, "facts": FACTS_FIRST_PROMPT,
            "check": with_start(WHOLE_LINE)}
 
 
@@ -70,18 +65,52 @@ def run_name(split: str, search: str, variant: str, model: str | None = None, k:
     return ".".join([split, search, variant] + ([model.split("/")[-1]] if model else []) + ([f"k{k}"] if k != 4 else []))
 
 
+# Searches of the app, by name: what it did until December 2026, and each step added since.
+SEARCHES = {"default": FIRST_SEARCH, "votes": RetrievalConfig(),
+            "rewrite": RetrievalConfig()}
+
+
 def save_passages(split: str, name: str, k: int) -> None:
-    from search_experiments import REWRITES, Lab, search
-    items = load_questions(split)
-    rewrites = json.loads(REWRITES.read_text()) if REWRITES.exists() else {}
-    lab = Lab([q["question"] for q in items], rewrites)
+    from echosight.retrieval import Retriever
+    from search_experiments import load_rewrites
+    items, retriever = load_questions(split), Retriever(SEARCHES[name])
+    rules = load_rewrites() if name == "rewrite" else {}
     out = {}
     for q in items:
-        ranked, _ = search(lab, name, q["question"])
-        out[q["id"]] = [{"breadcrumb": lab.chunks[i].breadcrumb, "page": lab.chunks[i].page, "text": lab.chunks[i].text}
-                        for i in ranked[:k]]
+        hits = retriever.search(q["question"], k, also=rules.get(q["question"]))
+        out[q["id"]] = [{"breadcrumb": h.chunk.breadcrumb, "page": h.chunk.page, "text": h.chunk.text} for h in hits]
     passages_path(split, name).write_text(json.dumps(out, ensure_ascii=False, indent=0))
-    print(f"{len(out)} questions, {k} passages each, search: {name}")
+    print(f"{len(out)} questions, {k} passages each, search: {name}" + (f", {sum(q['question'] in rules for q in items)} rewritten" if rules else ""))
+
+
+def evidence(split: str, runs: list[str], save: str | None) -> dict:
+    """How much of the needed evidence the model is given: "search" or "search.k8", each compared with the first one."""
+    from common import covers, markdown_table, mean
+    from compare_arms import paired_bootstrap
+    from point_judge import topic_interval
+    items = load_questions(split, answerable=True)
+    topics, rows, found = {q["id"]: q["topic"] for q in items}, [], {}
+    for run in runs:
+        search, *k = run.split(".")
+        k, saved = int(k[0][1:]) if k else 4, json.loads(passages_path(split, search).read_text())
+        found[run] = {q["id"]: mean(any(covers(p["text"], group) for p in saved[q["id"]][:k]) for group in q["evidence"]) for q in items}
+        rows.append({"run": run, "passages": str(k), "evidence": mean(found[run].values()), "all": mean(v == 1 for v in found[run].values()),
+                     "none": mean(v == 0 for v in found[run].values())})
+    result = {"split": split, "questions": len(items), "rows": rows, "comparisons": {}}
+    text = markdown_table(rows, [("run", "Search"), ("passages", "Passages given"), ("evidence", "Needed evidence among them"),
+                                 ("all", "All of it"), ("none", "None of it")])
+    for run in runs[1:]:
+        new, old = found[run], found[runs[0]]
+        d = result["comparisons"][f"{run} - {runs[0]}"] = {
+            **paired_bootstrap(new, old), "ci95_topics": topic_interval(new, old, topics),
+            "better": sum(new[i] > old[i] for i in new), "worse": sum(new[i] < old[i] for i in new)}
+        text += (f"\n\n{run} minus {runs[0]}: {d['difference']:+.1%} [{d['ci95'][0]:+.1%}, {d['ci95'][1]:+.1%}], by topic "
+                 f"[{d['ci95_topics'][0]:+.1%}, {d['ci95_topics'][1]:+.1%}], better on {d['better']} and worse on {d['worse']} questions")
+    if save:
+        (NEW_RESULTS / f"{save}.json").write_text(json.dumps(result, indent=1))
+        (NEW_RESULTS / f"{save}.md").write_text(f"{text}\n\n{len(items)} answerable questions of `{split}`.\n")
+    print(text)
+    return result
 
 
 def answer_one(llm: LLM, variant: str, question: str, passages: list[dict]) -> dict:
@@ -92,8 +121,7 @@ def answer_one(llm: LLM, variant: str, question: str, passages: list[dict]) -> d
     reply = llm.chat(messages)
     text, tokens, row = reply.text, reply.prompt_tokens + reply.completion_tokens, {}
     if variant == "facts":
-        row["raw"], match = text, re.search(r"ANSWER:\s*(.+)", text, re.S)
-        text = match.group(1).strip() if match else re.sub(r"^FACTS:.*?(\n|$)", "", text, flags=re.S).strip() or REFUSAL
+        row["raw"], text = text, answer_only(text) or REFUSAL
     if variant == "check":
         row["draft"] = text
         second = llm.chat([messages[0], {"role": "user", "content": CHECK.format(passages=shown, question=question, draft=text)}])
@@ -101,39 +129,49 @@ def answer_one(llm: LLM, variant: str, question: str, passages: list[dict]) -> d
     return {"text": text, "tokens": tokens, "total_s": time.perf_counter() - start, "ttft_s": reply.ttft_s, **row}
 
 
-def answer(split: str, search: str, variants: list[str], provider: str, model: str | None, k: int, limit: int | None) -> None:
+def answer(split: str, runs: list[str], provider: str, model: str | None, limit: int | None) -> None:
+    """Each run is "search.style" or "search.style.k8". Every question goes through all runs before the next one starts."""
     llm = LLM(LLMConfig.from_env(provider, model))
-    saved, items = json.loads(passages_path(split, search).read_text()), load_questions(split)[:limit]
     named = model or (None if provider == "ollama" else llm.cfg.model)
-    paths = {v: NEW_RESULTS / f"{run_name(split, search, v, named, k)}.jsonl" for v in variants}
-    done = {v: load_jsonl(paths[v]) for v in variants}
-    todo = [(v, q) for q in items for v in variants if q["id"] not in done[v]]
+    plans = []
+    for run in runs:
+        search, variant, *k = run.split(".")
+        k = int(k[0][1:]) if k else 4
+        path = NEW_RESULTS / f"{run_name(split, search, variant, named, k)}.jsonl"
+        plans.append((variant, k, json.loads(passages_path(split, search).read_text()), path, load_jsonl(path)))
+    todo = [(plan, q) for q in load_questions(split)[:limit] for plan in plans if q["id"] not in plan[4]]
     print(f"{llm.name}: {len(todo)} answers to write", flush=True)
     llm.calls = LOCAL_REFRESH_EVERY                      # start from a fresh model
-    for i, (v, q) in enumerate(todo, 1):                 # all variants of a question in a row, so a stop leaves pairs
+    for i, ((variant, k, saved, path, _), q) in enumerate(todo, 1):
         if provider == "ollama" and llm.calls >= LOCAL_REFRESH_EVERY:
             llm.free_prompt_cache()
-        row = answer_one(llm, v, q["question"], saved[q["id"]][:k])
-        append_jsonl(paths[v], {"id": q["id"], "model": llm.name, "variant": v, **row})
-        print(f"  [{i}/{len(todo)}] {q['id']} {v} {row['total_s']:.1f}s {row['text'][:80]!r}", flush=True)
+        row = answer_one(llm, variant, q["question"], saved[q["id"]][:k])
+        append_jsonl(path, {"id": q["id"], "model": llm.name, "variant": variant, **row})
+        shown = "" if split.startswith("test") else repr(row["text"][:80])      # nobody reads test answers before the choice
+        print(f"  [{i}/{len(todo)}] {q['id']} {path.stem} {row['total_s']:.1f}s {shown}", flush=True)
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=["passages", "answer"])
+    parser.add_argument("command", choices=["passages", "evidence", "answer"])
     parser.add_argument("--split", default="dev2")
-    parser.add_argument("--search", default="default", help="a configuration of eval/search_experiments.py")
+    parser.add_argument("--search", choices=list(SEARCHES), default="default")
     parser.add_argument("--variant", nargs="+", choices=list(SYSTEMS), default=list(SYSTEMS))
+    parser.add_argument("--runs", nargs="+", help="for example default.current rewrite.october.k8, instead of the three options")
     parser.add_argument("--provider", default="ollama")
     parser.add_argument("--model")
     parser.add_argument("--k", type=int, default=4, help="passages given to the model")
     parser.add_argument("--limit", type=int)
+    parser.add_argument("--save", help="for evidence: also write it to this name in eval/results/new_questions")
     args = parser.parse_args()
     NEW_RESULTS.mkdir(parents=True, exist_ok=True)
     if args.command == "passages":
         save_passages(args.split, args.search, 8)
+    elif args.command == "evidence":
+        evidence(args.split, args.runs, args.save)
     else:
-        answer(args.split, args.search, args.variant, args.provider, args.model, args.k, args.limit)
+        runs = args.runs or [f"{args.search}.{v}.k{args.k}" for v in args.variant]
+        answer(args.split, runs, args.provider, args.model, args.limit)
 
 
 if __name__ == "__main__":

@@ -19,7 +19,7 @@ from common import RESULTS, load_questions, percentile
 from e2e_eval import Throttle, first_sentence_timer
 
 from echosight.agent import Agent
-from echosight.config import LLMConfig, RetrievalConfig
+from echosight.config import FIRST_SEARCH, LLMConfig
 from echosight.graph_agent import GraphAgent
 from echosight.llm import LLM
 from echosight.rag import EchoSight
@@ -53,9 +53,9 @@ def main():
     os.environ["ECHO_RATE_LIMIT_WAIT"] = "1"
     llm = LLM(LLMConfig.from_env("groq"))
     llm.client = llm.client.with_options(max_retries=0)      # so every rate-limit wait is counted and left out
-    retriever = Retriever()
+    retriever = Retriever(FIRST_SEARCH)
     assistants = {
-        "onestep-groq": EchoSight(Retriever(replace(RetrievalConfig(), reranker=None)), llm),
+        "onestep-groq": EchoSight(Retriever(replace(FIRST_SEARCH, reranker=None)), llm),
         "v2-groq": EchoSight(retriever, llm),
         "agent-groq": Agent(retriever, llm),
         "graph-groq": GraphAgent(retriever, llm),

@@ -6,11 +6,11 @@ import re
 import time
 import urllib.request
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from openai import APIError, BadRequestError, InternalServerError, OpenAI, RateLimitError
 
-from echosight.config import LLMConfig
+from echosight.config import PROVIDERS, LLMConfig
 
 
 MAX_RATE_LIMIT_WAIT = 30 * 3600     # give up after 30 hours of waiting on one call
@@ -63,6 +63,18 @@ class LLM:
     @property
     def name(self) -> str:
         return f"{self.cfg.provider}/{self.cfg.model}"
+
+    def small(self) -> "LLM":
+        """The provider's faster model for a short side job, or this one where there is none.
+
+        It gives up quickly, because the answer can do without the side job."""
+        preset = PROVIDERS.get(self.cfg.provider, {})
+        model = preset.get("small_model")
+        if not model or model == self.cfg.model or self.cfg.base_url != preset["base_url"]:
+            return self
+        other = LLM(replace(self.cfg, model=model))
+        other.client = other.client.with_options(max_retries=0, timeout=10)
+        return other
 
     def _reasoning_params(self) -> dict:
         """Keep thinking models fast: low effort for gpt-oss, thinking off for local models."""

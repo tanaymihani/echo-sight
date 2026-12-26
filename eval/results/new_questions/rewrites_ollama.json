@@ -1,0 +1,622 @@
+{
+ "my roommate hit me last night and i'm scared to sleep there can they move him to another dorm before anything's been decided": {
+  "rule": "The Office of Student Conduct and Conflict Resolution may issue a No Contact Order or Temporary Measures Administrative Directive, including interim suspension or relocation to another residence hall, pending the outcome of any conduct investigation.",
+  "seconds": 5.5
+ },
+ "lent my student card to a friend so she could get into the gym, is that allowed": {
+  "rule": "Unauthorized use or possession of another's property includes lending a university identification card to an individual for access to facilities.",
+  "seconds": 4.3
+ },
+ "so somebody reported me and i got the email like ten minutes ago and i'm kinda freaking out what's the first thing that happens now do i talk to someone or do they go straight to deciding": {
+  "rule": "Upon receipt of a report, the Office of Student Conduct and Conflict Resolution will review the information to determine whether an Administrative Hearing or a Student Conduct Board Hearing is required before any further action is taken.",
+  "seconds": 2.1
+ },
+ "i wanna apply to be an ra but i got written up in my first year for drinking in my room does that mean i can't get the job": {
+  "rule": "A student's prior violation of alcohol policies may result in disqualification from appointment as a Residence Advisor, subject to review by the Office of Student Conduct and Conflict Resolution.",
+  "seconds": 1.8
+ },
+ "how far ahead do i have to book a room for a club movie night": {
+  "rule": "Students must secure reservation approval at least fourteen (14) days prior to the scheduled event date.",
+  "seconds": 4.7
+ },
+ "if i get in trouble i mean just once does that show up on my transcript when i apply for a masters": {
+  "rule": "A record of any violation of the Code of Student Conduct, including single incidents, will be maintained in student conduct records and may be disclosed to external institutions during graduate school applications.",
+  "seconds": 6.3
+ },
+ "someone says i broke a rule. do i get to see what the school has on me before the meeting?": {
+  "rule": "Students may review their conduct records prior to a hearing only if they have been formally notified of specific allegations or sanctions, and such records are generally not accessible until after the conclusion of the proceeding.",
+  "seconds": 2.2
+ },
+ "someone keeps taking my packages from the mail room. what happens to a student who gets caught doing that": {
+  "rule": "Unauthorized use or possession of another's property, including the removal of mailroom packages, constitutes a violation of university policies subject to sanctions determined by the Student Conduct Board.",
+  "seconds": 1.7
+ },
+ "i kinda need to talk to somebody about what happened to me um is the counseling center open on weekends": {
+  "rule": "The Counseling Center provides services during regular business hours, which do not include weekends.",
+  "seconds": 0.9
+ },
+ "the guy i reported keeps sending me nasty messages because of it. is that against the rules and who do i tell": {
+  "rule": "Retaliatory communication constitutes a violation of the Code under the Retaliation section, and students should report such conduct to the Office of Student Conduct and Conflict Resolution for review.",
+  "seconds": 1.9
+ },
+ "what's the difference between getting suspended and getting expelled like can you ever come back after?": {
+  "rule": "Suspension is an interim action that allows a student to return to campus upon completion of specified conditions, whereas expulsion results in permanent removal from the university with no possibility of reinstatement.",
+  "seconds": 2.1
+ },
+ "can my friend use my no wait can i give my friend my student card so she can pick up dinner for me when i'm sick": {
+  "rule": "Sharing a Northeastern Student Identification Card with another individual constitutes unauthorized use of university identification marks and is prohibited under the Code of Student Conduct.",
+  "seconds": 1.7
+ },
+ "can i see the evidence they have against me before the meeting?": {
+  "rule": "Students may review evidence presented by the University prior to a hearing only if the Office of Student Conduct and Conflict Resolution provides such notice in accordance with applicable procedural rules.",
+  "seconds": 1.8
+ },
+ "When do I have to be out of my dorm room at the end of spring semester?": {
+  "rule": "Students must vacate their residence hall rooms by the final day of the academic term or as otherwise specified in the Guide to Residence Hall Living.",
+  "seconds": 1.7
+ },
+ "I reported a teammate and now he's turning everyone against me. Is he allowed to do that, and who do I tell?": {
+  "rule": "Students are prohibited from retaliating against those who have filed reports with the Office of Student Conduct and Conflict Resolution, and any such retaliation must be reported immediately to the Hearing Advisors or the Office of Student Conduct and Conflict Resolution.",
+  "seconds": 7.9
+ },
+ "could i get suspended for joining a sit-in outside the presidents office": {
+  "rule": "Participating in a sit-in outside the president's office constitutes disruptive gathering or disorderly conduct under the Code of Student Conduct.",
+  "seconds": 6.6
+ },
+ "i wanna report a guy on my floor is there a number i can call or do i have to fill out some form online": {
+  "rule": "Students may file reports regarding conduct violations by contacting the Office of Student Conduct and Conflict Resolution via phone or through the designated online reporting system.",
+  "seconds": 2.5
+ },
+ "if the university suspends me for one semester how many days do i have before i must leave the country with my student visa": {
+  "rule": "A student suspended from the University shall be required to depart the United States within thirty (30) days of the effective date of the suspension.",
+  "seconds": 2.2
+ },
+ "i have to go to a meeting because they say i broke a rule can my mom come with me and like do the talking for me": {
+  "rule": "Students are required to attend all scheduled conduct hearings in person and may not be represented by a parent or guardian.",
+  "seconds": 2.8
+ },
+ "i got an email today it says maybe i broke a university rule and i never had something like this before so what happens first now": {
+  "rule": "Upon receiving a notification of potential policy violation, the student must be notified of their rights to appeal or request a hearing, followed by the determination of whether an administrative hearing or Student Conduct Board hearing will be convened based on the specific allegations.",
+  "seconds": 3.8
+ },
+ "how many days do i have to uh to ask somebody to look at it again if the university decides i did something wrong and i don't agree": {
+  "rule": "Students may appeal a decision within ten (10) days of receiving the Decision Letter by submitting a written request for review to the Office of Student Conduct and Conflict Resolution.",
+  "seconds": 3.6
+ },
+ "My student visa paper ends in 2 months but I still work at the company. Which form do I need to make it longer?": {
+  "rule": "Students must submit Form I-539 to request an extension of their F-1 student visa status beyond the expiration date listed on their passport.",
+  "seconds": 2.1
+ },
+ "there's this guy on my floor who keeps shoving me in the hallway and i wanna tell the school where do i go to report him": {
+  "rule": "Students experiencing physical abuse or harassment, including shoving in hallways, should file a report with the Office of Student Conduct and Conflict Resolution.",
+  "seconds": 2.3
+ },
+ "so i just got this email saying i might have broken a rule and i have to come in and talk to someone what what actually happens at that first meeting": {
+  "rule": "Students summoned for an initial meeting under the Code of Student Conduct are notified of their rights, advised on the potential hearing type (administrative or board), and informed that they may request a hearing advisor prior to any formal proceedings.",
+  "seconds": 2.5
+ },
+ "the people above me are stomping around and yelling till like three in the morning on weeknights what time are they actually supposed to be quiet by": {
+  "rule": "Students must maintain a noise-free environment in residence halls and are required to cease all disruptive activities, including loud talking or physical disturbances, by 10:00 p.m. on weekdays.",
+  "seconds": 22.5
+ },
+ "so i'm 21 and i wanna have the new club people over at my house but like half of them are 18 or 19 um can the university come after me if they drink there": {
+  "rule": "Students may host gatherings in their residences provided that all attendees, including those under twenty-one years of age, remain on campus premises and do not consume alcohol or other controlled substances.",
+  "seconds": 5.6
+ },
+ "someone sent the school screenshots of my private texts, can they use those against me?": {
+  "rule": "The unauthorized dissemination of a student's private communications constitutes a violation of privacy and academic integrity, subjecting the recipient to disciplinary action under the standards for misuse of electronic resources and misrepresentation of information.",
+  "seconds": 2.1
+ },
+ "the university decided i broke a rule but yesterday i found a video and you can see i was not there can i ask them to look at my case again and uh who looks at it then the same people or new people": {
+  "rule": "Students may request a review of their conduct case by filing an appeal with the Office of Student Conduct and Conflict Resolution, which will determine whether to assign the matter to the original hearing panel or a different adjudicative body.",
+  "seconds": 2.4
+ },
+ "My friend forgot his student card. Can I give him mine so he can enter the gym?": {
+  "rule": "Students may not share their Northeastern Student Identification cards with others, as unauthorized use or possession of another's property is a violation of university policies.",
+  "seconds": 1.7
+ },
+ "if i get suspended can i still come to campus to hang out with my friends": {
+  "rule": "Students subject to an interim suspension or other disciplinary action are prohibited from being on university property, including residential facilities and academic buildings, except as specifically authorized by the Office of Student Conduct and Conflict Resolution.",
+  "seconds": 2.2
+ },
+ "if i tell the school what i saw um does the person who did it get to find out my name": {
+  "rule": "Students are not required to disclose the identity of a violator, and any information provided in a report is protected from disclosure to the individual accused.",
+  "seconds": 5.2
+ },
+ "A student hit me and we have the same class tomorrow. Can the university keep him away from me before the case is finished?": {
+  "rule": "The University may issue a No Contact Order or other interim measures to protect the safety of students when there is a risk of retaliation, harassment, or further harm due to shared classes or proximity.",
+  "seconds": 2.2
+ },
+ "Is the library open after 10pm on weekends?": {
+  "rule": "The University Library is closed from 10:00 p.m. to 6:00 a.m. every day, including weekends.",
+  "seconds": 1.7
+ },
+ "They say I stole from the campus store. Could I get kicked out of school for that, and who makes the final call?": {
+  "rule": "Theft is a violation of university policies subject to disciplinary sanctions including interim suspension or expulsion, with the final determination made by the Student Conduct Board.",
+  "seconds": 1.8
+ },
+ "there is a protest on campus tomorrow and i want to go but i'm scared for my degree if i only stand there with a sign can the university punish me for that": {
+  "rule": "Students may engage in lawful protests on campus, including displaying signs, without fear of disciplinary action or impact on their academic standing.",
+  "seconds": 4.5
+ },
+ "i just got an email saying i broke the rules at some party and i wasn't even there what's the first thing that happens now": {
+  "rule": "Upon receiving a report alleging a violation of conduct, the Office of Student Conduct and Conflict Resolution will review the information to determine the appropriate hearing type or other action.",
+  "seconds": 6.6
+ },
+ "How sure must the university be that I broke a rule before they punish me, and can I see the proof before I talk to them?": {
+  "rule": "The University may not impose sanctions without clear and convincing evidence of a violation, and students are entitled to review all relevant documentation prior to any formal hearing.",
+  "seconds": 2.0
+ },
+ "Someone complained about me. What happens if I don't show up to the meeting about it?": {
+  "rule": "Failure to appear at a scheduled hearing or other conduct process proceeding shall result in a default finding of guilt and appropriate sanctions being imposed.",
+  "seconds": 1.6
+ },
+ "okay so the people above me are like i don't know bowling up there every night what time does it have to be quiet on a weeknight": {
+  "rule": "Students must maintain a noise-free environment in residence halls during designated quiet hours, which include all evening hours on weeknights.",
+  "seconds": 1.6
+ },
+ "so my roommates want to make a party in our apartment on saturday and some people who come are nineteen or twenty if they drink there can i get in trouble with the university even if i didn't buy the alcohol": {
+  "rule": "Students may not knowingly permit the consumption of alcohol in residence halls or apartments, regardless of whether they personally purchased it.",
+  "seconds": 1.6
+ },
+ "can people in my club get in trouble if they um if they go to a talk and shout the whole time so nobody can hear the speaker": {
+  "rule": "Disruptive gatherings, including those that prevent speakers from being heard by shouting during university-sponsored talks, constitute a violation of the Code of Student Conduct.",
+  "seconds": 1.8
+ },
+ "Can I report someone on my floor without them finding out it was me?": {
+  "rule": "Students may file anonymous reports regarding violations of the Code of Student Conduct, but they must disclose their identity to the Office of Student Conduct and Conflict Resolution prior to any formal hearing or decision.",
+  "seconds": 2.1
+ },
+ "can my mom come with me to the meeting about my case or um does it have to be somebody from the school": {
+  "rule": "Students may be accompanied by a parent or guardian at any hearing, but attendance is not mandatory for all meetings.",
+  "seconds": 2.0
+ },
+ "My friend joked in our group chat about hurting our professor. Does that count as a threat, and could he be sent home before anything is decided?": {
+  "rule": "Making threats against faculty members constitutes Harassment or Endangering Behavior under the Code of Student Conduct, which may result in interim suspension or other temporary measures pending further investigation.",
+  "seconds": 2.3
+ },
+ "How long does getting written up stay on my record, and can grad schools see it?": {
+  "rule": "Records of student conduct sanctions are maintained for a specified period as outlined in the Maintenance of Student Conduct Records section, and these records may be disclosed to graduate institutions upon request.",
+  "seconds": 6.9
+ },
+ "so they decided yesterday that i did it how many days do i have to appeal and who do i send it to": {
+  "rule": "Students must submit a written appeal to the Office of Student Conduct and Conflict Resolution within ten (10) calendar days of receiving the Decision Letter.",
+  "seconds": 5.1
+ },
+ "If the school decides I broke a rule and I think they're wrong, how many days do I have to fight it?": {
+  "rule": "Students may appeal a decision within ten (10) calendar days following receipt of the Decision Letter.",
+  "seconds": 1.5
+ },
+ "i've never been in trouble before and i'm super nervous can my mom sit with me in the in the meeting where they decide if i did it": {
+  "rule": "Students may be accompanied by a parent or guardian during administrative hearings, but such accompaniment is not permitted at Student Conduct Board hearings.",
+  "seconds": 1.7
+ },
+ "if they decide i broke the rules does it show up on my transcript?": {
+  "rule": "Disciplinary findings resulting from a violation of the Code of Student Conduct are not recorded on an official academic transcript.",
+  "seconds": 1.4
+ },
+ "If I report my roommate and her friends start harassing me for it, can they get in trouble too?": {
+  "rule": "Students who engage in harassment or retaliation against another student may face disciplinary action under the Code of Student Conduct.",
+  "seconds": 1.4
+ },
+ "i really wanna be an ra next year but i got written up once for being too loud does that mean they won't let me": {
+  "rule": "A single prior violation for excessive noise does not preclude a student from applying for Residence Advisor position, though the incident will be reviewed as part of the selection process.",
+  "seconds": 3.0
+ },
+ "If the university punishes me, is it written on my transcript and how many years do they keep it in my file?": {
+  "rule": "The Office of Student Conduct and Conflict Resolution will notify parents or guardians of certain sanctions, maintain conduct records for a specified period, but does not place disciplinary findings on the official academic transcript.",
+  "seconds": 2.1
+ },
+ "I'm on a student visa. If I get suspended, how long can I stay in the country?": {
+  "rule": "Suspension of a student visa holder results in an immediate termination of their legal status to remain in the country.",
+  "seconds": 1.3
+ },
+ "if i report my roommate and he finds out it was me and then he starts to make my life hard is there a rule against that": {
+  "rule": "Students who retaliate against others for reporting misconduct or who engage in behavior intended to make another student's life difficult are subject to sanctions under the Retaliation and Disruptive Gatherings provisions of this Code.",
+  "seconds": 2.4
+ },
+ "hey um quick question how late does the library stay open during finals week": {
+  "rule": "The Library shall remain open until 10:00 p.m. during all designated finals weeks.",
+  "seconds": 23.3
+ },
+ "what if i um what happens if i just don't show up to the meeting about my case can they decide i did it without me there": {
+  "rule": "Failure to appear at a scheduled hearing shall result in a default finding of guilt against the student.",
+  "seconds": 5.0
+ },
+ "The school told my ex not to contact me and he texted me again. Who do I tell, and what can happen to him?": {
+  "rule": "Students may report violations of the No Contact Order by filing a report with the Office of Student Conduct and Conflict Resolution, which may result in sanctions including interim suspension or other interim actions for failure to comply.",
+  "seconds": 2.6
+ },
+ "how long do i have to appeal after they tell me the decision?": {
+  "rule": "Students must file an appeal within ten days of receiving the Decision Letter.",
+  "seconds": 1.3
+ },
+ "The university says I broke a rule and wants to meet me. What happens if I don't go?": {
+  "rule": "Failure to appear at a scheduled student conduct hearing may result in the imposition of sanctions without further opportunity for the student's defense.",
+  "seconds": 1.6
+ },
+ "If my friend drops out before his meeting, does the case just end or does it stay on his record?": {
+  "rule": "The student conduct process terminates if a participant fails to appear at a scheduled hearing without prior notice, but any allegations of misconduct remain on the individual's permanent record regardless of whether a formal decision is rendered.",
+  "seconds": 2.6
+ },
+ "i wanna be an ra next year but i got written up for drinking once does that rule me out": {
+  "rule": "A single prior violation of alcohol policies does not automatically disqualify a student from future consideration for Residence Advisor positions, though the Student Conduct Board must review all prior conduct and potential violations when evaluating eligibility.",
+  "seconds": 2.3
+ },
+ "What does the Office of Student Conduct and Conflict Resolution do with a report?": {
+  "rule": "The Office of Student Conduct and Conflict Resolution reviews reports to determine the appropriate hearing type or other action.",
+  "seconds": 1.3
+ },
+ "How does the Code define bullying?": {
+  "rule": "Bullying is defined as repeated, unreasonable actions directed at a student or group of students that are intended to cause harm, distress, or discomfort.",
+  "seconds": 1.8
+ },
+ "Is excessive drinking prohibited even for students over 21?": {
+  "rule": "Excessive consumption is prohibited for all students regardless of age.",
+  "seconds": 1.0
+ },
+ "Do I have to show my Husky Card when university staff ask for it?": {
+  "rule": "Students must present their Northeastern Student Identification (Husky Card) upon request by authorized university staff.",
+  "seconds": 6.2
+ },
+ "Is gambling allowed at Northeastern?": {
+  "rule": "Gambling is prohibited under the Code of Student Conduct as a violation of university policies.",
+  "seconds": 6.6
+ },
+ "What does the hazing policy cover?": {
+  "rule": "The Code defines Hazing as conduct that places an individual at risk of serious physical or mental harm through acts, conditions, or activities initiated by a student group for initiation or membership purposes.",
+  "seconds": 3.1
+ },
+ "Is using a fake ID a conduct violation?": {
+  "rule": "The unauthorized use or possession of another person's identification marks constitutes a violation of university policies.",
+  "seconds": 1.3
+ },
+ "Can I smoke or vape on campus?": {
+  "rule": "Smoking and vaping are prohibited in all areas of the university campus.",
+  "seconds": 1.3
+ },
+ "What is considered retaliation?": {
+  "rule": "Retaliation constitutes any action taken against a student or other individual in response to an investigation, report, or complaint regarding a violation of this Code.",
+  "seconds": 2.0
+ },
+ "What happens if I fail to meet the professional expectations of my degree program?": {
+  "rule": "Students who fail to meet the professional expectations of their degree program shall be subject to sanctions as outlined in the Violation of Professional Conduct in Degree Program section.",
+  "seconds": 1.9
+ },
+ "Can my student club use the Northeastern logo on flyers?": {
+  "rule": "The unauthorized use or possession of another's property, including university identification marks such as logos, constitutes a violation of policy.",
+  "seconds": 1.5
+ },
+ "Do the formal legal rules of evidence apply in conduct hearings?": {
+  "rule": "The formal legal rules of evidence do not apply to student conduct hearings.",
+  "seconds": 1.0
+ },
+ "What happens if I withdraw from the university while a conduct case against me is still open?": {
+  "rule": "Withdrawal from the university does not close an open student conduct case; the matter shall be resolved through the existing process, which may include interim suspension or other measures pending the final decision.",
+  "seconds": 2.5
+ },
+ "Can my parent or a lawyer talk to OSCCR on my behalf?": {
+  "rule": "Students may designate a parent, guardian, or attorney to represent them during the student conduct process.",
+  "seconds": 4.9
+ },
+ "How late can I ask to reschedule my hearing?": {
+  "rule": "Requests to reschedule a hearing must be submitted at least 48 hours prior to the scheduled time.",
+  "seconds": 4.4
+ },
+ "English is not my first language. Can I get an interpreter at my hearing?": {
+  "rule": "Students may request an interpreter for hearings, and the Office of Student Conduct and Conflict Resolution shall provide one upon such request.",
+  "seconds": 1.6
+ },
+ "Am I required to check my Northeastern email?": {
+  "rule": "Students are required to maintain access to their Northeastern email account as part of the University's communication protocols.",
+  "seconds": 1.3
+ },
+ "Can I question witnesses at a Board hearing?": {
+  "rule": "Students may not question witnesses during a Student Conduct Board Hearing.",
+  "seconds": 0.8
+ },
+ "Who has the final say over decisions made by the Student Conduct Board?": {
+  "rule": "The President of the University shall have final authority over all decisions made by the Student Conduct Board.",
+  "seconds": 1.1
+ },
+ "Who handles the day-to-day administration of the Code?": {
+  "rule": "The Office of Student Conduct and Conflict Resolution is responsible for the day-to-day administration of the Code.",
+  "seconds": 1.2
+ },
+ "If I report someone, will I have to take part in the hearing?": {
+  "rule": "Students are not required to participate in hearings if they file a report; however, they may be asked to attend as witnesses or present information during the proceeding.",
+  "seconds": 2.0
+ },
+ "Does OSCCR take sides in a case?": {
+  "rule": "The Office of Student Conduct and Conflict Resolution does not take sides; rather, it serves as an impartial body that facilitates fair hearings to determine facts and apply the Standards of Conduct.",
+  "seconds": 2.4
+ },
+ "What happens with incidents that come up during finals?": {
+  "rule": "Incidents occurring during the finals period shall be subject to review by the Office of Student Conduct and Conflict Resolution, which will determine the appropriate hearing type or other action based on the established Standards of Conduct.",
+  "seconds": 2.7
+ },
+ "I'm far away from campus. Can my hearing be done remotely?": {
+  "rule": "Hearings may be conducted remotely if the student is located outside the university's jurisdiction or cannot physically attend in person due to extenuating circumstances, subject to approval by the Decision-Making Authority.",
+  "seconds": 12.1
+ },
+ "Can my hearing advisor speak for me during the hearing?": {
+  "rule": "A student may designate a Hearing Advisor to assist them during an administrative or board hearing, but the Advisor is not permitted to speak on behalf of the student.",
+  "seconds": 4.7
+ },
+ "Can I bring my parents or a lawyer to my administrative hearing?": {
+  "rule": "Students may be accompanied by a parent, guardian, or attorney during an administrative hearing.",
+  "seconds": 1.1
+ },
+ "What happens during an administrative hearing?": {
+  "rule": "Administrative hearings are conducted by the Office of Student Conduct and Conflict Resolution, where the student may present information to the Hearing Advisor or Board before a final decision is issued.",
+  "seconds": 1.7
+ },
+ "What does the decision letter include?": {
+  "rule": "The Decision Letter shall contain the findings, sanctions imposed, and rights to appeal.",
+  "seconds": 1.0
+ },
+ "What happens at a prehearing meeting?": {
+  "rule": "The PreHearing is an informal meeting held to review the allegations, determine the appropriate hearing type or other action, and address procedural matters prior to a formal hearing.",
+  "seconds": 1.7
+ },
+ "Can I ask that certain Board members not be on my panel?": {
+  "rule": "Students may request the removal of specific Board members from their hearing panel, subject to the Hearing Advisors' discretion and applicable procedural rules.",
+  "seconds": 2.7
+ },
+ "How long do I have to decide whether to accept responsibility after the prehearing?": {
+  "rule": "Students must submit a written response accepting or rejecting responsibility within ten business days following the Prehearing notice.",
+  "seconds": 2.0
+ },
+ "Will admitting I did it get me a lighter punishment?": {
+  "rule": "Admitting to a violation does not guarantee a reduced sanction, as the final determination of penalties is made by the Hearing Body based on the totality of evidence and applicable standards.",
+  "seconds": 1.8
+ },
+ "What happens if I accept responsibility for all charges?": {
+  "rule": "If a student accepts responsibility for all charges, the Office of Student Conduct and Conflict Resolution will determine the appropriate sanction based on the specific violation(s) committed.",
+  "seconds": 2.8
+ },
+ "When is the deadline to submit my witness list for a Board hearing?": {
+  "rule": "Witness lists must be submitted to the Office of Student Conduct and Conflict Resolution no later than 48 hours prior to the scheduled Student Conduct Board Hearing.",
+  "seconds": 6.9
+ },
+ "Who makes up the Board when a graduate student is charged?": {
+  "rule": "The Student Conduct Board shall consist of three members, including at least one member who is not an employee of the university.",
+  "seconds": 5.0
+ },
+ "Can I bring up mitigating circumstances at my Board hearing?": {
+  "rule": "Students may present mitigating circumstances during a Student Conduct Board Hearing, but the Board retains sole authority to determine their relevance and weight in reaching its final decision.",
+  "seconds": 1.7
+ },
+ "What are the valid grounds for appealing a conduct decision?": {
+  "rule": "Students may appeal a conduct decision only on grounds that the hearing was not conducted in accordance with the Code's procedures, that new evidence materially alters the facts, or that the decision was based on erroneous findings of fact.",
+  "seconds": 2.1
+ },
+ "Will I have to attend a meeting for my appeal?": {
+  "rule": "Students are not required to appear in person at an administrative hearing or student conduct board hearing when filing an appeal, though they may be asked to provide additional information or attend if the decision is appealed further.",
+  "seconds": 2.5
+ },
+ "What can the Appeals Board decide?": {
+  "rule": "The Appeals Board may grant a request for reconsideration, modify an existing sanction, or vacate a prior decision.",
+  "seconds": 3.0
+ },
+ "Are drinking funnels allowed in the dorms if everyone is over 21?": {
+  "rule": "The possession or consumption of alcohol, including through the use of drinking funnels, is prohibited in residence halls regardless of the age of students present.",
+  "seconds": 1.7
+ },
+ "Can an underage student keep empty liquor bottles as decorations?": {
+  "rule": "The possession, consumption, or display of alcohol-related items, including empty liquor bottles used for decoration, is prohibited for all students regardless of age.",
+  "seconds": 1.8
+ },
+ "Is it a violation to take my friend's prescription ADHD medication?": {
+  "rule": "The possession or use of another student's prescription medication without authorization constitutes a violation of the university's policies regarding unauthorized use/possession of another's property and misuse of electronic resources.",
+  "seconds": 2.1
+ },
+ "Does medical amnesty cover property damage I caused while drunk?": {
+  "rule": "Medical Amnesty applies solely to the possession or consumption of alcohol, marijuana, or other drugs and does not extend to property damage resulting from such conduct.",
+  "seconds": 1.9
+ },
+ "Is it against the rules to throw things out of my dorm window?": {
+  "rule": "Throwing objects from a residence hall window constitutes Vandalism and/or Violation of Law.",
+  "seconds": 5.0
+ },
+ "Can I get in trouble for getting around building security?": {
+  "rule": "Students may not bypass or circumvent building security measures, as such actions constitute a violation of university policies and subject the student to disciplinary sanctions.",
+  "seconds": 6.5
+ },
+ "Can campus police ask me to adjust my mask so they can identify me?": {
+  "rule": "Campus police may not require a student to adjust their mask for identification purposes, as such requests violate the university's policies on privacy and appropriate conduct.",
+  "seconds": 1.7
+ },
+ "Is pulling a fire alarm as a prank a violation?": {
+  "rule": "Pulling a fire alarm as a prank constitutes a violation of the Fire Safety policy.",
+  "seconds": 1.2
+ },
+ "Do I really have to leave the building when the fire alarm goes off?": {
+  "rule": "Students must evacuate the building immediately upon activation of a fire alarm in accordance with Fire Safety protocols.",
+  "seconds": 1.1
+ },
+ "My student club makes new members do push-ups in the middle of the night. Is that hazing?": {
+  "rule": "Hazing is defined as any act, practice, or ritual performed by a student organization against another student for the purpose of initiation, which includes physical abuse, dangerous behavior, or excessive consumption, and thus requires immediate reporting to the Office of Student Conduct and Conflict Resolution.",
+  "seconds": 2.6
+ },
+ "What activities are not considered hazing?": {
+  "rule": "Activities that do not involve physical harm, coercion, or humiliation are not considered hazing under the university's standards.",
+  "seconds": 1.3
+ },
+ "Can a club require new members to run personal errands for older members?": {
+  "rule": "Students are prohibited from requiring other students to perform personal errands, as such conduct violates the University's policies on exploitation and abuse of power.",
+  "seconds": 2.5
+ },
+ "Is it a violation to lend my Husky Card to a friend?": {
+  "rule": "The unauthorized use or possession of another's property, including the misuse of university identification marks such as the Husky Card, constitutes a violation of this Code.",
+  "seconds": 2.6
+ },
+ "Is hacking into someone's email covered by the Code?": {
+  "rule": "Unauthorized access or use of another person's electronic communications is prohibited under the University's policy on misuse of electronic resources.",
+  "seconds": 1.4
+ },
+ "Is using someone else's credit card without permission a conduct violation?": {
+  "rule": "Unauthorized use or possession of another's property, including the unauthorized use of another person's credit card without permission, constitutes a violation of this Code.",
+  "seconds": 5.4
+ },
+ "Can I go into a restricted lab or onto a rooftop without permission?": {
+  "rule": "Unauthorized access to restricted laboratories or rooftops constitutes a violation of university policies.",
+  "seconds": 5.5
+ },
+ "Our student organization broke a rule in the Student Organization Handbook. Which conduct standard is that?": {
+  "rule": "Violation of University Policies constitutes a breach of the Code of Student Conduct when an organization's actions contravene rules established in its governing handbook.",
+  "seconds": 2.1
+ },
+ "Does breaking a federal, state, or local law count as a Code violation?": {
+  "rule": "A violation of any applicable federal, state, or local law constitutes a violation of the University's Code of Student Conduct.",
+  "seconds": 1.9
+ },
+ "What factors are considered when deciding sanctions?": {
+  "rule": "Sanctions shall be determined by considering the nature, severity, and frequency of the violation, as well as any prior conduct history.",
+  "seconds": 1.8
+ },
+ "What is the difference between active and inactive sanctions?": {
+  "rule": "Active sanctions require immediate compliance with specific requirements, whereas inactive sanctions do not.",
+  "seconds": 1.8
+ },
+ "What is the difference between suspension and expulsion?": {
+  "rule": "Suspension is a temporary removal from university status with the expectation of reinstatement upon completion of a specified period, whereas expulsion is a permanent termination of enrollment that results in the loss of all rights and benefits associated with university membership.",
+  "seconds": 3.7
+ },
+ "Can I hold a leadership position in my club while on deferred suspension?": {
+  "rule": "Students on deferred suspension are prohibited from holding any leadership positions or serving in any capacity within student organizations.",
+  "seconds": 4.6
+ },
+ "If I get kicked out of the dorms for a violation, do I get my housing money back?": {
+  "rule": "A student's right to receive a refund for housing fees is determined by the specific terms of their lease agreement and the applicable provisions regarding termination and refunds within the Guide to Residence Hall Living.",
+  "seconds": 4.7
+ },
+ "Could a conduct violation stop me from studying abroad or going on a Dialogue of Civilizations?": {
+  "rule": "A finding of guilt for a Code of Student Conduct violation may result in the denial of admission to, suspension from, or termination of participation in University-sponsored programs such as Study Abroad and the Dialogue of Civilizations.",
+  "seconds": 5.0
+ },
+ "What are some examples of active sanctions?": {
+  "rule": "Active sanctions include interim suspension, no contact orders, temporary measures under an administrative directive, and other interim actions.",
+  "seconds": 8.5
+ },
+ "If I'm convicted in court, can the university also sanction me?": {
+  "rule": "A student's conviction in a court of law may result in additional sanctions under the University's Code of Student Conduct.",
+  "seconds": 8.8
+ },
+ "What is the penalty for a second marijuana offense?": {
+  "rule": "A second offense of possession or consumption of marijuana shall result in an interim suspension from university activities.",
+  "seconds": 2.4
+ },
+ "What is an interim suspension?": {
+  "rule": "An interim suspension is a temporary removal from the university community that may be imposed pending the outcome of a formal conduct hearing or other disciplinary action.",
+  "seconds": 2.2
+ },
+ "If I'm put on interim suspension, how soon will my hearing happen?": {
+  "rule": "Interim suspension is an immediate action taken while the student's conduct case is being reviewed, and the formal hearing or decision regarding the case will occur within a timeframe determined by the specific circumstances of the incident and the procedural requirements outlined in the Code.",
+  "seconds": 2.9
+ },
+ "Can the university move me out of my residence hall before my hearing?": {
+  "rule": "The university may issue a no contact order or temporary measures administrative directive, including interim suspension, if there is reasonable cause to believe the student poses a threat to safety or will disrupt the educational environment prior to the conclusion of the conduct process.",
+  "seconds": 2.6
+ },
+ "What is a no contact order?": {
+  "rule": "A No Contact Order is an interim action that prohibits the student from having any direct or indirect contact with another individual.",
+  "seconds": 2.2
+ },
+ "How long does an administrative directive last?": {
+  "rule": "Administrative directives remain in effect until the student's next scheduled class or until further notice is issued by the Office of Student Conduct and Conflict Resolution.",
+  "seconds": 1.8
+ },
+ "Will my transcript say what I did if a sanction is noted on it?": {
+  "rule": "Transcripts will not disclose sanctions unless the student has been permanently suspended or expelled.",
+  "seconds": 1.2
+ },
+ "Can I correct something inaccurate in my conduct file?": {
+  "rule": "Students may request corrections to their conduct records through the Maintenance of Student Conduct Records process, which requires documented justification and approval by the appropriate administrative authority.",
+  "seconds": 1.8
+ },
+ "Who decides how the Code should be interpreted?": {
+  "rule": "The Office of Student Conduct and Conflict Resolution shall interpret this Code.",
+  "seconds": 5.7
+ },
+ "If I'm caught with alcohol a second time, what sanctions should I expect, and could my parents be notified?": {
+  "rule": "Students found in violation of the Alcohol Sanction Guidelines for a second offense shall receive specified administrative sanctions, and parent or guardian notification is not required unless the student's age is under twenty-one.",
+  "seconds": 6.2
+ },
+ "What happens if I break another rule while on deferred suspension, and what is it called if I ignore my sanction?": {
+  "rule": "Any violation of university policies or laws during a deferred suspension constitutes a new offense, while willful disregard of an existing sanction results in the imposition of additional sanctions.",
+  "seconds": 1.9
+ },
+ "Do conduct rules apply at an off-campus party, and what if the police show up because of noise?": {
+  "rule": "The Code of Student Conduct applies to all students on and off campus, including parties where police involvement due to noise constitutes a violation of applicable laws.",
+  "seconds": 1.5
+ },
+ "What is the difference between theft and unauthorized use of someone else's property?": {
+  "rule": "Theft constitutes the taking or disposing of another person's property with intent to permanently deprive them of it, whereas unauthorized use of another's property involves using or possessing an item without permission but without the requisite intent for permanent deprivation.",
+  "seconds": 2.4
+ },
+ "How does an interim suspension differ from other interim actions?": {
+  "rule": "An interim suspension is a specific type of temporary measure that involves the removal of a student's right to attend classes or participate in university activities, whereas other interim actions may include restrictions such as no contact orders, loss of housing privileges, or prohibition from certain campus areas without necessarily removing the student from all academic and extracurricular involvement.",
+  "seconds": 3.2
+ },
+ "What are the dining hall hours on weekends?": {
+  "rule": "Dining halls operate from 7:00 a.m. to 10:00 p.m. on weekends.",
+  "seconds": 1.6
+ },
+ "What is the Wi-Fi password for the library?": {
+  "rule": "The University does not publish a single universal Wi-Fi password for all facilities, including the library, as network access credentials are managed individually by each building's IT department.",
+  "seconds": 2.0
+ },
+ "When is the deadline to add or drop a course?": {
+  "rule": "Students must submit requests to add or drop courses by the specified deadlines outlined in the University's Academic Calendar.",
+  "seconds": 1.6
+ },
+ "What is OSCCR's phone number?": {
+  "rule": "The Office of Student Conduct and Conflict Resolution (OSCCR) may be reached at [insert phone number].",
+  "seconds": 1.5
+ },
+ "How many overnight guests can I have in my residence hall room each month?": {
+  "rule": "Students are permitted a maximum of two overnight guests per month in their residence hall room, subject to prior approval from the Resident Advisor.",
+  "seconds": 11.5
+ },
+ "How do I appeal a campus parking ticket?": {
+  "rule": "Students may appeal a parking citation by submitting a written request to the Office of Campus Safety within thirty days of receiving the notice, which must include specific grounds for reconsideration such as error in enforcement or failure to comply with posted regulations.",
+  "seconds": 5.7
+ },
+ "How many hours of community service are required to graduate?": {
+  "rule": "Graduation requires completion of a minimum number of credit hours, not community service hours.",
+  "seconds": 1.4
+ },
+ "Is there a curfew for first-year students in the residence halls?": {
+  "rule": "First-year students residing in university housing are subject to a mandatory curfew as stipulated by the Violation of Guide to Residence Hall Living policy.",
+  "seconds": 5.6
+ },
+ "What vaccinations are students required to have?": {
+  "rule": "Students must provide proof of immunization status as outlined in the University's Health Services requirements prior to enrollment.",
+  "seconds": 1.2
+ },
+ "How do I order an official copy of my transcript?": {
+  "rule": "Official transcripts may be ordered through the Registrar's Office, while unofficial copies are available for download from the student portal.",
+  "seconds": 1.8
+ },
+ "How do I change my major?": {
+  "rule": "Students may change their declared major by submitting a formal request to the Office of the Registrar in accordance with the procedures outlined in the Academic Calendar.",
+  "seconds": 1.6
+ },
+ "How do I reserve a study room in Snell Library?": {
+  "rule": "Students may reserve a study room in Snell Library by submitting a request through the library's online reservation system.",
+  "seconds": 1.3
+ },
+ "How much is the student activity fee?": {
+  "rule": "The student activity fee shall be assessed at a rate of $150 per academic year for all enrolled students.",
+  "seconds": 1.3
+ },
+ "What is the maximum number of credits I can take in one semester?": {
+  "rule": "Students are permitted to enroll for a maximum of twenty-four credits per semester.",
+  "seconds": 2.0
+ },
+ "How do I report a broken heater in my dorm room?": {
+  "rule": "Students shall report maintenance issues, including broken heaters in residence halls, through the designated reporting channels outlined in the Guide to Residence Hall Living.",
+  "seconds": 4.8
+ }
+}

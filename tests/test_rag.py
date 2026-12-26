@@ -1,11 +1,13 @@
 from types import SimpleNamespace
 
+import openai
+
 from echosight.chunking import Chunk
 from echosight.document import spoken_title
 from echosight.llm import Completion
 from echosight.prompts import REFUSAL
-from echosight.rag import (EchoSight, build_messages, cited_numbers, condense, is_refusal, is_standard_refusal,
-                           strip_citations)
+from echosight.rag import (AnswerOnly, EchoSight, answer_only, as_rule, build_messages, cited_numbers, condense,
+                           is_refusal, is_standard_refusal, strip_citations)
 from echosight.retrieval import BM25Index, Hit, rrf, tokenize
 
 
@@ -66,13 +68,13 @@ class FakeRetriever:
         self.last_timing = {"retrieval_s": 0.01}
         self.score = score
 
-    def search(self, query):
+    def search(self, query, also=None):
         return [Hit(chunk(0), self.score), Hit(chunk(1, "HARASSMENT"), self.score / 2)]
 
 
 class FakeLLM:
     def __init__(self, text):
-        self.text, self.calls = text, 0
+        self.text, self.calls, self.cfg = text, 0, SimpleNamespace(provider="groq")
 
     def chat(self, messages, on_text=None, **_):
         self.calls += 1
@@ -84,7 +86,7 @@ class FakeLLM:
 def test_a_follow_up_is_rewritten_before_the_search():
     searched = []
     retriever = FakeRetriever(score=0.9)
-    retriever.search = lambda query: searched.append(query) or [Hit(chunk(0), 0.9)]
+    retriever.search = lambda query, also=None: searched.append(query) or [Hit(chunk(0), 0.9)]
     EchoSight(retriever, FakeLLM("What happens after a second alcohol offense?")).ask(
         "What about a second one?", history=[("What happens after an alcohol offense?", "You get a warning [1].")])
     assert searched == ["What happens after a second alcohol offense?"]
@@ -92,6 +94,75 @@ def test_a_follow_up_is_rewritten_before_the_search():
 
 def test_an_empty_rewrite_falls_back_to_the_question_as_asked():
     assert condense(FakeLLM(""), "What about a second one?", [("q", "a")]) == "What about a second one?"
+
+
+class Rewriter:
+    """An LLM that answers a rewriting prompt with `rule` and any other prompt with an answer."""
+    def __init__(self, rule):
+        self.rule, self.prompts, self.cfg = rule, [], SimpleNamespace(provider="groq")
+
+    def small(self):
+        return self
+
+    def chat(self, messages, on_text=None, **_):
+        self.prompts.append(messages[-1]["content"])
+        if "Statement:" not in messages[-1]["content"]:
+            return Completion("Yes, that is allowed [1].", 0.1, 0.5, 100, 20)
+        if isinstance(self.rule, Exception):
+            raise self.rule
+        return Completion(self.rule, 0.1, 0.2, 50, 20)
+
+
+def test_the_search_also_gets_the_question_as_a_rule_and_the_answer_does_not():
+    searched, llm = [], Rewriter("Guests must be registered.")
+    retriever = FakeRetriever(score=0.9)
+    retriever.cfg.rewrite = True
+    retriever.search = lambda query, also=None: searched.append((query, also)) or [Hit(chunk(0), 0.9)]
+    answer = EchoSight(retriever, llm).ask("can my friend stay over")
+    assert searched == [("can my friend stay over", "Guests must be registered.")]
+    assert answer.rule == "Guests must be registered." and answer.rule not in llm.prompts[-1]
+
+
+def test_without_a_usable_rule_the_search_has_only_the_question():
+    offline = openai.APIConnectionError(request=None)
+    for reply in ("", "Can my friend stay over?", offline):
+        assert as_rule(Rewriter(reply), "can my friend stay over") is None
+
+
+REPLIES = {     # what the model writes: what the student hears
+    "FACTS: five days; in writing.\n\nANSWER: You have five days [1]. Write it down.": "You have five days [1]. Write it down.",
+    "**FACTS:** five days\n**ANSWER:** Five days.": "Five days.",
+    "You have five days [1].": "You have five days [1].",
+    "Five days.\n\nFACTS: five days; in writing.": "Five days.",
+    "I couldn't find that.\n\nFACTS: none\nANSWER: I couldn't find that.": "I couldn't find that.",
+    "Facts are listed in the letter.\nAnswers come later.": "Facts are listed in the letter.\nAnswers come later.",
+    "FACTS: five days": "",
+    "No": "No",
+}
+
+
+def test_only_the_answer_is_spoken_however_the_stream_is_cut():
+    for reply, heard in REPLIES.items():
+        assert answer_only(reply) == heard
+        for size in range(1, 12):
+            parts = []
+            stream = AnswerOnly(parts.append)
+            for start in range(0, len(reply), size):
+                stream.feed(reply[start: start + size])
+            stream.finish()
+            assert "".join(parts).strip() == heard
+
+
+def test_a_small_offline_model_lists_facts_first_and_never_says_them():
+    llm = FakeLLM("FACTS: doxing is publishing private details\nANSWER: Doxing is publishing private details [1].")
+    llm.cfg.provider = "ollama"
+    heard = []
+    answer = EchoSight(FakeRetriever(score=0.9), llm).ask("What is doxing?", on_text=heard.append)
+    assert "".join(heard) == answer.text == "Doxing is publishing private details [1]."
+    assert [h.chunk.id for h in answer.cited] == ["c0"]
+    llm.text, heard[:] = "FACTS: nothing about that", []
+    answer = EchoSight(FakeRetriever(score=0.9), llm).ask("What is the Wi-Fi password?", on_text=heard.append)
+    assert answer.refused and "".join(heard) == answer.text == REFUSAL
 
 
 def test_low_confidence_retrieval_refuses_without_calling_llm():
@@ -141,7 +212,7 @@ def test_router_failure_never_refuses():
 def test_source_line_names_each_section_once():
     llm = FakeLLM("It is doxing [1]. Doxing is defined there [1, 2].")
     retriever = FakeRetriever(score=0.9)
-    retriever.search = lambda query: [Hit(chunk(0), 0.9), Hit(chunk(1), 0.8), Hit(chunk(2, "HARASSMENT"), 0.7)]
+    retriever.search = lambda query, also=None: [Hit(chunk(0), 0.9), Hit(chunk(1), 0.8), Hit(chunk(2, "HARASSMENT"), 0.7)]
     answer = EchoSight(retriever, llm).ask("Is that doxing?")
     assert answer.source_line == "Source: Doxing, page 9."
 

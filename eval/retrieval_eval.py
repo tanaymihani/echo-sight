@@ -15,18 +15,21 @@ from dataclasses import asdict, replace
 from common import RESULTS, load_questions, markdown_table, mean, percentile, ranking_metrics
 
 from echosight import index, retrieval
-from echosight.config import RetrievalConfig
+from echosight.config import FIRST_SEARCH, RetrievalConfig
 from echosight.retrieval import Retriever
 from eval.v1_baseline import V1Retriever
 
 MINILM = "sentence-transformers/all-MiniLM-L6-v2"
 START = RetrievalConfig(embed_model=MINILM, chunk_size=800, section_headers=False, mode="dense",
-                        reranker=None, min_score=None)
+                        reranker=None, min_score=None, passage_questions=False, rerank_votes=False, rewrite=False)
 HEADERS = replace(START, section_headers=True)
 BGE_BASE = replace(HEADERS, embed_model="BAAI/bge-base-en-v1.5")
 HYBRID = replace(BGE_BASE, mode="hybrid")
-FINAL = replace(HYBRID, reranker="cross-encoder/ms-marco-MiniLM-L-6-v2")
-assert FINAL == RetrievalConfig(), "FINAL should match the app's default settings"
+RERANKED = replace(HYBRID, reranker="cross-encoder/ms-marco-MiniLM-L-6-v2")
+assert RERANKED == FIRST_SEARCH, "the app until December 2026"
+QUESTIONS = replace(RERANKED, passage_questions=True)
+FINAL = replace(QUESTIONS, rerank_votes=True)
+assert replace(FINAL, rewrite=True) == RetrievalConfig(), "FINAL should match the app's settings, without its model call"
 
 ABLATION = [
     ("v2 parsing + heading-aware chunks", START),
@@ -35,10 +38,12 @@ ABLATION = [
     ("bge-base-en-v1.5 embeddings", BGE_BASE),
     ("BM25 only", replace(BGE_BASE, mode="bm25")),
     ("hybrid: bge-base + BM25 (RRF)", HYBRID),
-    ("+ ms-marco-MiniLM-L-6 reranker (final)", FINAL),
+    ("+ ms-marco-MiniLM-L-6 reranker", RERANKED),
+    ("+ everyday questions saved for each passage", QUESTIONS),
+    ("+ reranker as one vote (final)", FINAL),
     ("alt: bge-reranker-base instead", replace(HYBRID, reranker="BAAI/bge-reranker-base")),
-    ("alt: final with 400-char chunks", replace(FINAL, chunk_size=400)),
-    ("alt: final with 1200-char chunks", replace(FINAL, chunk_size=1200)),
+    ("alt: reranked, 400-char chunks", replace(RERANKED, chunk_size=400)),
+    ("alt: reranked, 1200-char chunks", replace(RERANKED, chunk_size=1200)),
 ]
 
 
@@ -92,7 +97,7 @@ def main():
 
         def search(q, r=retriever):
             hits = r.search(q, 10)
-            return [h.chunk.text for h in hits], (hits[0].score if r.reranker else None)
+            return [h.chunk.text for h in hits], (max(h.score for h in hits) if r.reranker else None)
 
         row = evaluate(name, search, items, unanswerable)
         row["settings"] = asdict(cfg)

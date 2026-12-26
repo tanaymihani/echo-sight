@@ -20,7 +20,7 @@ from common import RESULTS, covers, is_relevant, load_questions, markdown_table,
 from openai import RateLimitError
 
 from echosight.agent import Agent
-from echosight.config import LLMConfig, RetrievalConfig
+from echosight.config import FIRST_SEARCH, LLMConfig
 from echosight.graph_agent import GraphAgent, trace_line
 from echosight.llm import LLM, LOCAL_REFRESH_EVERY
 from echosight.prompts import SYSTEM_PROMPT
@@ -116,13 +116,13 @@ def generate(args) -> None:
     print(f"{name}: {llm.name}, {len(items)} questions to answer ({len(done)} cached)")
 
     if args.system == "v2":
-        assistant = EchoSight(Retriever(), llm)
+        assistant = EchoSight(Retriever(FIRST_SEARCH), llm)
     elif args.system == "onestep":   # one LLM call over the top-k hybrid (BM25 + dense, RRF) passages, no reranker
-        assistant = EchoSight(Retriever(replace(RetrievalConfig(), reranker=None)), llm)
+        assistant = EchoSight(Retriever(replace(FIRST_SEARCH, reranker=None)), llm)
     elif args.system == "agent":
-        assistant = Agent(Retriever(), llm)
+        assistant = Agent(Retriever(FIRST_SEARCH), llm)
     elif args.system == "graph":
-        assistant = GraphAgent(Retriever(), llm)
+        assistant = GraphAgent(Retriever(FIRST_SEARCH), llm)
     else:
         v1 = v1_baseline.V1Retriever()
     for i, item in enumerate(items, 1):
@@ -137,7 +137,7 @@ def generate(args) -> None:
             row = {"text": answer.text, "refused": answer.refused, "gated": answer.gated,
                    "passages": [h.chunk.text for h in answer.hits],
                    "sections": [h.chunk.breadcrumb for h in answer.hits],
-                   "top_score": answer.hits[0].score if answer.hits else None,
+                   "top_score": max((h.score for h in answer.hits), default=None),
                    "cited": [answer.hits.index(h) for h in answer.cited],
                    "timings": answer.timings, "tokens": answer.tokens,
                    "prompt_tokens": answer.prompt_tokens, "completion_tokens": answer.completion_tokens,

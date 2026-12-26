@@ -95,7 +95,9 @@ def answer_aloud(assistant: EchoSight, speaker: Speaker, question: str, history,
         speaker.say(answer.source_line)
     if verbose:
         t, parts = answer.timings, []
-        for key, label in (("retrieval_s", "retrieval"), ("ttft_s", "first token"), ("total_s", "total")):
+        if answer.rule:
+            print(f"Also searched for: {answer.rule}")
+        for key, label in (("rewrite_s", "rewriting"), ("retrieval_s", "retrieval"), ("ttft_s", "first token"), ("total_s", "total")):
             if t.get(key) is not None:
                 parts.append(f"{label} {t[key]:.2f}s")
         if answer.gated:

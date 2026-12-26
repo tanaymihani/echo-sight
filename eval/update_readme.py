@@ -183,6 +183,31 @@ def second_judge_section(result) -> list[str]:
                         f"({result['questions']} questions, two pipelines). Cohen's kappa is {result['kappa']:.2f}."]
 
 
+def difference(d: dict) -> str:
+    low, high = d["ci95"]
+    return f"{100 * d['difference']:+.1f} ({100 * low:+.1f} to {100 * high:+.1f})"
+
+
+def new_questions_section(evidence, modes: list[tuple[str, dict]]) -> list[str]:
+    """The second question set: the version until December 2026 against the one now, on the locked test questions."""
+    if not evidence:
+        return []
+    old, new = evidence["rows"]
+    d = next(iter(evidence["comparisons"].values()))
+    lines = [f"**Everyday questions**: {evidence['questions']} answerable and 28 out-of-scope test questions, worded by writers "
+             "who never saw the Code.", "",
+             "| Metric | Echo-Sight until December 2026 | Echo-Sight now | Change in points (95% interval) |", "|---|---|---|---|",
+             f"| Needed evidence among the passages the model gets | {old['evidence']:.1%} | **{new['evidence']:.1%}** | {difference(d)} |"]
+    for label, result in modes:
+        before, after = result["runs"]
+        c = next(iter(result["comparisons"].values()))
+        for key, stat, name in (("overall", "overall", "right answer or right refusal"), ("right", "answerable", "answerable questions fully correct")):
+            lines.append(f"| {label}: {name} | {before[key]:.1%} | **{after[key]:.1%}** | {difference(c[stat])} |")
+        lines.append(f"| {label}: answerable questions wrongly declined | {before['false_refusal']:.1%} | {after['false_refusal']:.1%} | |")
+        lines.append(f"| {label}: out-of-scope questions declined | {before['oos_refusal']:.1%} | {after['oos_refusal']:.1%} | |")
+    return lines
+
+
 def replace_block(text: str, tag: str, lines: list[str]) -> str:
     start, end = f"<!-- {tag}:START -->", f"<!-- {tag}:END -->"
     if start not in text or not lines:
@@ -208,6 +233,9 @@ def main():
     text = replace_block(text, "ARMS", arms_section(comparison) if comparison else [])
     judges = load("second_judge.json")
     text = replace_block(text, "JUDGES", second_judge_section(judges) if judges else [])
+    offline, default = load("new_questions/final_offline.json"), load("new_questions/final_default.json")
+    modes = [(label, result) for label, result in (("Offline", offline), ("Default", default)) if result]
+    text = replace_block(text, "NEW", new_questions_section(load("new_questions/final_search.json"), modes))
     stair = load("stair_test_gpt-oss-20b.json")
     text = replace_block(text, "STAIR", stair_table(stair) if stair else [])
     README.write_text(text)

@@ -2,7 +2,7 @@ import httpx
 import pytest
 from openai import APIError, BadRequestError
 
-from echosight.config import LLMConfig
+from echosight.config import PROVIDERS, LLMConfig
 from echosight.llm import LLM
 
 
@@ -165,3 +165,13 @@ def test_only_local_models_are_reloaded_to_free_memory(monkeypatch):
     LLM(LLMConfig(provider="ollama", model="qwen3.5:4b", base_url="http://localhost:11434/v1")).free_prompt_cache()
     assert sent == [("http://localhost:11434/api/generate", {"model": "qwen3.5:4b", "keep_alive": 0}),
                     ("http://localhost:11434/api/generate", {"model": "qwen3.5:4b"})]
+
+
+def test_side_jobs_go_to_the_providers_small_model_which_gives_up_quickly():
+    groq = LLM(LLMConfig(provider="groq", model="openai/gpt-oss-120b", base_url=PROVIDERS["groq"]["base_url"], api_key="k"))
+    small = groq.small()
+    assert small.cfg.model == "openai/gpt-oss-20b" and small.client.max_retries == 0
+    offline = LLM(LLMConfig(provider="ollama", model="qwen3.5:4b", base_url="http://localhost:11434/v1"))
+    assert offline.small() is offline          # one model in memory, and its calls count towards the same reload
+    elsewhere = llm_with(FakeCompletions([]))   # another server may not have the small model
+    assert elsewhere.small() is elsewhere

@@ -27,6 +27,15 @@ class RetrievalConfig:
     mode: str = "hybrid"               # "dense", "bm25" or "hybrid" (reciprocal rank fusion)
     reranker: str | None = "cross-encoder/ms-marco-MiniLM-L-6-v2"
     candidates: int = 20               # pool size taken from each retriever before reranking
+    # Everyday questions saved for each passage (echosight/passage_questions.json), searched next to its text, so a
+    # question in a student's own words can find a rule written in policy words.
+    passage_questions: bool = True
+    # The reranker is one vote among the searches. If False it decides the final order alone, which works on questions
+    # worded like the Code but buries the right passage for everyday ones (see README).
+    rerank_votes: bool = True
+    # Search also with the question rewritten as the rule that would settle it: one short model call per question
+    # (echosight/rag.py). The agent modes choose their own search words instead.
+    rewrite: bool = True
     top_k: int = 4                     # passages given to the LLM
     # Optional: refuse without calling the LLM below this rerank score. Off by default because
     # rerank scores of paraphrased questions overlap with out-of-scope ones (see README).
@@ -48,11 +57,17 @@ class RetrievalConfig:
         parts = [self.embed_model.split("/")[-1], f"{self.chunk_size}c", self.mode]
         if not self.section_headers:
             parts.append("no-headers")
+        if self.passage_questions:
+            parts.append("+questions")
         if self.reranker:
-            parts.append("+" + self.reranker.split("/")[-1])
+            parts.append("+" + self.reranker.split("/")[-1] + (" (vote)" if self.rerank_votes else ""))
         if self.toc_router:
             parts.append(f"+STAIR({self.toc_router.split('/')[-1]}, {self.toc_fusion})")
         return " ".join(parts)
+
+
+# The search until December 2026, kept so that earlier results can be made again and compared with.
+FIRST_SEARCH = RetrievalConfig(passage_questions=False, rerank_votes=False, rewrite=False)
 
 
 # OpenAI-compatible endpoints. Switch with ECHO_LLM_PROVIDER, or point ECHO_LLM_BASE_URL anywhere else.
@@ -61,11 +76,13 @@ PROVIDERS = {
         "base_url": "https://api.groq.com/openai/v1",
         "key_env": "GROQ_API_KEY",
         "model": "openai/gpt-oss-120b",
+        "small_model": "openai/gpt-oss-20b",        # for rewriting the question: faster, with free limits of its own
     },
     "ollama": {
         "base_url": os.getenv("OLLAMA_HOST", "http://localhost:11434").rstrip("/") + "/v1",
         "key_env": None,
         "model": "qwen3.5:4b",
+        "facts_first": True,                        # see FACTS_FIRST_PROMPT in echosight/prompts.py
     },
     "gemini": {
         "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/",
