@@ -12,6 +12,17 @@ from echosight.rag import strip_citations
 _SENTENCE = re.compile(r"(.+?[.!?])(?:\s+|$)", re.S)
 
 
+_LINK = re.compile(r"\s*\(?https?://[^\s)]+\)?")
+
+
+def spoken_passage(text: str) -> str:
+    """A passage of the document as it should be heard: without web addresses, and each list item its own sentence."""
+    lines = [re.sub(r"^[•\-]\s*", "", line.strip()) for line in re.split(r"\n|(?=• )", _LINK.sub("", text))]
+    lines = [line for line in lines if line]
+    return " ".join(line if line[-1] in ".!?:;," or n == len(lines) or not (nxt := lines[n])[:1].isupper() else line + "."
+                    for n, line in enumerate(lines, 1))
+
+
 class SentenceStream:
     """Collects streamed LLM tokens and hands complete sentences, minus citation markers, to `emit`."""
 
@@ -68,8 +79,11 @@ class Speaker:
 
     def stop(self) -> None:
         """Silence current speech and drop anything queued."""
-        while not self.queue.empty():
-            self.queue.get_nowait()
+        while True:
+            try:
+                self.queue.get_nowait()
+            except queue.Empty:
+                break
             self.queue.task_done()
         if self._process and self._process.poll() is None:
             self._process.terminate()
@@ -87,7 +101,9 @@ class Speaker:
                     engine.say(text)
                     engine.runAndWait()
                 else:
-                    self._process = subprocess.Popen([self._say, "-r", str(self.rate), text])
+                    # Its own session, so Ctrl-C reaches the app first and stop() can drop the whole queue.
+                    self._process = subprocess.Popen([self._say, "-r", str(self.rate), text],
+                                                     start_new_session=True)
                     self._process.wait()
             finally:
                 self.queue.task_done()
@@ -113,6 +129,9 @@ class Listener:
             input("Listening...")
         if not frames:
             return ""
-        audio = np.concatenate(frames)[:, 0]
+        return self.transcribe(np.concatenate(frames)[:, 0])
+
+    def transcribe(self, audio) -> str:
+        """Speech to text for a 16 kHz float array or an audio file path."""
         segments, _ = self.model.transcribe(audio, language="en", vad_filter=True)
         return " ".join(s.text.strip() for s in segments).strip()

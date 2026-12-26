@@ -31,9 +31,17 @@ def load_chunks(chunk_size: int) -> tuple[Chunk, ...]:
     return tuple(chunk_sections(list(load_sections()), chunk_size))
 
 
+@lru_cache(maxsize=1)
+def quiet_model_loading() -> None:
+    """Newer transformers versions print weight-loading progress bars; keep the CLI and server logs clean."""
+    from transformers.utils import logging
+    logging.disable_progress_bar()
+
+
 @lru_cache(maxsize=4)
 def embedder(model_name: str):
     from sentence_transformers import SentenceTransformer
+    quiet_model_loading()
     return SentenceTransformer(model_name, device=DEVICE)
 
 

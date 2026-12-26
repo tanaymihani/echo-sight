@@ -9,7 +9,8 @@ from echosight.llm import LLM
 from echosight.prompts import CONDENSE_PROMPT, PASSAGE_TEMPLATE, REFUSAL, SYSTEM_PROMPT, USER_TEMPLATE
 from echosight.retrieval import Hit, Retriever
 
-_CITATION = re.compile(r"\s*\[(\d+(?:\s*,\s*\d+)*)\]")
+# [2], [1, 3], and gpt-oss's native style 【2】 or 【2†L1-L4】
+_CITATION = re.compile(r"\s*[\[【](\d+(?:\s*,\s*\d+)*)(?:†[^\]】]*)?[\]】]")
 
 
 def strip_citations(text: str) -> str:
@@ -23,8 +24,18 @@ def cited_numbers(text: str) -> list[int]:
     return list(dict.fromkeys(numbers))
 
 
-def is_refusal(text: str) -> bool:
+# The same sentence with the document's name shortened, which models sometimes write ("in the Code of Conduct").
+_NEAR_REFUSAL = re.compile(r"\bi (?:couldn't|could not|can't|cannot) find (?:that|this|it) in the code\b")
+
+
+def is_standard_refusal(text: str) -> bool:
+    """True if the text holds the refusal sentence exactly as the prompt words it."""
     return REFUSAL.lower().rstrip(".") in text.replace("’", "'").lower()
+
+
+def is_refusal(text: str) -> bool:
+    """True if the text holds the refusal sentence, exactly or with the document's name shortened."""
+    return is_standard_refusal(text) or bool(_NEAR_REFUSAL.search(text.replace("’", "'").lower()))
 
 
 def build_messages(question: str, hits: list[Hit]) -> list[dict]:
@@ -33,6 +44,13 @@ def build_messages(question: str, hits: list[Hit]) -> list[dict]:
         for i, h in enumerate(hits, 1))
     return [{"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": USER_TEMPLATE.format(passages=passages, question=question)}]
+
+
+def condense(llm: LLM, question: str, history: list[tuple[str, str]]) -> str:
+    """Rewrite a follow-up ("what about a second offense?") as a standalone question, for every answer mode."""
+    turns = "\n".join(f"User: {q}\nAssistant: {strip_citations(a)}" for q, a in history[-3:])
+    prompt = CONDENSE_PROMPT.format(history=turns, question=question)
+    return llm.chat([{"role": "user", "content": prompt}], max_tokens=400, temperature=0).text or question
 
 
 @dataclass
@@ -45,6 +63,8 @@ class Answer:
     gated: bool = False           # refused by the retrieval-confidence gate, without calling the LLM
     timings: dict = field(default_factory=dict)
     tokens: int = 0
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
 
     @property
     def source_line(self) -> str:
@@ -64,11 +84,6 @@ class EchoSight:
     def __init__(self, retriever: Retriever | None = None, llm: LLM | None = None):
         self.retriever = retriever or Retriever()
         self.llm = llm or LLM()
-
-    def condense(self, question: str, history: list[tuple[str, str]]) -> str:
-        turns = "\n".join(f"User: {q}\nAssistant: {strip_citations(a)}" for q, a in history[-3:])
-        prompt = CONDENSE_PROMPT.format(history=turns, question=question)
-        return self.llm.chat([{"role": "user", "content": prompt}], max_tokens=400, temperature=0).text
 
     def _out_of_scope(self, hits: list[Hit], timings: dict) -> bool:
         """Refuse before generation when retrieval is not confident (see RetrievalConfig)."""
@@ -92,7 +107,7 @@ class EchoSight:
     def ask(self, question: str, on_text: Callable[[str], None] | None = None,
             history: list[tuple[str, str]] | None = None) -> Answer:
         start = time.perf_counter()
-        query = self.condense(question, history) if history else question
+        query = condense(self.llm, question, history) if history else question
         hits = self.retriever.search(query)
         timings = {"retrieval_s": self.retriever.last_timing["retrieval_s"]}
         if self._out_of_scope(hits, timings):
@@ -106,4 +121,5 @@ class EchoSight:
         timings.update(ttft_s=completion.ttft_s, llm_s=completion.total_s,
                        total_s=time.perf_counter() - start)
         return Answer(question, completion.text, hits, cited, refused=is_refusal(completion.text),
-                      timings=timings, tokens=completion.prompt_tokens + completion.completion_tokens)
+                      timings=timings, tokens=completion.prompt_tokens + completion.completion_tokens,
+                      prompt_tokens=completion.prompt_tokens, completion_tokens=completion.completion_tokens)

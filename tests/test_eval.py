@@ -1,3 +1,4 @@
+import json
 import sys
 from pathlib import Path
 
@@ -42,3 +43,24 @@ def test_every_evidence_quote_is_verbatim_in_the_pdf():
         for group in q.get("evidence", []):
             for quote in group:
                 assert match_key(quote) in document, (q["id"], quote)
+
+
+def test_the_second_question_set_is_sound_and_its_splits_share_no_topic():
+    import check_dataset
+    from common import NEW_DATA
+    from echosight.index import load_chunks
+    items = [json.loads(line) for line in NEW_DATA.read_text().splitlines()]
+    document = match_key(" ".join(s.text for s in parse_pdf(PDF_PATH)))
+    assert check_dataset.problems_in_second_set(items, document, [c.text for c in load_chunks(800)]) == []
+    assert len(items) == len(load_questions("dev2")) + len(load_questions("test2")) == 221
+    assert not {q["question"] for q in items} & {q["question"] for q in load_questions()}
+
+
+def test_problems_in_the_second_set_are_found():
+    import check_dataset
+    good = {"id": "n1", "question": "Can I vape?", "type": "single", "topic": "vape", "split": "dev2",
+            "evidence": [["smoking is prohibited"]], "points": [{"text": "No", "must": True}]}
+    items = [good, {**good, "split": "test2", "evidence": [["vaping is fine"]], "points": [{"text": "No", "must": False}]}]
+    found = "\n".join(check_dataset.problems_in_second_set(items, "smoking is prohibited", ["Smoking is prohibited."]))
+    for expected in ("not in the PDF", "no passage holds", "no must-have point", "topic vape is in both splits", "twice: n1"):
+        assert expected in found

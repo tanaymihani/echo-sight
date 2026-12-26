@@ -1,10 +1,14 @@
+
 """Hybrid retrieval: BM25 + dense vectors fused with reciprocal rank fusion, then cross-encoder reranking."""
 
+import hashlib
+import json
 import re
 import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from functools import lru_cache
+from pathlib import Path
 
 import snowballstemmer
 import torch
@@ -13,7 +17,7 @@ from rank_bm25 import BM25Okapi
 from echosight.chunking import Chunk
 from echosight.config import DEVICE, RetrievalConfig
 from echosight.document import normalize, spoken_title
-from echosight.index import VectorIndex, load_chunks
+from echosight.index import VectorIndex, load_chunks, quiet_model_loading
 
 STOPWORDS = set("""
 a about above after again against all am an and any are as at be because been before being below between both
@@ -24,6 +28,13 @@ themselves then there these they this those through to too under until up very w
 while who whom why will with would you your yours yourself yourselves
 """.split())
 _stemmer = snowballstemmer.stemmer("english")
+# Everyday questions and words for each passage, written once by eval/passage_questions.py.
+PASSAGE_QUESTIONS = Path(__file__).parent / "passage_questions.json"
+
+
+def text_key(chunk: Chunk) -> str:
+    """Identifies a passage by its text, so saved questions never attach to a passage that has changed."""
+    return hashlib.sha1(chunk.indexed_text().encode()).hexdigest()[:12]
 
 
 def tokenize(text: str) -> list[str]:
@@ -53,6 +64,7 @@ class BM25Index:
 @lru_cache(maxsize=2)
 def cross_encoder(model_name: str):
     from sentence_transformers import CrossEncoder
+    quiet_model_loading()
     return CrossEncoder(model_name, device=DEVICE)
 
 
