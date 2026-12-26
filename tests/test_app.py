@@ -1,5 +1,7 @@
 """The command line: conflicting flags, plain-language errors, and quitting without a traceback."""
 
+import threading
+import time
 from types import SimpleNamespace
 
 import httpx
@@ -120,6 +122,18 @@ def test_ctrl_c_during_an_answer_stops_speech_and_returns_to_the_prompt(monkeypa
     assert speaker.stopped == 1 and "You can appeal." in speaker.said
 
 
+def test_a_long_wait_is_announced_and_a_short_one_is_not(monkeypatch):
+    class Slow(FakeAssistant):
+        def ask(self, question, on_text=None, history=None):
+            time.sleep(0.2 if question == "slow" else 0)
+            return super().ask(question, on_text, history)
+
+    monkeypatch.setattr(app, "WAIT_CUE_S", 0.05)
+    said = run_app(monkeypatch, Slow(["You can appeal."]), ["slow", ""]).said
+    assert said.index("One moment, I'm looking that up.") < said.index("You can appeal.")
+    assert "One moment, I'm looking that up." not in run_app(monkeypatch, Slow(["You can appeal."]), ["quick", ""]).said
+
+
 @pytest.mark.parametrize("questions, calls, reloads", [(2, 2, 0), (3, 2, 1), (6, 4, 3)])     # 2 calls: rewrite and answer; 4: graph mode
 def test_long_offline_sessions_free_the_local_models_memory(monkeypatch, questions, calls, reloads):
     assistant, freed = FakeAssistant(["Yes."] * questions, "ollama", calls), []
@@ -129,7 +143,11 @@ def test_long_offline_sessions_free_the_local_models_memory(monkeypatch, questio
         assistant.llm.calls = 0
 
     assistant.llm.free_prompt_cache = free
-    monkeypatch.setattr(app.threading, "Thread", lambda target, daemon: SimpleNamespace(start=target))
+    class AtOnce(threading.Thread):
+        def start(self):
+            self._target()
+
+    monkeypatch.setattr(app.threading, "Thread", AtOnce)
     run_app(monkeypatch, assistant, ["A question?"] * questions + [""])
     assert len(freed) == reloads
 

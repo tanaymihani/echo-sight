@@ -1,0 +1,166 @@
+{
+ "model": "ollama/qwen3.5:4b",
+ "questions": 8,
+ "medians": {
+  "before": {
+   "first_sentence_s": 5.904494437498215,
+   "total_s": 8.32366060399363,
+   "rewrite_s": 0.0,
+   "search_s": 2.123914854506438,
+   "tokens": 781.0
+  },
+  "now": {
+   "first_sentence_s": 14.853837854003359,
+   "total_s": 17.116220333002275,
+   "rewrite_s": 5.561593458500283,
+   "search_s": 2.417523041505774,
+   "tokens": 1261.5
+  }
+ },
+ "rows": [
+  {
+   "version": "before",
+   "id": "n003",
+   "first_sentence_s": 5.78375554199738,
+   "total_s": 8.208267374997376,
+   "rewrite_s": 0.0,
+   "search_s": 1.5873153749998892,
+   "tokens": 707
+  },
+  {
+   "version": "now",
+   "id": "n003",
+   "first_sentence_s": 24.06994849999319,
+   "total_s": 25.048716042001615,
+   "rewrite_s": 8.959116958998493,
+   "search_s": 8.344079041999066,
+   "tokens": 1391
+  },
+  {
+   "version": "now",
+   "id": "n008",
+   "first_sentence_s": 15.361178458013455,
+   "total_s": 17.330831291008508,
+   "rewrite_s": 4.903545042005135,
+   "search_s": 2.353961333006737,
+   "tokens": 1197
+  },
+  {
+   "version": "before",
+   "id": "n008",
+   "first_sentence_s": 5.753397542008315,
+   "total_s": 7.238657207999495,
+   "rewrite_s": 0.0,
+   "search_s": 2.1345860840083333,
+   "tokens": 805
+  },
+  {
+   "version": "before",
+   "id": "n011",
+   "first_sentence_s": 5.7946009160077665,
+   "total_s": 8.013892750008381,
+   "rewrite_s": 0.0,
+   "search_s": 1.8069792919995962,
+   "tokens": 735
+  },
+  {
+   "version": "now",
+   "id": "n011",
+   "first_sentence_s": 13.007493375000195,
+   "total_s": 14.556354625005042,
+   "rewrite_s": 5.525422582999454,
+   "search_s": 2.2924857500038343,
+   "tokens": 1225
+  },
+  {
+   "version": "now",
+   "id": "n021",
+   "first_sentence_s": 16.329437082997174,
+   "total_s": 18.74700383299205,
+   "rewrite_s": 6.182137834010064,
+   "search_s": 2.38701058299921,
+   "tokens": 1577
+  },
+  {
+   "version": "before",
+   "id": "n021",
+   "first_sentence_s": 6.014387958988664,
+   "total_s": 8.460017749996041,
+   "rewrite_s": 0.0,
+   "search_s": 1.9731328329944517,
+   "tokens": 1016
+  },
+  {
+   "version": "before",
+   "id": "n023",
+   "first_sentence_s": 6.4561313330050325,
+   "total_s": 8.571582375006983,
+   "rewrite_s": 0.0,
+   "search_s": 2.186231499988935,
+   "tokens": 817
+  },
+  {
+   "version": "now",
+   "id": "n023",
+   "first_sentence_s": 14.346497249993263,
+   "total_s": 16.901609374996042,
+   "rewrite_s": 5.597764334001113,
+   "search_s": 2.597402791987406,
+   "tokens": 1291
+  },
+  {
+   "version": "now",
+   "id": "n025",
+   "first_sentence_s": 16.03837237499829,
+   "total_s": 18.071607999998378,
+   "rewrite_s": 5.746554208002635,
+   "search_s": 2.3056278340081917,
+   "tokens": 1478
+  },
+  {
+   "version": "before",
+   "id": "n025",
+   "first_sentence_s": 6.798341915986384,
+   "total_s": 8.439053832989885,
+   "rewrite_s": 0.0,
+   "search_s": 2.3187783750036033,
+   "tokens": 828
+  },
+  {
+   "version": "before",
+   "id": "n026",
+   "first_sentence_s": 7.007432750004227,
+   "total_s": 8.987807708996115,
+   "rewrite_s": 0.0,
+   "search_s": 2.295379500006675,
+   "tokens": 757
+  },
+  {
+   "version": "now",
+   "id": "n026",
+   "first_sentence_s": 13.522576666000532,
+   "total_s": 15.392461416005972,
+   "rewrite_s": 5.387955291997059,
+   "search_s": 2.448035500012338,
+   "tokens": 1094
+  },
+  {
+   "version": "now",
+   "id": "n030",
+   "first_sentence_s": 13.152639541993267,
+   "total_s": 15.04642137499468,
+   "rewrite_s": 5.112759083000128,
+   "search_s": 2.6821352499973727,
+   "tokens": 1232
+  },
+  {
+   "version": "before",
+   "id": "n030",
+   "first_sentence_s": 4.129266000003554,
+   "total_s": 5.68001633300446,
+   "rewrite_s": 0.0,
+   "search_s": 2.113243625004543,
+   "tokens": 563
+  }
+ ]
+}

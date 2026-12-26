@@ -2,7 +2,7 @@
 
     python eval/search_experiments.py rewrite --splits dev dev2        # rewritten questions, one model call each, cached
     python eval/search_experiments.py run --splits dev dev2            # every configuration
-    python eval/search_experiments.py run --splits test2 --only default chosen     # once, at the end
+    python eval/answer_variants.py evidence --split test2 --runs default rewrite.k8 rewrite      # once, at the end
 
 Ideas tried on top of the default search (bge-base + BM25, fused, 20 candidates, MiniLM re-ranker):
 - everyday questions saved for each passage (eval/passage_questions.py), in the word index, as vectors, or shown

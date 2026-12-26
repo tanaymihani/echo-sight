@@ -29,6 +29,7 @@ from echosight.rag import Answer, EchoSight
 from echosight.retrieval import Retriever
 from echosight.voice import Listener, SentenceStream, Speaker, spoken_passage
 
+WAIT_CUE_S = 4.0       # no word of the answer after this long: say so, because silence leaves a listener guessing
 REPEAT = ("repeat", "say that again")
 READ_SOURCE = re.compile(r"(?:please )?(?:(?:can|could) you (?:please )?)?read (?:me |us )?(?:out )?(?:that|the|this|its|your) "
                          r"(?:exact |whole |original )?(?:section|sources?|passages?|rule|text)(?: (?:again|aloud|out|loud|to me|please))*")
@@ -81,13 +82,20 @@ def read_source(speaker: Speaker, answer: Answer) -> None:
 
 def answer_aloud(assistant: EchoSight, speaker: Speaker, question: str, history, verbose: bool):
     stream = SentenceStream(speaker.say)
+    cue = threading.Timer(WAIT_CUE_S, speaker.say, ["One moment, I'm looking that up."])
+    cue.daemon = True
 
     def on_text(delta: str):
+        cue.cancel()
         print(delta, end="", flush=True)
         stream.feed(delta)
 
     print()
-    answer = assistant.ask(question, on_text=on_text, history=history)
+    cue.start()
+    try:
+        answer = assistant.ask(question, on_text=on_text, history=history)
+    finally:
+        cue.cancel()
     stream.flush()
     print()
     if answer.cited:

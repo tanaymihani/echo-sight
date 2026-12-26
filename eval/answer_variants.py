@@ -1,9 +1,12 @@
-"""Which way of asking gets complete answers from the small offline model? Practice questions only.
+"""Answers for the second question set: styles on the practice questions, then the final test.
 
     python eval/answer_variants.py passages --split dev2 --search rewrite                  # no answers yet
     python eval/answer_variants.py evidence --split dev2 --runs default rewrite rewrite.k8       # what the model is given
     python eval/answer_variants.py answer --split dev2 --search rewrite --variant current october
     python eval/point_judge.py grade dev2.rewrite.current dev2.rewrite.october --split dev2
+
+The final test: `passages` for `default` and `rewrite` (offline) or `hosted` (default mode) with --split test2, then
+`answer --split test2 --runs default.current rewrite.current.k8`, or with `hosted.current.k8 --provider groq`.
 
 Passages are searched once and saved, so every variant gets exactly the same ones and the search models need not
 share an 8 GB laptop with the language model. A variant's extra steps are part of its time.
@@ -71,22 +74,26 @@ def run_name(split: str, search: str, variant: str, model: str | None = None, k:
     return ".".join([split, search, variant] + ([model.split("/")[-1]] if model else []) + ([f"k{k}"] if k != 4 else []))
 
 
-# Searches of the app, by name: what it did until December 2026, and each step added since.
-SEARCHES = {"default": FIRST_SEARCH, "votes": RetrievalConfig(),
-            "rewrite": RetrievalConfig()}
+# Searches of the app, by name, with the provider that rewrites the questions: until December 2026, and now, offline
+# and hosted.
+SEARCHES = {"default": (FIRST_SEARCH, None), "votes": (RetrievalConfig(), None),
+            "rewrite": (RetrievalConfig(), "ollama"), "hosted": (RetrievalConfig(), "groq")}
 
 
 def save_passages(split: str, name: str, k: int) -> None:
+    """The first k passages for every question, once it has been rewritten (eval/search_experiments.py rewrite)."""
     from echosight.retrieval import Retriever
     from search_experiments import load_rewrites
-    items, retriever = load_questions(split), Retriever(SEARCHES[name])
-    rules = load_rewrites() if name == "rewrite" else {}
-    out = {}
-    for q in items:
+    cfg, provider = SEARCHES[name]
+    path, rules = passages_path(split, name), load_rewrites(provider) if provider else {}
+    out = json.loads(path.read_text()) if path.exists() else {}
+    todo = [q for q in load_questions(split) if q["id"] not in out and (not provider or q["question"] in rules)]
+    retriever = Retriever(cfg) if todo else None
+    for q in todo:
         hits = retriever.search(q["question"], k, also=rules.get(q["question"]))
         out[q["id"]] = [{"breadcrumb": h.chunk.breadcrumb, "page": h.chunk.page, "text": h.chunk.text} for h in hits]
-    passages_path(split, name).write_text(json.dumps(out, ensure_ascii=False, indent=0))
-    print(f"{len(out)} questions, {k} passages each, search: {name}" + (f", {sum(q['question'] in rules for q in items)} rewritten" if rules else ""))
+    path.write_text(json.dumps(out, ensure_ascii=False, indent=0))
+    print(f"{len(todo)} questions searched, {len(out)} of {len(load_questions(split))} saved, {k} passages each, search: {name}")
 
 
 def evidence(split: str, runs: list[str], save: str | None) -> dict:
@@ -123,7 +130,7 @@ def answer_one(llm: LLM, variant: str, question: str, passages: list[dict]) -> d
     shown = "\n\n".join(PASSAGE_TEMPLATE.format(n=n, **p) for n, p in enumerate(passages, 1))
     messages = [{"role": "system", "content": SYSTEMS[variant]},
                 {"role": "user", "content": USER_TEMPLATE.format(passages=shown, question=question)}]
-    start = time.perf_counter()
+    waited, start = llm.waited_s, time.perf_counter()
     reply = llm.chat(messages)
     text, tokens, row = reply.text, reply.prompt_tokens + reply.completion_tokens, {}
     if variant == "facts":
@@ -133,7 +140,9 @@ def answer_one(llm: LLM, variant: str, question: str, passages: list[dict]) -> d
         row["draft"] = text
         second = llm.chat([messages[0], {"role": "user", "content": CHECK.format(passages=shown, question=question, draft=text)}])
         text, tokens = second.text or text, tokens + second.prompt_tokens + second.completion_tokens
-    return {"text": text, "tokens": tokens, "total_s": time.perf_counter() - start, "ttft_s": reply.ttft_s, **row}
+    waited = llm.waited_s - waited                       # waiting for a free limit is not the app's speed
+    return {"text": text, "tokens": tokens, "total_s": time.perf_counter() - start - waited,
+            "ttft_s": reply.ttft_s - waited if reply.ttft_s else None, **row}
 
 
 def answer(split: str, runs: list[str], provider: str, model: str | None, limit: int | None) -> None:
@@ -146,7 +155,7 @@ def answer(split: str, runs: list[str], provider: str, model: str | None, limit:
         k = int(k[0][1:]) if k else 4
         path = NEW_RESULTS / f"{run_name(split, search, variant, named, k)}.jsonl"
         plans.append((variant, k, json.loads(passages_path(split, search).read_text()), path, load_jsonl(path)))
-    todo = [(plan, q) for q in load_questions(split)[:limit] for plan in plans if q["id"] not in plan[4]]
+    todo = [(plan, q) for q in load_questions(split)[:limit] for plan in plans if q["id"] not in plan[4] and q["id"] in plan[2]]
     print(f"{llm.name}: {len(todo)} answers to write", flush=True)
     llm.calls = LOCAL_REFRESH_EVERY                      # start from a fresh model
     for i, ((variant, k, saved, path, _), q) in enumerate(todo, 1):

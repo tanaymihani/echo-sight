@@ -188,23 +188,59 @@ def difference(d: dict) -> str:
     return f"{100 * d['difference']:+.1f} ({100 * low:+.1f} to {100 * high:+.1f})"
 
 
-def new_questions_section(evidence, modes: list[tuple[str, dict]]) -> list[str]:
+def new_questions_section(evidence, modes: list[tuple[str, dict, dict | None]]) -> list[str]:
     """The second question set: the version until December 2026 against the one now, on the locked test questions."""
-    if not evidence:
+    if not evidence or not modes:
         return []
-    old, new = evidence["rows"]
-    d = next(iter(evidence["comparisons"].values()))
-    lines = [f"**Everyday questions**: {evidence['questions']} answerable and 28 out-of-scope test questions, worded by writers "
-             "who never saw the Code.", "",
-             "| Metric | Echo-Sight until December 2026 | Echo-Sight now | Change in points (95% interval) |", "|---|---|---|---|",
-             f"| Needed evidence among the passages the model gets | {old['evidence']:.1%} | **{new['evidence']:.1%}** | {difference(d)} |"]
-    for label, result in modes:
-        before, after = result["runs"]
+    before, given, four = evidence["rows"]                # 4 passages then, 8 now, and the best 4 of those 8
+    changes = evidence["comparisons"]
+    total = modes[0][1]["runs"][0]["n"]
+    lines = [f"**Everyday questions**: {total} test questions ({evidence['questions']} answerable, "
+             f"{total - evidence['questions']} out of scope).", "",
+             "| Metric | Until December 2026 | Now | Change in points (95% interval) |", "|---|---|---|---|"]
+
+    def row(label, old, new, fmt=pct, change=None, best=max):
+        cells = [f"**{fmt(v)}**" if v == best(old, new) and old != new else fmt(v) for v in (old, new)]
+        lines.append(f"| {label} | {cells[0]} | {cells[1]} | {difference(change) if change else ''} |")
+
+    row("Needed evidence in the four best passages", before["evidence"], four["evidence"],
+        change=changes[f"{four['run']} - {before['run']}"])
+    row(f"Needed evidence in all the passages the model gets ({before['passages']} then, {given['passages']} now)",
+        before["evidence"], given["evidence"], change=changes[f"{given['run']} - {before['run']}"])
+    for label, result, speed in modes:
+        old, new = result["runs"]
         c = next(iter(result["comparisons"].values()))
-        for key, stat, name in (("overall", "overall", "right answer or right refusal"), ("right", "answerable", "answerable questions fully correct")):
-            lines.append(f"| {label}: {name} | {before[key]:.1%} | **{after[key]:.1%}** | {difference(c[stat])} |")
-        lines.append(f"| {label}: answerable questions wrongly declined | {before['false_refusal']:.1%} | {after['false_refusal']:.1%} | |")
-        lines.append(f"| {label}: out-of-scope questions declined | {before['oos_refusal']:.1%} | {after['oos_refusal']:.1%} | |")
+        row(f"{label}: right answer or right refusal", old["overall"], new["overall"], change=c["overall"])
+        row(f"{label}: answerable questions fully correct", old["right"], new["right"], change=c["answerable"])
+        row(f"{label}: answers that say something wrong", old["wrong"], new["wrong"], best=min)
+        row(f"{label}: answerable questions wrongly declined", old["false_refusal"], new["false_refusal"], best=min)
+        row(f"{label}: out-of-scope questions declined", old["oos_refusal"], new["oos_refusal"])
+        if speed:
+            old, new = speed["medians"]["before"], speed["medians"]["now"]
+            row(f"{label}: first spoken sentence (median, {speed['questions']} practice questions)", old["first_sentence_s"],
+                new["first_sentence_s"], secs, best=min)
+    return lines
+
+
+STEPS = {"default": "Until December 2026: words and vectors, the re-ranker decides",
+         "votes": "The re-ranker gets one vote instead of deciding",
+         "words+vectors": "Saved everyday questions added, the re-ranker decides",
+         "words+vectors+votes": "Saved questions, the re-ranker gets one vote",
+         "rewrite+words+vectors+plain": "Saved questions and the question as a rule, no re-ranker",
+         "rewrite+words+vectors+votes": "Saved questions and the question as a rule, the re-ranker gets one vote (now)"}
+
+
+def search_steps_table(practice) -> list[str]:
+    """What each change to the search did on the practice questions, from eval/search_experiments.py."""
+    rows = {r["config"]: r for r in practice["rows"]}
+    lines = ["| Search | Needed evidence in the top 4 | In the top 8 | Change in the top 4, in points (95% interval) |",
+             "|---|---|---|---|"]
+    for name, label in STEPS.items():
+        r = rows[name]
+        cells = [label, pct(r["recall@4"]), pct(r["recall@8"])]
+        if label.endswith("(now)"):
+            cells = [f"**{c}**" for c in cells]
+        lines.append("| " + " | ".join(cells) + f" | {difference(r['vs_default']) if 'vs_default' in r else ''} |")
     return lines
 
 
@@ -233,9 +269,11 @@ def main():
     text = replace_block(text, "ARMS", arms_section(comparison) if comparison else [])
     judges = load("second_judge.json")
     text = replace_block(text, "JUDGES", second_judge_section(judges) if judges else [])
-    offline, default = load("new_questions/final_offline.json"), load("new_questions/final_default.json")
-    modes = [(label, result) for label, result in (("Offline", offline), ("Default", default)) if result]
-    text = replace_block(text, "NEW", new_questions_section(load("new_questions/final_search.json"), modes))
+    modes = [(label, load(f"new_questions/final_{name}.json"), load(f"new_questions/latency_{provider}.json"))
+             for label, name, provider in (("Offline", "offline", "ollama"), ("Default", "default", "groq"))]
+    text = replace_block(text, "NEW", new_questions_section(load("new_questions/final_search.json"), [m for m in modes if m[1]]))
+    practice = load("new_questions/search_practice.json")
+    text = replace_block(text, "STEPS", search_steps_table(practice) if practice else [])
     stair = load("stair_test_gpt-oss-20b.json")
     text = replace_block(text, "STAIR", stair_table(stair) if stair else [])
     README.write_text(text)

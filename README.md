@@ -8,12 +8,50 @@ It runs for free: on Groq's free API tier by default, or fully offline on a lapt
 
 **Try it live: [echo-sight-seven.vercel.app](https://echo-sight-seven.vercel.app)**. Type a question or ask by voice,
 and choose the tool-calling agent or the multi-agent mode, which shows each step it takes. Search runs in your
-browser, and Groq's free models write the answers.
+browser, and Groq's free models write the answers. The demo still uses the search from before December 2026.
 
 ## Results
 
-All numbers come from a held-out test split of a 186-question labelled set. Settings were chosen on a
-separate dev split. See [Evaluation](#evaluation) for how each metric is computed.
+The main test has 160 questions in everyday words, written by AI helpers who never saw the Code. It compares the app
+before and after its December 2026 update, which changed how it searches and gave the model eight passages to read instead
+of four. Everything was chosen on separate practice questions. The test questions were locked before any experiment and
+used once. See [Evaluation](#evaluation) for how they were made and graded.
+
+<!-- NEW:START -->
+**Everyday questions**: 160 test questions (132 answerable, 28 out of scope).
+
+| Metric | Until December 2026 | Now | Change in points (95% interval) |
+|---|---|---|---|
+| Needed evidence in the four best passages | 48.0% | **72.5%** | +24.5 (+15.8 to +33.2) |
+| Needed evidence in all the passages the model gets (4 then, 8 now) | 48.0% | **85.4%** | +37.4 (+29.0 to +45.7) |
+| Offline: right answer or right refusal | 51.9% | **67.5%** | +15.6 (+8.1 to +23.1) |
+| Offline: answerable questions fully correct | 45.5% | **66.7%** | +21.2 (+12.9 to +29.5) |
+| Offline: answers that say something wrong | 29.5% | **16.7%** |  |
+| Offline: answerable questions wrongly declined | 4.5% | **0.0%** |  |
+| Offline: out-of-scope questions declined | **82.1%** | 71.4% |  |
+| Offline: first spoken sentence (median, 8 practice questions) | **5.9 s** | 14.9 s |  |
+<!-- NEW:END -->
+
+What this shows:
+
+- **Offline, many more answers are right.** 67.5% against 51.9% (p < 0.001, also after correcting for the two answer
+  comparisons planned). 34 questions went from wrong to right and 9 from right to wrong.
+- **Search made the difference.** Before the update the model got none of the text it needed for 45% of the answerable
+  questions. Now that is 9%.
+- **It declines out-of-scope questions a little less often.** 20 of 28, against 23 before. That is not a clear difference
+  (p = 0.38), but it goes the wrong way.
+- **Offline, the listener waits longer.** The first sentence starts after about 15 seconds instead of 6 on an 8 GB laptop.
+  Rewriting the question takes 5.6 of those seconds, and there is more to read. After 4 seconds without a word of the
+  answer, the app says "One moment, I'm looking that up."
+- **The default mode is still being tested on these questions.** Groq's free limit is about 100 answers a day, and both
+  versions have to answer all 160. Its results will be added here when that is done.
+
+### Earlier results, on the first question set
+
+These numbers are for the app before the December 2026 update. They come from the test half of the first question set,
+which has 186 questions. That set was written with the Code at hand, and it turned out to be too easy: the same search
+found 89.0% of the needed evidence on it, but only 48.0% on the everyday questions above. "v1" is the first version of the
+project ([what went wrong in it](#what-went-wrong-in-v1)), and "v2" is the Echo-Sight of these tables.
 
 <!-- RESULTS:START -->
 **Retrieval**: 77 answerable test questions, no LLM involved.
@@ -55,25 +93,25 @@ Judge: groq/qwen/qwen3.8-27b. Citation accuracy is computed without a judge. The
 | Echo-Sight agent, tool use (Groq gpt-oss-120b): first spoken sentence | 1.3 s | — |
 <!-- RESULTS:END -->
 
-What the end-to-end numbers show:
+What these numbers show:
 
 - **Offline, v2 stopped the wrong refusals but gave no more fully correct answers than v1.** With the same local 4B
   model, v1 wrongly declined 8 of 77 answerable questions and v2 declined none (p = 0.008). Answers that were at
   least partly correct rose from 85.7% to 98.7% (p = 0.002). Fully correct answers did not improve: 57.1% against
   v1's 58.4%. Overall accuracy was 60.9% against 64.1%, not a clear difference (p = 0.68). v2 declined 12 of the 15
   out-of-scope questions with the standard sentence and v1 declined 14.
-- **The current prompt scored lower offline than the older one.** The 30 October run of v2 offline used an earlier
-  answer prompt and got 71.4% fully correct on the same passages with the same judge (p = 0.013 for the drop). The
-  new prompt is the likely cause, though the model's answers also vary between runs. It was changed so that a
-  "Yes" or "No" answers the question as asked. It has not been changed back, because choosing a prompt by its test
-  score would make the test unfair. The dev questions are the place to compare the two.
+- **The current prompt scored lower offline than the older one here, but not on new questions.** The 30 October run of
+  v2 offline used an earlier answer prompt and got 71.4% fully correct on the same passages with the same judge
+  (p = 0.013 for the drop). The prompt was changed so that a "Yes" or "No" answers the question as asked. On 61 new
+  practice questions the older prompt was no better (57.4% right, against 60.7%), so the current one stays.
 - **When the default mode declines, it has a reason.** All 3 answerable questions it declined had no evidence
   in the 4 retrieved passages, and it said so rather than guessing. 97.3% of its answers were fully supported by
   their passages.
-- **Everyday wording is the main weakness.** The default mode gets 57.1% of the "scenario" questions fully
-  correct, against 85.2% of detail questions. For half of the ones it misses (6 of 12), the evidence was not
-  among the retrieved passages. The tool-calling agent picks its own search words and gets 78.6% of them.
-- **Voice latency.** With Groq the first sentence is spoken after about a second, roughly 50× faster than an
+- **Everyday wording was the main weakness.** The default mode got 57.1% of the "scenario" questions fully
+  correct, against 85.2% of detail questions. For half of the ones it missed (6 of 12), the evidence was not
+  among the retrieved passages. The tool-calling agent picks its own search words and got 78.6% of them. This is what the
+  December 2026 update set out to fix.
+- **Voice latency.** With Groq the first sentence was spoken after about a second, roughly 50× faster than an
   expert navigating by headings.
 
 ### Example
@@ -103,12 +141,16 @@ and that assumes they recognise the right heading immediately. Echo-Sight answer
 ## How it works
 
 ```
-PDF ──► heading parser ──► heading-aware chunks ──┬──► BM25 (stemmed) ──────┐
-        (font styles →        (≤800 chars, never  │                         ├─► RRF fusion ─► cross-encoder ─► top 4
-         78-heading tree)      cross a heading,   └──► bge-base embeddings ─┘   (top 20)       reranker      passages
-                               heading path kept)       (Chroma)                                                │
-                                                                                                                ▼
-     spoken answer ◄── sentence-by-sentence TTS ◄── answer with [n] citations ◄── LLM (Groq gpt-oss-120b, or local qwen3.5:4b)
+PDF ──► heading parser ──► heading-aware chunks ──► word index, vectors, and everyday questions saved for each chunk
+        (font styles →        (≤800 chars, never                          │
+         78-heading tree)      cross a heading)                           ▼
+question ──┬────────────────────────────────────────► three searches, with both wordings
+           └─► the rule that would settle it ───────►     │
+               (one short model call)                     ▼
+                                     cross-encoder reads the best 20, every ranking gets a vote
+                                                          │ top 8 passages
+                                                          ▼
+   spoken answer ◄── sentence-by-sentence TTS ◄── answer with [n] citations ◄── LLM (Groq gpt-oss-120b, or local qwen3.5:4b)
 ```
 
 1. **Parsing** ([echosight/document.py](echosight/document.py)). Headings are detected from font size and
@@ -119,27 +161,38 @@ PDF ──► heading parser ──► heading-aware chunks ──┬──► B
 2. **Chunking** ([echosight/chunking.py](echosight/chunking.py)). Paragraphs are packed into chunks of at
    most 800 characters that never cross a heading. Each chunk is indexed with its heading path, for example
    `Standards of Conduct > DOXING`, which gives short policy definitions the context they lack.
-3. **Retrieval** ([echosight/retrieval.py](echosight/retrieval.py)). BM25 and dense search
-   (bge-base-en-v1.5 in Chroma) each return 20 candidates. They are fused with reciprocal rank fusion and
-   reranked by a cross-encoder (ms-marco-MiniLM-L-6-v2). The top 4 passages go to the LLM.
+3. **Retrieval** ([echosight/retrieval.py](echosight/retrieval.py)). Students say "my roommate hit me", the Code says
+   "physical abuse". Four steps close that gap:
+   - *The question is also asked as a rule.* One short model call writes the rule that would settle the question, in policy
+     words ("Students who experience physical abuse may request ..."). The guess can be wrong, so it is only used to
+     search, next to the question itself, and the answering model never sees it.
+   - *Three searches run with both wordings*: BM25 over the words, bge-base-en-v1.5 vectors in Chroma, and the closest of
+     923 everyday questions that were written once for the passages
+     ([echosight/passage_questions.json](echosight/passage_questions.json)).
+   - *A cross-encoder* (ms-marco-MiniLM-L-6-v2) reads the best 20 passages and gives its own ranking.
+   - *Every ranking gets one vote* (reciprocal rank fusion), and the top 8 passages go to the LLM. The cross-encoder used to
+     decide alone. That works when a question sounds like the Code, but it pushed the right passage down for everyday questions.
+
+   [Search for everyday questions](#search-for-everyday-questions) shows what each step adds.
 4. **Generation** ([echosight/rag.py](echosight/rag.py), [echosight/prompts.py](echosight/prompts.py)).
    The LLM answers in two to four spoken-style sentences, cites passages as `[n]`, and replies with a fixed
    sentence when the passages don't contain the answer. Any OpenAI-compatible endpoint works: Groq, Ollama,
    Gemini or others.
 5. **Voice** ([echosight/voice.py](echosight/voice.py)). The answer streams into the speech engine one
    sentence at a time, so speech starts before generation finishes. Citation markers are removed for
-   speech and replaced by a spoken source line ("Source: Doxing, page 9"). `--voice` adds push-to-talk
+   speech and replaced by a spoken source line ("Source: Doxing, page 9"). When the first word takes longer than 4
+   seconds, which happens offline, the app says that it is looking the answer up. `--voice` adds push-to-talk
    input with a local Whisper model (faster-whisper base.en), which transcribes a 4.5-second question in
    about 0.1 s on CPU.
 
 ### Tool use
 
 `python app.py --agent` ([echosight/agent.py](echosight/agent.py)) replaces the fixed retrieve-then-answer step
-with tool calls. The model gets two tools and decides what to look up: `search_code` runs the retriever, and
-`read_section` opens a section by its number in the table of contents, which is in the system prompt, as in
+with tool calls. The model gets two tools and decides what to look up: `search_code` runs the search above and returns
+four passages, and `read_section` opens a section by its number in the table of contents, which is in the system prompt, as in
 [STAIR](#stair-table-of-contents-routing). For the two longest sections it returns the first 6 passages and says how
-many there are. The model writes its own search words, and it can search again or open a section if the first search
-misses. In the test run it scored highest of the four answer modes (see the results below).
+many there are. The model writes its own search words, so the question is not rewritten first, and it can search again or
+open a section if the first search misses. In the four-mode test below it scored highest.
 
 ### Multi-agent mode (LangGraph)
 
@@ -191,7 +244,8 @@ themselves use the free tier. Accuracy differences come with paired bootstrap 95
 so the p-values are also corrected for that (Holm's method), and a difference counts as clear only if the
 corrected p-value is below 0.05. Nothing was tuned on the test questions.
 
-Small fixes came after these runs, which were not repeated. `read_section` now says when it shows only part of a
+This comparison used the first question set and the search from before December 2026. The agents now use the new search,
+and they have not been measured with it. Small fixes also came after these runs. `read_section` now says when it shows only part of a
 long section, which had come up on one question each for the agent and the graph. The verifier now rejects a draft
 when its own check is unreadable, where it used to let the draft pass.
 
@@ -242,10 +296,11 @@ wrong. No step, tool or token limit fired. The judge found one unsupported answe
 of its answers were only partly correct, and its citations were the least precise. It costs about four times as
 much as one-step, for no clear gain in accuracy.
 
-**Which mode to use.** The standard v2 mode stays the default: it makes one model call, answers in under a second,
-and no other mode is clearly more accurate. `--agent` is the one to try for questions in everyday words. It takes
-about half a second longer, but it uses almost five times the tokens, so the free tier allows far fewer questions.
-This comparison gives no reason to prefer `--graph`.
+**Which mode to use.** The standard mode stays the default: no other mode is clearly more accurate, and it answered in
+under a second here. `--agent` did best on questions in everyday words. It takes about half a second longer and uses almost
+five times the tokens, so the free tier allows far fewer questions. The December 2026 update gives the standard mode the
+agent's main advantage, better search words, so the agent may lead by less now. This comparison gives no reason to prefer
+`--graph`.
 
 **How speed was measured.** The accuracy runs can't be compared on speed. On the free tier many questions waited
 about 14 minutes for the next request, long enough for the laptop to move the search models out of memory, and
@@ -280,7 +335,7 @@ test question:
 
 ## Evaluation
 
-### Question set
+### The first question set
 
 [eval/data/questions.jsonl](eval/data/questions.jsonl) holds 186 questions, split 50/50 into dev and test,
 stratified by type:
@@ -308,11 +363,35 @@ corrected and every number re-computed. The audit found all 30 out-of-scope labe
 The questions were written for this project with AI assistance. Every label is checked programmatically,
 but the set has not been reviewed by OSCCR staff.
 
+### The second question set
+
+The first set was written with the Code at hand, and it shows: its questions often use the Code's own words. So a second
+set was made to be fairer ([eval/data/questions_2.jsonl](eval/data/questions_2.jsonl)).
+
+- Five AI helpers wrote 250 questions, each in the voice of one kind of student (a first-year, an international graduate
+  student, a blind student who uses voice, an athlete who runs a club, and someone accused, reporting or a witness). They
+  got a list of everyday topics and never saw the Code. "my roommate hit me last night and i'm scared to sleep there" is
+  one of theirs.
+- Each question was labelled from the Code before any system had answered it: the passages that settle it, copied word for
+  word, and the points a complete answer must make. Two other helpers checked every label. 29 questions were dropped because
+  the Code leaves them open or because too many had the same answer.
+- That leaves 221 questions: 61 for practice and 160 for the test. Questions on one topic are never split between the two.
+- The test questions and the rules for using them were [written down and pushed](eval/data/questions_2.md) before any
+  experiment was run on this set. They are used once.
+
+Answers are graded against the points. The judge model (qwen3.8-27b) only says which points an answer states and whether it
+says anything wrong. It is not told which points are required or which version wrote the answer. An answer is right when it
+states every required point and nothing wrong. As a check, another model (Claude) graded 34 practice answers without seeing
+the judge's verdicts or which version wrote them. The two agreed on 32 (Cohen's kappa 0.88).
+
+These are still not questions from real students, and that is the set's main limit.
+
 ### Metrics
 
 - **Hit@k / MRR@10**: whether an evidence passage ranks in the top k, and how high.
-- **Evidence recall@4**: the share of required evidence present in the 4 passages the LLM actually sees.
-- **Answer accuracy**: an LLM judge (qwen3.8-27b) compares each answer with the reference answer and grades it
+- **Evidence recall@4**: the share of required evidence present in the top 4 passages, which is what the LLM saw before
+  December 2026. Now it sees 8.
+- **Answer accuracy** (first question set): an LLM judge (qwen3.8-27b) compares each answer with the reference answer and grades it
   fully correct, partly correct or wrong. The headline number counts only fully correct answers. For the Groq
   modes the judge comes from a different model family than the answering model (gpt-oss). The two local columns
   are answered by a smaller Qwen model, from the judge's own family, so a second judge from another family
@@ -328,9 +407,9 @@ but the set has not been reviewed by OSCCR staff.
 
 ### Retrieval ablation
 
-Each row adds one change to the row above it. The "alt" rows swap one component of the final
-configuration instead. These are test-split numbers, computed once after the settings were fixed on dev
-([dev table](eval/results/retrieval_dev.md)). Latency covers query embedding, BM25, fusion and reranking on
+This table is about the first question set and the search until December 2026, which is the row marked "final". Each row
+adds one change to the row above it. The "alt" rows swap one component of the final configuration instead. These are
+test-split numbers, computed once after the settings were fixed on dev ([dev table](eval/results/retrieval_dev.md)). Latency covers query embedding, BM25, fusion and reranking on
 an M2 CPU.
 
 <!-- ABLATION:START -->
@@ -364,6 +443,36 @@ What the ablation shows:
   test, and 1200 gained 3.8 on dev but lost 1.3 on test. 800 stays as the middle choice, since 1200 sends the LLM up
   to 50% more text.
 
+### Search for everyday questions
+
+The December 2026 search was chosen on 130 answerable practice questions: 79 from the first set and 51 from the second.
+
+<!-- STEPS:START -->
+| Search | Needed evidence in the top 4 | In the top 8 | Change in the top 4, in points (95% interval) |
+|---|---|---|---|
+| Until December 2026: words and vectors, the re-ranker decides | 71.2% | 79.2% |  |
+| The re-ranker gets one vote instead of deciding | 71.4% | 77.3% | +0.3 (-4.7 to +5.3) |
+| Saved everyday questions added, the re-ranker decides | 72.7% | 81.8% | +1.5 (+0.0 to +3.8) |
+| Saved questions, the re-ranker gets one vote | 79.6% | 86.9% | +8.5 (+2.7 to +14.6) |
+| Saved questions and the question as a rule, no re-ranker | 84.6% | 90.9% | +13.5 (+6.5 to +20.8) |
+| **Saved questions and the question as a rule, the re-ranker gets one vote (now)** | **84.9%** | **90.5%** | +13.7 (+6.8 to +21.0) |
+<!-- STEPS:END -->
+
+What the practice questions show:
+
+- **The re-ranker was hiding the right passage.** While it had the last word, the saved everyday questions added only 1.5
+  points. With the re-ranker as one vote among the searches, the same saved questions added 8.5.
+- **All of the gain is on everyday questions.** On those, the needed evidence in the top 4 went from 40.2% to 75.2%. On the
+  first set's practice questions it stayed at 91.1%.
+- **The re-ranker matters little now.** Without it the result is about the same. It stays because the optional scope gate
+  needs its score.
+- **Bigger or newer models were not worth it.** Four other embedding models mostly found more on their own, but made no clear
+  difference once the rankings were combined. A newer re-ranker (gte-reranker-modernbert-base) did better than the old one
+  when it had the last word, but not better than the votes, and it was several times slower.
+- **Eight passages looked better than four.** The offline model got 70.5% of the 61 new practice questions right with eight,
+  against 60.7% with four. That was not yet a clear difference (p = 0.15), so the test had to decide. Four other ways to
+  word the answer prompt gave 55.7% to 65.6% and were not adopted ([all of them](eval/results/new_questions/answers_practice.md)).
+
 ### STAIR: table-of-contents routing
 
 [STAIR](https://arxiv.org/abs/2609.03874) (Kumar et al., IBM, 2026) retrieves by giving an LLM the
@@ -372,7 +481,7 @@ constrained to valid ToC entries. Echo-Sight already recovers a clean 78-entry T
 [echosight/toc.py](echosight/toc.py) implements the zero-shot version. Groq's gpt-oss-20b picks up to 3
 section numbers, and a strict JSON schema whose enum lists every ToC number rejects anything that isn't a real
 section. The paper fine-tunes Mistral-7B with LoRA, which isn't practical on an 8 GB laptop.
-[eval/stair_eval.py](eval/stair_eval.py) has the evaluation.
+[eval/stair_eval.py](eval/stair_eval.py) has the evaluation, on the first question set with the search until December 2026.
 
 **As a retriever, zero-shot routing loses to the existing pipeline.** Section-level Recall@k, the paper's
 metric, on the test split:
@@ -453,6 +562,21 @@ python eval/compare_arms.py                        # comparison table, confidenc
 python -m pytest                                   # unit tests, no network needed
 ```
 
+The second question set has its own steps:
+
+```bash
+python eval/passage_questions.py                   # everyday questions for each passage (already saved)
+python eval/search_experiments.py rewrite --splits dev dev2 test2      # questions rewritten as rules, by the offline model
+python eval/search_experiments.py run --save search_practice           # every search idea on the practice questions
+python eval/answer_variants.py passages --split test2 --search default      # what the model is given, before the update
+python eval/answer_variants.py passages --split test2 --search rewrite      # and now
+python eval/answer_variants.py evidence --split test2 --runs default rewrite.k8 rewrite --save final_search
+python eval/answer_variants.py answer --split test2 --runs default.current rewrite.current.k8      # offline answers
+python eval/point_judge.py grade test2.default.current test2.rewrite.current.k8 --split test2
+python eval/point_judge.py report test2.default.current test2.rewrite.current.k8 --split test2 --save final_offline
+python eval/latency_versions.py                    # how long the listener waits offline, before and now
+```
+
 Answers and judgements are cached in `eval/results/e2e/`, so reruns cost no API calls. The evaluator
 throttles itself to stay within Groq's free-tier limit of 8,000 tokens per minute. `eval/run_graph_eval.sh`
 also sets `ECHO_RATE_LIMIT_WAIT=1`, so a run waits out the daily limits instead of failing, and the waiting
@@ -475,7 +599,7 @@ python app.py               # first run downloads the embedding and reranking mo
 | `python app.py --voice` | Push-to-talk: press Enter, speak, press Enter again |
 | `python app.py --provider ollama` | Fully offline: `brew install ollama && ollama pull qwen3.5:4b` first |
 | `python app.py -q "Can I appeal?"` | Answer one question and exit |
-| `python app.py --mute -v` | Text only, with retrieval and generation timings |
+| `python app.py --mute -v` | Text only, with the second wording the search used and the timings |
 | `python app.py --stair` | Add the STAIR table-of-contents scope gate (see [STAIR](#stair-table-of-contents-routing)) |
 | `python app.py --agent` | Tool use: the model calls `search_code` / `read_section` itself before answering |
 | `python app.py --graph` | Multi-agent mode: planner, tools, answerer and verifier, with retries (see [Multi-agent mode](#multi-agent-mode-langgraph)) |
@@ -518,20 +642,21 @@ echosight/
   document.py     PDF → heading tree (font-based), text normalisation
   chunking.py     heading-aware chunks with heading paths
   index.py        sentence-transformers embeddings in a persistent Chroma collection
-  retrieval.py    BM25 + dense, reciprocal rank fusion, cross-encoder reranking
+  retrieval.py    word, vector and saved-question search, fused with a cross-encoder's vote
+  passage_questions.json   923 everyday questions, written once for the 154 passages
   toc.py          STAIR-style table-of-contents router (schema-constrained section choice)
   llm.py          streaming client for any OpenAI-compatible API (Groq, Ollama, Gemini)
-  prompts.py      grounded-answer and follow-up prompts
-  rag.py          retrieve → generate → citations, refusals and spoken output
+  prompts.py      grounded-answer, search and follow-up prompts
+  rag.py          rewrite → retrieve → generate → citations, refusals and spoken output
   agent.py        tool use: the model calls search_code / read_section before answering
   graph_agent.py  multi-agent mode: LangGraph planner, tools, answerer and verifier, with caps and traces
   mcp_server.py   search_code / read_section as an MCP server (stdio)
   voice.py        sentence-streaming text-to-speech, push-to-talk speech recognition
 app.py            command-line assistant
 ingest.py         build the index
-eval/             question set, v1 reproduction, retrieval/end-to-end/listening evaluations, four-arm
-                  comparison (compare_arms.py, latency_eval.py, run_graph_eval.sh), a check of the judge
-                  (second_judge.py), results
+eval/             both question sets, v1 reproduction, retrieval/end-to-end/listening evaluations, search and answer
+                  experiments (search_experiments.py, answer_variants.py, point_judge.py), four-arm comparison
+                  (compare_arms.py, latency_eval.py, run_graph_eval.sh), a check of the judge (second_judge.py), results
 tests/            unit tests (parser, chunker, retrieval, RAG logic, agents, MCP server, speech, eval metrics)
 ```
 
@@ -544,31 +669,34 @@ tests/            unit tests (parser, chunker, retrieval, RAG logic, agents, MCP
   uses the example "Will I get in trouble?", worded like one test question (a089). The agent prompt uses a
   neutral example instead. In the four-arm comparison, the one-step, v2 and multi-agent modes use the standard
   prompt, so that one question could favour them over the tool-calling agent.
+- **Offline is slow to start.** The first sentence takes about 15 seconds on an 8 GB laptop. That is the price of the better
+  answers: `RetrievalConfig(rewrite=False)` saves more than 5 of those seconds, but the search then finds less for everyday
+  questions (73.5% of the needed evidence in the top 8 instead of 82.7%, on the second set's practice questions).
 - **Offline mode and memory.** On Apple silicon, Ollama 0.40 keeps every prompt it has seen in memory, about
-  0.15 GB per question in the test run, and has no setting to limit it. Echo-Sight reloads the local model every
-  10 model calls so an 8 GB laptop doesn't run out. That is every 10 questions in the default mode and more often
-  with `--agent` or `--graph`. A question asked during a reload waits a few seconds longer.
+  0.15 GB each in the test run, and has no setting to limit it. Echo-Sight reloads the local model every
+  6 model calls so an 8 GB laptop doesn't run out. A question takes two calls, so that is every 3 questions, and more
+  often with `--agent` or `--graph`. A question asked during a reload waits a few seconds longer.
 - **Offline, use the default mode.** `--graph` runs with the local 4B model but declines too much: in a small check
   it declined all three answerable questions, because the 4B model rejects good drafts when it acts as the
   verifier. `--agent` answered both of its test questions offline, but left out the citations.
 - **One document.** The parser relies on this PDF's font styles. A different handbook would need its
   heading styles mapped, or the PDF's structure tags read instead.
-- **Small test set.** With 77 answerable test questions, differences of 2 to 3 points between
-  configurations are within noise. The ablation shows which changes matter, not exact gains.
-- **Automated judging.** Answer accuracy and faithfulness come from an LLM judge, not human graders. A second judge
+- **No questions from real students.** Both question sets were written with AI help. The second one avoids the Code's
+  wording, but real students may still ask differently.
+- **Small test sets.** With 77 answerable test questions in the first set, differences of 2 to 3 points between
+  configurations are within noise. The second set has 132, and its intervals are still about 8 points either way.
+- **Automated judging.** Answers are graded by an LLM judge, not by people. On the first set a second judge
   marked many more of the offline answers fully correct, so compare modes within one judge and don't read a single
-  percentage as exact.
+  percentage as exact. On the second set the judge works from a checklist of points. Its verdicts matched an independent
+  check on 32 of 34 answers.
 - **Offline answers can open with the wrong word.** 3 of the 92 offline answers (a056, a089 and a113) start with
   "Yes" when the rest of the answer says no.
 - **A rerank-score gate alone doesn't work.** The cross-encoder gives very low scores to everyday-language
   questions even when the right passage ranks first. On dev, any threshold that refused meaningful
   out-of-scope traffic also refused about 1 in 16 answerable questions. Combined with the STAIR router
   (`--stair`) it refused none. That gate is opt-in because it needs a network call to Groq.
-- **Scenario questions** are the weakest category (57.1% fully correct in the default mode), and for half of the
-  misses the evidence isn't retrieved. Zero-shot ToC routing didn't fix this. The agent's results suggest a
-  cheaper fix: one short call that rewrites the question into policy words before v2's search. That idea comes
-  from looking at the test results, so it needs new questions for a fair test. A fine-tuned router, as in the
-  STAIR paper, is another option.
+- **Offline, one in three everyday questions still goes wrong.** In 26 of the 44 wrong answers to answerable questions, the
+  4B model had all the evidence and still left out a point or said something wrong.
 - Echo-Sight explains policy. It is not legal advice, and students should confirm anything important with
   OSCCR.
 

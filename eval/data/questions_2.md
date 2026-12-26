@@ -41,3 +41,12 @@ These are not questions from real students. That is the main limit of this set.
    with Holm's correction over the two answer comparisons. Questions on one topic are related, so the interval is also
    computed by resampling whole topics.
 5. Every result is reported, also when nothing improved or something got worse.
+
+## What was chosen (added on 26 December 2026)
+
+Everything above this line is as it was pushed before the experiments. The practice questions picked this version: the
+question rewritten as a rule, saved everyday questions in the search, the re-ranker as one vote, and eight passages for the
+model instead of four. It was pushed (commit `4e97ae0`) before it answered any test question.
+
+Because the model now gets eight passages, the search comparison is reported twice: for the best four, as planned, and for
+all eight. The results are in the [README](../../README.md#results) and in `eval/results/new_questions/final_*.json`.
