@@ -17,12 +17,17 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 DATA = Path(__file__).parent / "data" / "questions.jsonl"
+# Written later by people who had not read the Code, to test changes that came from studying the first set's failures.
+NEW_DATA = Path(__file__).parent / "data" / "questions_2.jsonl"
 RESULTS = Path(__file__).parent / "results"
+NEW_RESULTS = RESULTS / "new_questions"
 KS = (1, 3, 5, 10)
 
 
 def load_questions(split: str | None = None, answerable: bool | None = None) -> list[dict]:
-    items = [json.loads(line) for line in DATA.read_text().splitlines() if line.strip()]
+    """The first question set by default. Splits "dev2" and "test2" are in the second one."""
+    data = NEW_DATA if split in ("dev2", "test2") else DATA
+    items = [json.loads(line) for line in data.read_text().splitlines() if line.strip()]
     if split and split != "all":
         items = [q for q in items if q["split"] == split]
     if answerable is not None:

@@ -1,0 +1,2823 @@
+{
+ "model": "groq/openai/gpt-oss-20b",
+ "passages": {
+  "550b5f860b83": {
+   "section": "Applicability of the Code On and Off Campus/Jurisdiction of the Code",
+   "questions": [
+    "What students does the Code apply to?",
+    "Does the Code cover students who are just accepted but not yet enrolled?",
+    "Does the Code only cover on‑campus behavior or also off‑campus?",
+    "Does it apply to online classes?",
+    "Do student groups have to follow it?",
+    "Can a student who is in a program abroad still be held to the Code?"
+   ],
+   "words": []
+  },
+  "cd649f22d307": {
+   "section": "Applicability of the Code On and Off Campus/Jurisdiction of the Code",
+   "questions": [
+    "What happens if I withdraw after being accused of a rule violation but before the case is finished?",
+    "Will I be able to come back to campus after I take a leave?",
+    "Does the university put a hold on my record?",
+    "Can I still get my degree if the case isn’t resolved yet?",
+    "Will I be banned from campus until the case is over?",
+    "What does a hold on my record mean for re‑enrollment?"
+   ],
+   "words": []
+  },
+  "c65c6fda9c56": {
+   "section": "Applicability of the Code On and Off Campus/Jurisdiction of the Code",
+   "questions": [
+    "If I get expelled, can I still get my degree?",
+    "Can the school pull my degree after I’m expelled?",
+    "Will I get a diploma if I’m expelled?",
+    "Does expulsion mean I can’t get a certificate?",
+    "Can the university take back a degree I already have?",
+    "Will I lose my badge if I’m expelled?"
+   ],
+   "words": []
+  },
+  "cda40722482e": {
+   "section": "General Expectations",
+   "questions": [
+    "When can I protest on campus?",
+    "Do I have to follow any rules if I want to hold a demonstration?",
+    "Can I say things that criticize the university?",
+    "What do I need to do if I want to speak in front of a university event?",
+    "Do I have to make it clear that I'm not representing the whole school?",
+    "Is there a place I have to get permission before I start a protest?"
+   ],
+   "words": []
+  },
+  "19208f5e3c5b": {
+   "section": "General Expectations",
+   "questions": [
+    "What kind of behavior is expected around campus?",
+    "Can I make a lot of noise in class and still be okay?",
+    "Who do I have to listen to if they give me instructions?",
+    "What happens if I lie to the university about something?",
+    "Can I keep quiet if the police tell me to?",
+    "Is it okay to spread false rumors about a professor?"
+   ],
+   "words": []
+  },
+  "9da94e9c2556": {
+   "section": "General Expectations",
+   "questions": [
+    "Can I bring a friend to talk with the conduct office?",
+    "Will someone else be allowed to speak for me during the hearing?",
+    "Can I record the meeting?",
+    "Do I need to tell someone about the hearing?",
+    "Is it okay for a friend to write notes for me?",
+    "Can I have a lawyer there?"
+   ],
+   "words": []
+  },
+  "09068ec1338d": {
+   "section": "STUDENT EXPECTATIONS",
+   "questions": [
+    "Will I get a letter if I’m accused of something?",
+    "How will I know who the hearing date is?",
+    "Will I know who’s accused of what?",
+    "Will I get a copy of the complaint?",
+    "When will I find out about the hearing?",
+    "Will I get a notice in time to prepare?"
+   ],
+   "words": []
+  },
+  "0f06bf9a5163": {
+   "section": "STUDENT EXPECTATIONS",
+   "questions": [
+    "Can I move the hearing to another day?",
+    "What if I have a big exam that day?",
+    "Can I pause the hearing for a short break?",
+    "Will I get help if I have a disability?",
+    "Do I need to tell the office about a hearing aid?",
+    "Can I have a translator if I don’t speak English?"
+   ],
+   "words": []
+  },
+  "2c0e4362733b": {
+   "section": "STUDENT EXPECTATIONS",
+   "questions": [
+    "When will I get the decision after the hearing?",
+    "Do I have to wait a long time?",
+    "Can I ask for a helper during the hearing?",
+    "Will I get a letter about the outcome?",
+    "Do I have a chance to appeal?",
+    "How long do I have to appeal after I hear the decision?"
+   ],
+   "words": []
+  },
+  "7a0afbef02a4": {
+   "section": "STUDENT EXPECTATIONS",
+   "questions": [
+    "Can I read the evidence before the hearing?",
+    "When can I see the documents?",
+    "Do I get to look at the case file?",
+    "Can I ask for a different panel?",
+    "Will the panel have to be people I trust?",
+    "Can I tell the office to remove a name from the panel?"
+   ],
+   "words": []
+  },
+  "ce182113b8ff": {
+   "section": "STUDENT EXPECTATIONS",
+   "questions": [
+    "Can I bring witnesses to the hearing?",
+    "Will I have to call my friends to testify?",
+    "Can I show my own notes?",
+    "Do I need to bring proof of what happened?",
+    "Can I ask questions of the witnesses?",
+    "Will I get a chance to present my side?"
+   ],
+   "words": []
+  },
+  "6cc19282dc05": {
+   "section": "STUDENT EXPECTATIONS",
+   "questions": [
+    "What should I do to show the university in a good light?",
+    "When and where should I carry my student ID?",
+    "What if I forget my ID when someone asks?",
+    "How should I treat classmates who are different from me?",
+    "Can I be rude to a professor and still be fine?",
+    "What happens if I owe money to the university?"
+   ],
+   "words": [
+    "representing",
+    "respectful",
+    "civil",
+    "ID",
+    "fiscal",
+    "responsibilities",
+    "treat",
+    "differences",
+    "university",
+    "on campus"
+   ]
+  },
+  "f3a1699daa7e": {
+   "section": "Decision-Making Authority",
+   "questions": [
+    "Who runs the student conduct rules?",
+    "Who actually decides if someone gets punished?",
+    "Can the student life chief change a decision?",
+    "Who approves the final verdict on a case?",
+    "Is the board’s decision final?",
+    "Can a hearing admin make a big change?"
+   ],
+   "words": [
+    "senior vice chancellor",
+    "student life",
+    "conduct process",
+    "board",
+    "hearing administrator",
+    "appeals board",
+    "fraternity",
+    "sorority",
+    "designee",
+    "final approval"
+   ]
+  },
+  "8bda1db90de9": {
+   "section": "Decision-Making Authority",
+   "questions": [
+    "What can the board do if someone breaks a rule?",
+    "Can they punish a student?",
+    "Do they follow the same rules as the school?",
+    "Are the conduct rules the only ones that matter?",
+    "Can the board change how the rules work?",
+    "What happens if a rule says something different?"
+   ],
+   "words": [
+    "disciplinary actions",
+    "policies",
+    "regulations",
+    "sanctions",
+    "code",
+    "adjudication",
+    "authority",
+    "process",
+    "rules",
+    "board"
+   ]
+  },
+  "e615f04a4529": {
+   "section": "Structure and Procedure of the Student Conduct Process",
+   "questions": [
+    "How does a student conduct case start?",
+    "Who gets the first report about a rule break?",
+    "What if I see something wrong?",
+    "Do I have to go to OSCCR?",
+    "Can a dorm manager start a case?",
+    "What about a study abroad student?"
+   ],
+   "words": [
+    "report",
+    "violation",
+    "OSCCR",
+    "Residential Life",
+    "Global Experience Office",
+    "Student Involvement",
+    "sexual violence",
+    "Title IX",
+    "investigation",
+    "adjudication"
+   ]
+  },
+  "043a66b7bf1f": {
+   "section": "Structure and Procedure of the Student Conduct Process",
+   "questions": [
+    "Can the university change the conduct rules?",
+    "What if the rules don’t fit a situation?",
+    "Can they delay my graduation?",
+    "Will I get my diploma later?",
+    "Can they stop me from getting a badge?",
+    "What if I’m still in the process?"
+   ],
+   "words": [
+    "reserve",
+    "right",
+    "alter",
+    "procedures",
+    "safety",
+    "well-being",
+    "delay",
+    "degree",
+    "certificate",
+    "credential"
+   ]
+  },
+  "5a0a8d8037ae": {
+   "section": "Structure and Procedure of the Student Conduct Process",
+   "questions": [
+    "How do I report sexual harassment?",
+    "Who handles these reports?",
+    "Can I report online?",
+    "What if someone is stalking me?",
+    "Do I need to go to a police station?",
+    "Can I talk to a counselor instead?"
+   ],
+   "words": [
+    "sexual harassment",
+    "sexual assault",
+    "domestic violence",
+    "stalking",
+    "retaliation",
+    "Title IX",
+    "policy",
+    "reporting options",
+    "coordinator",
+    "equity"
+   ]
+  },
+  "6b703072ca4b": {
+   "section": "FILING A REPORT",
+   "questions": [
+    "How do I file a complaint about a student?",
+    "Can I do it online?",
+    "Do I need the student’s name?",
+    "What details do I need to give?",
+    "Can I include witnesses?",
+    "Can a teacher file a complaint?"
+   ],
+   "words": [
+    "incident report",
+    "complaint",
+    "student organization",
+    "description",
+    "date",
+    "witnesses",
+    "official",
+    "law enforcement",
+    "community",
+    "contact"
+   ]
+  },
+  "9bc49df4f2b5": {
+   "section": "FILING A REPORT",
+   "questions": [
+    "Will I be the one heard if my complaint goes to a hearing?",
+    "Can I choose someone else to speak?",
+    "What if I don’t want to attend?",
+    "Will the person who filed the report be the complainant?",
+    "Can the complainant be someone else?",
+    "Do I have to be present at the hearing?"
+   ],
+   "words": [
+    "complainant",
+    "board hearing",
+    "report",
+    "resolution",
+    "person",
+    "filed",
+    "instance",
+    "most",
+    "submit",
+    "serve"
+   ]
+  },
+  "cd6210c8f4f3": {
+   "section": "THE ROLE OF THE OFFICE OF STUDENT CONDUCT AND CONFLICT RESOLUTION",
+   "questions": [
+    "What does the OSCCR do when someone files a report?",
+    "Will the OSCCR represent me or the other person?",
+    "Does the OSCCR ever investigate the situation?",
+    "What happens if the OSCCR thinks a rule was broken?",
+    "Can the OSCCR decide what to do with my case?",
+    "Do they just look at the report or do they talk to people?"
+   ],
+   "words": []
+  },
+  "141af7e1f2b5": {
+   "section": "REVIEWING THE REPORT AND DETERMINING HEARING TYPE OR OTHER ACTION",
+   "questions": [
+    "How does the OSCCR decide what kind of hearing I get?",
+    "Does how bad the offense is affect my hearing type?",
+    "Will a legal case outside campus delay my hearing?",
+    "What if I disagree with the hearing type they pick?",
+    "Who can I talk to about my concerns?",
+    "Does the OSCCR set the time and place of the hearing?"
+   ],
+   "words": []
+  },
+  "e3bd2dbad804": {
+   "section": "REVIEWING THE REPORT AND DETERMINING HEARING TYPE OR OTHER ACTION",
+   "questions": [
+    "When will I have an administrative hearing?",
+    "When do I get a Board hearing instead?",
+    "What punishments might come from an administrative hearing?",
+    "What if the case is really complicated?",
+    "Will a Board hearing mean a harsher penalty?",
+    "Do I get a notice before the hearing?"
+   ],
+   "words": []
+  },
+  "6f3dcc79ce48": {
+   "section": "REVIEWING THE REPORT AND DETERMINING HEARING TYPE OR OTHER ACTION",
+   "questions": [
+    "What are end‑of‑term hearings?",
+    "When can a case be heard at the end of the semester?",
+    "Will a case that could lead to suspension be heard now or later?",
+    "What if the case isn’t serious enough for suspension?",
+    "Can I still have a hearing after finals?",
+    "Do I get a notice for an end‑of‑term hearing?"
+   ],
+   "words": []
+  },
+  "e387e04f6403": {
+   "section": "REVIEWING THE REPORT AND DETERMINING HEARING TYPE OR OTHER ACTION",
+   "questions": [
+    "What’s an Information Only meeting?",
+    "When does the OSCCR use that instead of a formal hearing?",
+    "Will I be charged with something after that meeting?",
+    "Can they keep a record of that meeting?",
+    "What will I talk about in that meeting?",
+    "Will it affect my future?"
+   ],
+   "words": []
+  },
+  "ce4e04f180b1": {
+   "section": "REVIEWING THE REPORT AND DETERMINING HEARING TYPE OR OTHER ACTION",
+   "questions": [
+    "What’s a Letter Only resolution?",
+    "When do they just send me a letter?",
+    "Will I be formally accused if I get a letter?",
+    "What does the letter say?",
+    "Can a letter be part of my record later?",
+    "How do they handle cases if I can’t meet in person?"
+   ],
+   "words": []
+  },
+  "d19b83ca6f5c": {
+   "section": "REVIEWING THE REPORT AND DETERMINING HEARING TYPE OR OTHER ACTION",
+   "questions": [
+    "What are alternate resolution options?",
+    "Can the OSCCR use mediation instead of a hearing?",
+    "Do I have to agree to mediation?",
+    "Is the result of mediation final?",
+    "Can the university still hold a hearing if I agree to mediation?",
+    "What standard do they use to decide if a rule was broken?"
+   ],
+   "words": []
+  },
+  "f25a99140c42": {
+   "section": "REVIEWING THE REPORT AND DETERMINING HEARING TYPE OR OTHER ACTION",
+   "questions": [
+    "Will the severity of an incident affect how the end‑of‑term case is handled?",
+    "Does a serious offense change the hearing method at the end of term?",
+    "What does the OSCCR consider when deciding the method?",
+    "Is the severity the only factor?",
+    "Will a minor incident still be heard early?",
+    "Do they use a special rule for end‑of‑term cases?"
+   ],
+   "words": []
+  },
+  "41edd6035519": {
+   "section": "HEARING ADVISORS",
+   "questions": [
+    "What if I want a hearing advisor and I’m a current student?",
+    "Can a faculty member who’s also my lawyer act as my hearing advisor?",
+    "Where can I find a list of hearing advisors?",
+    "Do hearing advisors have to be trained?",
+    "Can a staff member who represents me in legal matters also be my hearing advisor?",
+    "Are there any exceptions where a lawyer can be a hearing advisor?"
+   ],
+   "words": [
+    "advisor",
+    "faculty",
+    "staff",
+    "trained",
+    "list",
+    "OSCCR",
+    "legal counsel",
+    "university process",
+    "sexual harassment",
+    "Title IX"
+   ]
+  },
+  "809a3010ee5a": {
+   "section": "HEARING ADVISORS",
+   "questions": [
+    "How do I tell OSCCR that I need a hearing advisor at a certain time?",
+    "What if the hearing advisor can’t make the scheduled hearing?",
+    "Can I change the hearing time if the advisor is unavailable?",
+    "What if the hearing advisor doesn’t follow the rules during the hearing?",
+    "Who can remove a hearing advisor from a hearing?",
+    "Can the hearing be stopped if the advisor misbehaves?"
+   ],
+   "words": [
+    "schedule",
+    "availability",
+    "reschedule",
+    "remove",
+    "stop",
+    "assist",
+    "understand",
+    "process",
+    "support",
+    "communication"
+   ]
+  },
+  "f87c0e97029c": {
+   "section": "HEARING ADVISORS",
+   "questions": [
+    "When can I have my hearing advisor present?",
+    "What does the hearing advisor do during the hearing?",
+    "Can the advisor give me emotional support?",
+    "Will the advisor speak to the board for me?",
+    "Can the advisor talk to the hearing administrator?",
+    "Does the advisor need to be present at the hearing?"
+   ],
+   "words": [
+    "attend",
+    "support",
+    "emotional",
+    "present",
+    "speak",
+    "represent",
+    "time",
+    "attendance",
+    "advisor",
+    "hear"
+   ]
+  },
+  "75ba40fe499d": {
+   "section": "DESCRIPTION OF ADMINISTRATIVE HEARINGS",
+   "questions": [
+    "What kind of violations get me a hearing?",
+    "If I get a written warning, will I have a hearing?",
+    "Will I get a hearing if the penalty could be probation?",
+    "Do I get a hearing if the case is in a special category?",
+    "When do I get a notice for a hearing?",
+    "Will I be told why I’m being heard?"
+   ],
+   "words": [
+    "written warning",
+    "probation",
+    "suspension",
+    "notice",
+    "severity",
+    "violation",
+    "penalty",
+    "deferred",
+    "administrative",
+    "hearing"
+   ]
+  },
+  "19de0726066f": {
+   "section": "Notification",
+   "questions": [
+    "How will I know I have a hearing?",
+    "What email will I get about the hearing?",
+    "What details will be in the hearing notice?",
+    "Will I know who reported the incident?",
+    "Will I see the date and time of the hearing?",
+    "Will the notice tell me where the hearing will be?"
+   ],
+   "words": [
+    "email",
+    "notice",
+    "date",
+    "time",
+    "location",
+    "violation",
+    "complainant",
+    "incident",
+    "report",
+    "details"
+   ]
+  },
+  "c8a68bb94b20": {
+   "section": "The Hearing",
+   "questions": [
+    "What is an administrative hearing?",
+    "Can my parents or friends sit in the hearing?",
+    "Will a lawyer be allowed to attend?",
+    "Can a witness show up?",
+    "Who will I talk to in the hearing?",
+    "Will the hearing be one-on-one?"
+   ],
+   "words": [
+    "one-on-one",
+    "meeting",
+    "attorney",
+    "parent",
+    "friend",
+    "witness",
+    "evidence",
+    "pause",
+    "questions",
+    "report"
+   ]
+  },
+  "c1eefac608df": {
+   "section": "The Hearing",
+   "questions": [
+    "Can I hand in written statements at the hearing?",
+    "Do I get to show photos or documents?",
+    "Can I pause the hearing for a bit?",
+    "Will the hearing admin look at the evidence I give?",
+    "Will the hearing admin decide if I broke the rules?",
+    "If I’m found guilty, what happens?"
+   ],
+   "words": [
+    "present",
+    "documentation",
+    "pause",
+    "evidence",
+    "decide",
+    "violation",
+    "sanctions",
+    "preponderance",
+    "penalty",
+    "review"
+   ]
+  },
+  "2d2a15069e7a": {
+   "section": "Failure to Appear",
+   "questions": [
+    "What if I miss my hearing?",
+    "Can the hearing admin cancel the charges if I don’t show up?",
+    "Will the hearing admin set a new date?",
+    "Will the hearing admin still punish me if I miss?",
+    "Can the hearing admin decide based on what’s already known?",
+    "Will I still have a hearing if I’m late?"
+   ],
+   "words": [
+    "miss",
+    "dismiss",
+    "reschedule",
+    "punish",
+    "decision",
+    "information",
+    "late",
+    "charge",
+    "ignore",
+    "warning"
+   ]
+  },
+  "a1ae0f925f6f": {
+   "section": "The Decision Letter",
+   "questions": [
+    "Will I get a letter about what I was charged with?",
+    "What will the letter say about the punishment?",
+    "Can I appeal if I think the decision is wrong?",
+    "Will anyone else besides me see the decision?",
+    "Will my parents get a copy of the decision?",
+    "What happens if the decision is sent to someone else?"
+   ],
+   "words": [
+    "letter",
+    "rationale",
+    "sanctions",
+    "appeal",
+    "parents",
+    "email",
+    "notification"
+   ]
+  },
+  "802f74c50e5f": {
+   "section": "DESCRIPTION OF STUDENT CONDUCT BOARD HEARINGS",
+   "questions": [
+    "What happens if the offense is serious enough for suspension or expulsion?",
+    "Do I get a hearing if the case is complicated?",
+    "Will I have to go to a board hearing?",
+    "How many people will be on the board?",
+    "Who will ask me questions during the hearing?",
+    "What if I don't want to attend?"
+   ],
+   "words": [
+    "suspension",
+    "expulsion",
+    "complex",
+    "board",
+    "panel",
+    "hearings",
+    "students"
+   ]
+  },
+  "97a5167b385b": {
+   "section": "Notification",
+   "questions": [
+    "When will I get the prehearing notice?",
+    "What info will the notice give me?",
+    "Will I know who the complainant is?",
+    "Where and when will the prehearing happen?",
+    "Will the notice tell me what I'm accused of?"
+   ],
+   "words": []
+  },
+  "bcc4a642d10c": {
+   "section": "Preparing for the Student Conduct Board Hearing",
+   "questions": [
+    "What if I want to bring a friend as a witness to the hearing?",
+    "Do I have to tell OSCCR who my witnesses are before the hearing?",
+    "Can OSCCR make me bring someone to the hearing if they think it’s helpful?",
+    "When do I need to submit a list of witnesses to OSCCR?",
+    "What happens if I forget to list a witness?",
+    "Can OSCCR ask a witness to show up even if I didn’t list them?"
+   ],
+   "words": [
+    "witness",
+    "list",
+    "OSCCR",
+    "present",
+    "information",
+    "request"
+   ]
+  },
+  "50f4233ec890": {
+   "section": "Preparing for the Student Conduct Board Hearing",
+   "questions": [
+    "What if I miss my hearing?",
+    "Can the hearing be rescheduled if I can’t make it?",
+    "Will the case be thrown out if I don’t show up?",
+    "Can the board still decide even if I’m not there?",
+    "What happens if a witness doesn’t show up?",
+    "Will the hearing still happen if the complainant is absent?"
+   ],
+   "words": [
+    "miss",
+    "dismiss",
+    "reschedule",
+    "continue",
+    "absence",
+    "sanctions"
+   ]
+  },
+  "9477f5cac4b0": {
+   "section": "Information Regarding the Student Conduct Board Hearing",
+   "questions": [
+    "Who sits on the student conduct board?",
+    "Do graduate students get to decide?",
+    "Can the board be made up of staff instead of students?",
+    "Who’s the chair of the board?",
+    "What does the chair do?",
+    "Can the board be all staff if needed?"
+   ],
+   "words": [
+    "board",
+    "students",
+    "graduates",
+    "staff",
+    "chair",
+    "voting",
+    "majority",
+    "panel"
+   ]
+  },
+  "4b202e6b9416": {
+   "section": "Information Regarding the Student Conduct Board Hearing",
+   "questions": [
+    "Is there someone who helps explain the rules during the hearing?",
+    "Does that helper get to vote?",
+    "Will the hearing be recorded?",
+    "Can I listen to the recording later?",
+    "What happens to the recording after the appeal?",
+    "Does the recording stay on my file?"
+   ],
+   "words": [
+    "administrator",
+    "policy",
+    "recording",
+    "appeal",
+    "audio",
+    "video",
+    "voting",
+    "confidential",
+    "destruction"
+   ]
+  },
+  "459dad0b6f07": {
+   "section": "Information Regarding the Student Conduct Board Hearing",
+   "questions": [
+    "Will anyone see my case files?",
+    "Who can look at the records?",
+    "Can the board’s decision be changed later?",
+    "Who has the final say after the board?",
+    "Is the senior vice chancellor involved?",
+    "Can the decision be modified?"
+   ],
+   "words": [
+    "confidential",
+    "records",
+    "final approval",
+    "senior vice chancellor",
+    "modification",
+    "disclosure",
+    "policy"
+   ]
+  },
+  "176a98957e50": {
+   "section": "Presentation of Information",
+   "questions": [
+    "What order do people speak during the hearing?",
+    "Does the complainant get to talk first?",
+    "Do witnesses get to say something?",
+    "Can the charged student ask questions?",
+    "What about the board asking questions?",
+    "Will there be a break during the hearing?"
+   ],
+   "words": [
+    "opening statement",
+    "closing statement",
+    "witnesses",
+    "questioning",
+    "break",
+    "order"
+   ]
+  },
+  "3da85f331ce2": {
+   "section": "Presentation of Information",
+   "questions": [
+    "What happens after everyone has spoken?",
+    "Can the board ask more questions later?",
+    "Will the complainant and student leave after the final talk?",
+    "Can the board talk in private after the hearing?",
+    "Who can speak when the board is deciding?",
+    "Do the students get to see the final decision?"
+   ],
+   "words": [
+    "final questions",
+    "closed‑door deliberation",
+    "sanctioning",
+    "excused",
+    "board questions",
+    "discussion"
+   ]
+  },
+  "b9ab6990764d": {
+   "section": "The Decision Letter",
+   "questions": [
+    "When will I get a letter after the hearing?",
+    "What will the letter say?",
+    "Who can read that letter?",
+    "Can parents get notified about the decision?",
+    "What if I want to appeal?",
+    "How long does it take to get the decision letter?"
+   ],
+   "words": [
+    "decision letter",
+    "rationale",
+    "sanction",
+    "appeal",
+    "parents",
+    "notification",
+    "business days"
+   ]
+  },
+  "b3f0ef4d2323": {
+   "section": "Procedures for Student Appeals",
+   "questions": [
+    "How many days do I have to appeal after I get the decision letter?",
+    "Can I appeal if I think the hearing was unfair?",
+    "Who decides my appeal?",
+    "Will a student from a club get a seat on the appeal board?",
+    "Do I need to fill out a paper form or can I use an online form?",
+    "What kind of reasons can I give to get my appeal considered?"
+   ],
+   "words": [
+    "deadline",
+    "appeal board",
+    "student representative",
+    "online form",
+    "grounds for appeal",
+    "review"
+   ]
+  },
+  "dbf72a27b88e": {
+   "section": "Procedures for Student Appeals",
+   "questions": [
+    "What does it mean if I say there was a procedural error?",
+    "Can new evidence be added after the hearing?",
+    "Do I have to show that the punishment is too harsh?",
+    "Will I meet anyone in person during the appeal?",
+    "Is the appeal process mostly on paper?",
+    "Do I need to ask the board to change the punishment?"
+   ],
+   "words": [
+    "procedural error",
+    "new info",
+    "sanction review",
+    "paper process",
+    "meeting",
+    "stay"
+   ]
+  },
+  "0534773ce417": {
+   "section": "Procedures for Student Appeals",
+   "questions": [
+    "Will the appeal board look at the original hearing recording?",
+    "What documents will they review?",
+    "Do they need more info from me?",
+    "Can I send extra evidence?",
+    "Will they read the whole case file?",
+    "Do they get the original hearing notes?"
+   ],
+   "words": [
+    "audio record",
+    "documentation",
+    "review",
+    "additional info",
+    "case file",
+    "notes"
+   ]
+  },
+  "6daacb433935": {
+   "section": "Procedures for Student Appeals",
+   "questions": [
+    "Will my punishment pause while I appeal?",
+    "Can I ask the board to keep my penalty on hold?",
+    "Who decides if my penalty stays the same?",
+    "Does the appeal form stop the punishment automatically?",
+    "Can the senior vice chancellor change the penalty?",
+    "Is there a chance my punishment gets lifted?"
+   ],
+   "words": [
+    "stay",
+    "modify",
+    "senior vice chancellor",
+    "penalty",
+    "hold",
+    "lift"
+   ]
+  },
+  "5d64c6dadccb": {
+   "section": "Procedures for Student Appeals",
+   "questions": [
+    "What happens if the board says I made a procedural error?",
+    "Will I have to go through the whole hearing again?",
+    "If new information is found, does the original board meet again?",
+    "Will the original panel decide again with the new info?",
+    "Can the board reduce my punishment?",
+    "Is reducing punishment common?"
+   ],
+   "words": [
+    "rehear",
+    "new info",
+    "refer back",
+    "mitigate sanction",
+    "rare",
+    "reconvene"
+   ]
+  },
+  "a89ce64ea1de": {
+   "section": "Procedures for Student Appeals",
+   "questions": [
+    "Do I need to get final approval from the senior vice chancellor?",
+    "Who has the final say on the appeal decision?",
+    "Can the board decide on its own?",
+    "Will the senior vice chancellor approve the board’s decision?",
+    "Does the board’s recommendation go to the senior vice chancellor?",
+    "Is the final decision made by the board or the senior vice chancellor?"
+   ],
+   "words": [
+    "final approval",
+    "senior vice chancellor",
+    "recommendation",
+    "decision",
+    "board",
+    "approval"
+   ]
+  },
+  "e313e04a615b": {
+   "section": "Standards of Conduct",
+   "questions": [
+    "What are the conduct rules I need to know?",
+    "Do I have to follow all university and department rules?",
+    "What happens if I break a conduct rule?",
+    "Where can I find the conduct standards?",
+    "Do I need to read campus policies too?",
+    "Are there extra rules for different programs?"
+   ],
+   "words": [
+    "conduct rules",
+    "policies",
+    "procedures",
+    "department rules",
+    "university rules",
+    "standards"
+   ]
+  },
+  "02dd048cdafe": {
+   "section": "Standards of Conduct",
+   "questions": [
+    "Does drinking alcohol excuse a rule violation?",
+    "Can I get charged for both a rule break and alcohol use?",
+    "Where do I find the policy on sexual harassment?",
+    "What is the definition of consent?",
+    "What are the prohibited offenses in harassment policy?",
+    "Can I get a separate charge for drug use?"
+   ],
+   "words": [
+    "alcohol",
+    "drug abuse",
+    "sexual harassment",
+    "consent",
+    "prohibited offenses",
+    "policy",
+    "drug charge"
+   ]
+  },
+  "fd98b8b97c98": {
+   "section": "Standards of Conduct",
+   "questions": [
+    "What happens if I get caught breaking the rules?",
+    "Can I be suspended for one or two rule violations?",
+    "Is it worse if I keep breaking the same rule?",
+    "Do I get kicked out if I break a big rule?",
+    "Will my housing lease get cancelled if I break a rule?",
+    "Will the university tell my parents if I get in trouble?"
+   ],
+   "words": [
+    "suspension",
+    "expulsion",
+    "housing lease",
+    "OSCCR",
+    "parent notification",
+    "rule severity",
+    "multiple violations"
+   ]
+  },
+  "5cc53e1a9edf": {
+   "section": "ACADEMIC INTEGRITY",
+   "questions": [
+    "What does academic integrity mean?",
+    "What kind of cheating is not allowed?",
+    "Can I copy someone’s homework?",
+    "Is it okay to use someone else’s code?",
+    "What if I use a reference without citing?",
+    "Can I share my notes with a friend?"
+   ],
+   "words": [
+    "cheating",
+    "plagiarism",
+    "copying",
+    "citation",
+    "policy"
+   ]
+  },
+  "730051eaded3": {
+   "section": "BULLYING",
+   "questions": [
+    "What does bullying mean if it’s just a mean comment I say?",
+    "Can I send a nasty text to a classmate and that counts as bullying?",
+    "Do I get in trouble if I keep calling someone names in class?",
+    "What if I’m just joking with a friend, is that still bullying?",
+    "If I break someone’s phone because I’m mad, is that bullying?",
+    "Does bullying have to be physical, or can it be online?"
+   ],
+   "words": [
+    "mean comment",
+    "harassment",
+    "intimidation",
+    "online hate",
+    "verbal abuse",
+    "property damage",
+    "fearful environment",
+    "psychological harm",
+    "hostile vibe",
+    "university rules"
+   ]
+  },
+  "48ab821673cf": {
+   "section": "BULLYING",
+   "questions": [
+    "Is ignoring someone a form of bullying?",
+    "Can I say something that makes someone feel ashamed and that counts as bullying?",
+    "What if I tell a friend to spread a rumor about someone, is that bullying?",
+    "Does calling someone names in a group count as bullying?",
+    "Is it okay to tease someone about their looks?",
+    "Can I threaten someone and that’s considered bullying?"
+   ],
+   "words": [
+    "social exclusion",
+    "rumor spread",
+    "teasing",
+    "threatening",
+    "stealing",
+    "harassment",
+    "humiliation",
+    "coercion",
+    "demeaning",
+    "intimidating"
+   ]
+  },
+  "1a2f55c998ab": {
+   "section": "DANGEROUS WEAPONS",
+   "questions": [
+    "Can I bring a baseball bat to class?",
+    "Is a pocketknife allowed on campus?",
+    "Can I have a toy gun in my dorm?",
+    "What about a BB gun?",
+    "Can I bring fireworks for a party?",
+    "Is a taser okay if I own it?"
+   ],
+   "words": [
+    "baseball bat",
+    "pocketknife",
+    "toy gun",
+    "BB gun",
+    "fireworks",
+    "tasers",
+    "switchblade",
+    "fake gun",
+    "nunchaku",
+    "club event"
+   ]
+  },
+  "c1d004d1db3e": {
+   "section": "DISORDERLY CONDUCT",
+   "questions": [
+    "What counts as disorderly conduct?",
+    "Is shouting in the hallway bad?",
+    "Does yelling during a lecture break the rules?",
+    "Can I play loud music in my room and it’s okay?",
+    "Does blocking a hallway count as disorderly?",
+    "Is it fine to have a fight in the dorm?"
+   ],
+   "words": [
+    "shouting",
+    "loud music",
+    "blocking",
+    "fighting",
+    "arguing",
+    "smoking",
+    "disturbance",
+    "library",
+    "hallway",
+    "party"
+   ]
+  },
+  "3c741cc36a2c": {
+   "section": "DISRUPTIVE GATHERINGS",
+   "questions": [
+    "Can I host a party with 200 people?",
+    "Is a loud gathering in the dorm okay?",
+    "Do I need to tell the police if I have a big event?",
+    "What if I have a party off campus?",
+    "Can I have a party that makes neighbors mad?",
+    "Do I need to follow city noise laws?"
+   ],
+   "words": [
+    "loud party",
+    "noise complaint",
+    "police response",
+    "off‑campus event",
+    "neighbors",
+    "city laws",
+    "crowd size",
+    "all‑night",
+    "disruptive",
+    "safe limits"
+   ]
+  },
+  "028f90e110f7": {
+   "section": "DOXING",
+   "questions": [
+    "What does doxing mean?",
+    "If I share someone’s address online, is that doxing?",
+    "Can I post a friend’s phone number on a forum?",
+    "Is it okay to share someone’s social media profile?",
+    "What if I post their pictures with no permission?",
+    "Does posting someone’s email count?"
+   ],
+   "words": [
+    "share address",
+    "post phone number",
+    "social media profile",
+    "pictures",
+    "email",
+    "ID number",
+    "location",
+    "personal info",
+    "online threat",
+    "harassment"
+   ]
+  },
+  "ef2778b53917": {
+   "section": "ENDANGERING BEHAVIOR",
+   "questions": [
+    "Can I bring a bottle of alcohol to a dorm party?",
+    "Is it okay to drink a lot on campus?",
+    "Can I get in trouble for being drunk?",
+    "What if I try to break a window with a bottle?",
+    "Can I bring a gun to a club?",
+    "Does dropping a bottle from a window count as dangerous?"
+   ],
+   "words": [
+    "drunk on campus",
+    "bottle from window",
+    "intoxicated",
+    "gun in club",
+    "dangerous behavior",
+    "fight",
+    "bottle",
+    "drunk",
+    "alcohol",
+    "bottle"
+   ]
+  },
+  "66c94d5ecac8": {
+   "section": "EXCESSIVE CONSUMPTION",
+   "questions": [
+    "Is it okay to drink a lot of beer at a party?",
+    "Can I binge drink on campus?",
+    "Does it matter if I’m over 21?",
+    "Can I smoke weed while I’m drunk?",
+    "Is it fine to use drugs in the dorm?",
+    "What if I’m not sober during class?"
+   ],
+   "words": [
+    "binge drinking",
+    "over 21",
+    "weed",
+    "high",
+    "drunk",
+    "slurring",
+    "class",
+    "party",
+    "alcohol",
+    "intoxication"
+   ]
+  },
+  "dc7a8a12b7ad": {
+   "section": "FAILURE TO COMPLY",
+   "questions": [
+    "What happens if I don’t follow a rule that I was told to follow by a professor or a police officer?",
+    "If I ignore a punishment that the university gave me, is that a violation?",
+    "What does it mean to not comply with a disciplinary order?",
+    "Can I skip a meeting with a university official and still be fine?",
+    "If I refuse to obey a campus safety instruction, is that a problem?",
+    "What if I don’t follow a rule from another college that I’m visiting?"
+   ],
+   "words": [
+    "disobey",
+    "ignore",
+    "refuse",
+    "break",
+    "violate",
+    "non‑compliance"
+   ]
+  },
+  "2b5c7096b43a": {
+   "section": "FAILURE TO PRODUCE NORTHEASTERN STUDENT IDENTIFICATION",
+   "questions": [
+    "When do I have to show my Husky Card?",
+    "If a police officer asks me for ID, do I need to pull it out?",
+    "What should I do if I’m wearing a mask and someone wants to see who I am?",
+    "Can I just hand over a different ID instead of the Husky Card?",
+    "Do I have to show my card to a campus worker?",
+    "If a campus employee asks, can I refuse to show my card?"
+   ],
+   "words": [
+    "ID",
+    "card",
+    "proof",
+    "verification",
+    "mask",
+    "police",
+    "request"
+   ]
+  },
+  "ed9d487614c3": {
+   "section": "FIRE SAFETY",
+   "questions": [
+    "Is it okay to light a candle in the dorm?",
+    "What if I accidentally set a paper on fire?",
+    "Can I pretend there’s a fire to get out of class?",
+    "What happens if I don’t leave the building when the alarm goes off?",
+    "Is it allowed to walk back into a building while the alarm is still sounding?",
+    "Can I tamper with a fire alarm to stop it?"
+   ],
+   "words": [
+    "fire",
+    "alarm",
+    "evacuate",
+    "danger",
+    "burn",
+    "tamper",
+    "safety"
+   ]
+  },
+  "1a177cdc84b5": {
+   "section": "FORGERY",
+   "questions": [
+    "Can I change the wording on a parking ticket to make it look different?",
+    "If I alter a software license key, is that a problem?",
+    "What if I copy someone else’s email signature and claim it’s mine?",
+    "Is it okay to use a fake receipt for a class project?",
+    "Can I edit a database record without permission?",
+    "What if I forge a signature on a form?"
+   ],
+   "words": [
+    "fake",
+    "alter",
+    "modify",
+    "copy",
+    "forged",
+    "signature",
+    "document"
+   ]
+  },
+  "4d7b4092cd7d": {
+   "section": "GAMBLING",
+   "questions": [
+    "Can I bet on a sports game with my roommate?",
+    "Is it illegal to run a poker game in the dorm?",
+    "Can I sell raffle tickets for a club event?",
+    "What if I let someone else play a game of chance for me?",
+    "Is it okay to gamble with friends during study breaks?",
+    "Can I offer money for a lottery ticket?"
+   ],
+   "words": [
+    "bet",
+    "gamble",
+    "lottery",
+    "raffle",
+    "poker",
+    "stake",
+    "money"
+   ]
+  },
+  "8b2d6026a5e5": {
+   "section": "HARASSMENT",
+   "questions": [
+    "Is it harassment if I keep calling my classmate after they say no?",
+    "What if I send a group chat message that makes someone feel scared?",
+    "Can I keep sending texts that pressure someone into doing something?",
+    "Is it harassment to keep following someone around campus?",
+    "What if I threaten to spread rumors about a student?",
+    "Can I use a group chat to bully a person?"
+   ],
+   "words": [
+    "bully",
+    "harass",
+    "pressure",
+    "intimidate",
+    "coerce",
+    "threaten"
+   ]
+  },
+  "687eadb87b0b": {
+   "section": "HAZING",
+   "questions": [
+    "What counts as hazing if a new club asks us to do a scary prank?",
+    "If a group makes us drink a lot of alcohol to join, is that hazing?",
+    "Can I be forced to do something that hurts me to get into a club?",
+    "Is it hazing to make us stay late for a meeting that ruins our class?",
+    "What if a club wants us to get a tattoo to join?",
+    "Can I be forced to do a humiliating activity to get in?"
+   ],
+   "words": [
+    "prank",
+    "drunk",
+    "tattoo",
+    "late",
+    "humiliation",
+    "danger",
+    "initiation"
+   ]
+  },
+  "b49a1c3e0b17": {
+   "section": "HAZING",
+   "questions": [
+    "What counts as hazing when it comes to sports drills?",
+    "If a club asks new members to do push‑ups at 2 a.m., is that hazing?",
+    "Can hazing lead to a team getting suspended?",
+    "What kinds of sexual acts are considered hazing?",
+    "Are forced sexual simulations part of hazing?",
+    "Is pushing someone into a lewd act hazing?"
+   ],
+   "words": [
+    "paddling",
+    "push‑ups",
+    "midnight",
+    "sexual simulation",
+    "coercion",
+    "exclusion"
+   ]
+  },
+  "bdbd46eccb6f": {
+   "section": "HAZING",
+   "questions": [
+    "What is forced servitude in a club?",
+    "If someone has to clean for a group, is that hazing?",
+    "Can a club make a member buy things they don’t want?",
+    "Is calling someone names considered hazing?",
+    "Can a group make you do illegal stuff?",
+    "What about making members stay silent for hours?"
+   ],
+   "words": [
+    "errand running",
+    "forced cleaning",
+    "extra dues",
+    "name‑calling",
+    "illegal activity",
+    "silence"
+   ]
+  },
+  "5cb343b8616d": {
+   "section": "HAZING",
+   "questions": [
+    "If a group does something too dangerous, is that hazing?",
+    "Can a club force a member to wear weird clothes?",
+    "What if a club’s activity goes against a new member’s religion?",
+    "Is kidnapping part of hazing?",
+    "Does forcing someone to do a risky drill count?",
+    "Can a club make you wear a costume that makes you uncomfortable?"
+   ],
+   "words": [
+    "excessive drills",
+    "religious conflict",
+    "inappropriate attire",
+    "kidnapping",
+    "dangerous activity",
+    "forced costume"
+   ]
+  },
+  "9e702607d777": {
+   "section": "INAPPROPRIATE IDENTIFICATION",
+   "questions": [
+    "Is making fake student IDs a problem?",
+    "Can I use someone else’s university card?",
+    "What if I pretend to be a professor?",
+    "Is borrowing a driver’s license illegal?",
+    "Can I copy the university logo?",
+    "Is impersonating a campus official allowed?"
+   ],
+   "words": [
+    "fake ID",
+    "borrow card",
+    "pretend identity",
+    "duplicate license",
+    "university logo",
+    "impersonation"
+   ]
+  },
+  "fc36bacc13e3": {
+   "section": "MISREPRESENTATION OF INFORMATION",
+   "questions": [
+    "What happens if I lie to the university about my grades?",
+    "Can I mislead the police about an incident?",
+    "Is lying to a job supervisor at school okay?",
+    "What if I give false info to another college?",
+    "Can I distort facts during an investigation?",
+    "Is it bad to give wrong info to the university?"
+   ],
+   "words": [
+    "lying",
+    "misleading",
+    "false info",
+    "distortion",
+    "investigation",
+    "admission"
+   ]
+  },
+  "54f2b75c79b5": {
+   "section": "MISUSE OF ELECTRONIC RESOURCES",
+   "questions": [
+    "Is hacking my class email a violation?",
+    "Can I send harassing messages online?",
+    "What if I bully someone through social media?",
+    "Is it okay to threaten someone over chat?",
+    "Can I use the campus network for illegal stuff?",
+    "Is cyberbullying covered by this rule?"
+   ],
+   "words": [
+    "hacking",
+    "harassment",
+    "cyberbullying",
+    "threatening",
+    "illegal use",
+    "online abuse"
+   ]
+  },
+  "f16d5f84bb6f": {
+   "section": "NOISE",
+   "questions": [
+    "What counts as a noise problem in a dorm?",
+    "Can loud music disturb neighbors?",
+    "Is shouting in a hallway considered noise?",
+    "What if I play a video with loud sound in the dorm?",
+    "Can I use headphones too loudly?",
+    "Is playing music in a shared living space allowed?"
+   ],
+   "words": [
+    "loud music",
+    "shouting",
+    "headphones",
+    "disturbance",
+    "noise complaint",
+    "living space"
+   ]
+  },
+  "3ebb0331d5b6": {
+   "section": "PHYSICAL ABUSE",
+   "questions": [
+    "What is considered physical abuse on campus?",
+    "Can a fight that ends in a minor injury be abuse?",
+    "Is bullying with a punch counted?",
+    "What if someone pushes another person?",
+    "Is any injury from a fight a violation?",
+    "Can a non‑violent scuffle be considered abuse?"
+   ],
+   "words": [
+    "fight",
+    "injury",
+    "punch",
+    "push",
+    "bullying",
+    "violence"
+   ]
+  },
+  "fc9d205d8228": {
+   "section": "RETALIATION",
+   "questions": [
+    "What happens if I tell the police about a campus crime and someone gets mad at me?",
+    "Can I get in trouble for being a witness to a theft?",
+    "If I report a fight and someone threatens me, is that allowed?",
+    "Will a student who helps investigate a rule violation face any retaliation?",
+    "What if a professor tries to silence me after I report cheating?",
+    "Can a classmate punish me for test‑taking tips I shared?"
+   ],
+   "words": [
+    "reporting",
+    "witness",
+    "investigation",
+    "retaliation",
+    "complaint",
+    "harassment"
+   ]
+  },
+  "23f62ef98037": {
+   "section": "RIOTING",
+   "questions": [
+    "Is it okay to shout at a protest and cause a crowd to break windows?",
+    "Can I lead a group to block a hallway and that counts as rioting?",
+    "What if I just talk about a future demonstration that might cause trouble?",
+    "Can I help a friend start a fight that ends in vandalism?",
+    "If I cheer on a fight that results in someone getting hurt, am I guilty?",
+    "What if my words make people start a riot?"
+   ],
+   "words": [
+    "inciting",
+    "disturbance",
+    "danger",
+    "vandalism",
+    "fight",
+    "protest"
+   ]
+  },
+  "5d4774aa6faf": {
+   "section": "SMOKING",
+   "questions": [
+    "Can I smoke a vape in the dorm?",
+    "Is it okay to use a nicotine patch if I’m trying to quit?",
+    "Do I have to stop using a hookah in the common area?",
+    "Can I bring a cigarette to a study lounge?",
+    "Is it fine to use chewing tobacco during a break?",
+    "What about using an e‑cigarette in the library?"
+   ],
+   "words": [
+    "cigarette",
+    "vape",
+    "hookah",
+    "e‑cig",
+    "nicotine patch",
+    "tobacco"
+   ]
+  },
+  "8e6328ef7242": {
+   "section": "THEFT",
+   "questions": [
+    "If I take a textbook from the library without paying, is that theft?",
+    "Can I borrow someone’s phone and not return it?",
+    "Is using someone else’s credit card a crime?",
+    "Can I use an ATM with a card that isn’t mine?",
+    "Is it stealing to copy a classmate’s homework?",
+    "If I pretend to be someone else online, is that identity theft?"
+   ],
+   "words": [
+    "borrow",
+    "copy",
+    "credit card",
+    "ATM",
+    "identity theft",
+    "cheat"
+   ]
+  },
+  "2d05f6518d13": {
+   "section": "UNAUTHORIZED ACCESS OR USE",
+   "questions": [
+    "Can I walk onto a faculty office without permission?",
+    "Is it okay to sneak into a lab after hours?",
+    "Can I enter a dorm room that isn’t mine?",
+    "What if I go onto a restricted campus building?",
+    "Is going into a parking lot where only staff are allowed illegal?",
+    "If I climb over a fence to a research area, am I breaking rules?"
+   ],
+   "words": [
+    "enter",
+    "campus building",
+    "restricted",
+    "fence",
+    "university property",
+    "after hours"
+   ]
+  },
+  "99b2eab45033": {
+   "section": "UNAUTHORIZED USE/POSSESSION OF OTHER’S PROPERTY",
+   "questions": [
+    "Can I keep a friend’s laptop without asking?",
+    "Is it okay to use a roommate’s charger all the time?",
+    "Can I borrow a classmate’s notes and keep them?",
+    "If I take a textbook from a friend, do I need to pay?",
+    "Is holding someone else’s keys a problem?",
+    "Can I use a classmate’s phone without permission?"
+   ],
+   "words": [
+    "borrow",
+    "keep",
+    "charger",
+    "notes",
+    "keys",
+    "loan"
+   ]
+  },
+  "8476a6b5a089": {
+   "section": "UNAUTHORIZED USE OF UNIVERSITY IDENTIFICATION MARKS",
+   "questions": [
+    "Is it legal to put the university logo on my T‑shirt?",
+    "Can I use the school name in a blog I write?",
+    "Is it fine to print flyers with the university crest?",
+    "Can I share a post on social media that has the campus logo?",
+    "What if I use the university name in a company brochure?",
+    "Is it okay to put the school’s seal on my résumé?"
+   ],
+   "words": [
+    "logo",
+    "crest",
+    "seal",
+    "brand",
+    "identity",
+    "brand name"
+   ]
+  },
+  "2497c5ad9671": {
+   "section": "UNIVERSITY GUEST POLICY",
+   "questions": [
+    "Can I bring my girlfriend to the dorm for the weekend?",
+    "If a friend comes over and breaks a rule, do I get blamed?",
+    "What happens if my guest causes a fight at a party?",
+    "Can I host a group of friends at a campus event?",
+    "Is it okay to let a guest stay in my room overnight?",
+    "If a guest does something illegal, am I responsible?"
+   ],
+   "words": [
+    "guest",
+    "party",
+    "overnight",
+    "host",
+    "sponsor",
+    "residence hall"
+   ]
+  },
+  "b3a065d75df8": {
+   "section": "VANDALISM",
+   "questions": [
+    "What counts as vandalism on campus?",
+    "Can I spray paint a dorm wall?",
+    "Is graffiti on a private building a problem?",
+    "What happens if I break a campus sign?",
+    "Do I get punished for smashing a vending machine?",
+    "Is tearing a poster from a bulletin board vandalism?"
+   ],
+   "words": []
+  },
+  "eb27e09a9a3b": {
+   "section": "VIOLATION OF CENTER FOR SPIRITUALITY, DIALOGUE, AND SERVICE GUIDELINES",
+   "questions": [
+    "What rules does the Spirituality Center have?",
+    "Can I ignore the Center's policies?",
+    "What if I skip the scheduled meditation?",
+    "Do I have to follow the Center's code of conduct?",
+    "Is it okay to bring a friend to a Center event?",
+    "What happens if I break the Center's rules?"
+   ],
+   "words": []
+  },
+  "6e77db03686b": {
+   "section": "VIOLATION OF CENTER FOR STUDENT INVOLVEMENT GUIDELINES",
+   "questions": [
+    "What rules do student orgs have to follow?",
+    "Can I ignore the Student Involvement Center rules?",
+    "What if I schedule a meeting without permission?",
+    "Do I need to follow the org handbook?",
+    "Is it okay to use campus space without approval?",
+    "What happens if I break the org rules?"
+   ],
+   "words": []
+  },
+  "c24d66c2bf05": {
+   "section": "VIOLATION OF GUIDE TO RESIDENCE HALL LIVING",
+   "questions": [
+    "What are the dorm living rules?",
+    "Can I bring a pet to my apartment?",
+    "Do I have to keep the hallway clean?",
+    "What if I have a noisy roommate?",
+    "Can I host a party in the common area?",
+    "What happens if I break the residence hall rules?"
+   ],
+   "words": []
+  },
+  "65b010acd80b": {
+   "section": "VIOLATION OF LAW",
+   "questions": [
+    "What is a legal violation?",
+    "Can I break state law on campus?",
+    "What happens if I commit a crime?",
+    "Do campus rules cover federal law?",
+    "Is shoplifting a violation of law?",
+    "Can I cheat on a test and still be legal?"
+   ],
+   "words": []
+  },
+  "6732b2d80097": {
+   "section": "VIOLATION OF PROFESSIONAL CONDUCT IN DEGREE PROGRAM",
+   "questions": [
+    "What counts as unprofessional in my program?",
+    "Can I skip my internship?",
+    "What happens if I don't finish a project?",
+    "Is showing up late to class unprofessional?",
+    "Do I need to dress properly for a lab?",
+    "What if I break my program's expectations?"
+   ],
+   "words": []
+  },
+  "c05516713724": {
+   "section": "VIOLATION OF THE N.U.IN PROGRAM POLICIES",
+   "questions": [
+    "What are N.U.in rules?",
+    "Can I ignore the partner school policies?",
+    "What if I break the N.U.in guidelines?",
+    "Do I need to follow the partner institution rules?",
+    "Is it okay to skip a N.U.in event?",
+    "What happens if I violate the N.U.in policies?"
+   ],
+   "words": []
+  },
+  "d53635f0754b": {
+   "section": "VIOLATION OF UNIVERSITY POLICIES",
+   "questions": [
+    "What does it mean to break a university policy?",
+    "Can I ignore any rule in the handbook?",
+    "What if I violate a policy online?",
+    "Do I have to follow policies in hard copy?",
+    "What happens if I break a campus rule?",
+    "Is violating a policy a serious offense?"
+   ],
+   "words": []
+  },
+  "7deb5f7e6eaa": {
+   "section": "Sanctions",
+   "questions": [
+    "What does a sanction do to help me?",
+    "Do they look at just my one mistake or everything?",
+    "How do they decide how harsh the punishment is?",
+    "If I have a bad record, will I get a tougher penalty?",
+    "Can something like a good excuse make the punishment lighter?",
+    "If my offense was motivated by bias, will that make it worse?"
+   ],
+   "words": [
+    "punishment",
+    "discipline",
+    "sanction",
+    "penalty",
+    "consequence",
+    "reprimand"
+   ]
+  },
+  "f7d81e0a4636": {
+   "section": "Sanctions",
+   "questions": [
+    "Will I get more than one punishment?",
+    "Do I always have to get at least one inactive punishment?",
+    "Is it possible to get several active punishments?",
+    "Can the school make up a punishment that isn't on the list?",
+    "What does an inactive punishment mean?",
+    "Do I need to do anything if I get an inactive punishment?"
+   ],
+   "words": [
+    "disciplinary action",
+    "active sanction",
+    "inactive sanction",
+    "warning",
+    "probation",
+    "expulsion"
+   ]
+  },
+  "f317644e4f9a": {
+   "section": "Sanctions",
+   "questions": [
+    "What does expulsion mean?",
+    "Will I still be allowed on campus after expulsion?",
+    "Can I go to campus events if I’m expelled?",
+    "Will my transcript show that I was expelled?",
+    "Will I ever be able to come back to the university?",
+    "Will I have to pay for classes after expulsion?"
+   ],
+   "words": [
+    "banned",
+    "permanent ban",
+    "withdrawn",
+    "transcript note",
+    "expelled"
+   ]
+  },
+  "87dbf41c7e8e": {
+   "section": "Sanctions",
+   "questions": [
+    "What does suspension mean?",
+    "How long can I be suspended?",
+    "Can I go back to campus after suspension?",
+    "Will I need to meet any conditions to come back?",
+    "Will I be able to live in campus housing while suspended?",
+    "Will I be able to attend classes while suspended?"
+   ],
+   "words": [
+    "suspended",
+    "ban",
+    "temporary ban",
+    "readmission",
+    "academic credit",
+    "reentry"
+   ]
+  },
+  "1e4a881ea315": {
+   "section": "Sanctions",
+   "questions": [
+    "What is disciplinary probation?",
+    "How long does it last?",
+    "Can I still do things I normally do during probation?",
+    "Will I be in trouble if I break rules while on probation?",
+    "Will I get a harsher punishment if I break a rule while on probation?",
+    "Can I join clubs while on probation?"
+   ],
+   "words": [
+    "probation",
+    "warning",
+    "disciplinary probation",
+    "disciplinary warning",
+    "disciplinary notice"
+   ]
+  },
+  "2320223baa34": {
+   "section": "Sanctions",
+   "questions": [
+    "What happens if I get a written warning for breaking a rule?",
+    "Is a written warning considered a disciplinary record?",
+    "Will a written warning show up on my transcript?",
+    "Can I ignore a written warning and keep doing the same thing?",
+    "Does a written warning mean I’m in trouble?",
+    "What does the university say about written warnings?"
+   ],
+   "words": [
+    "formal warning",
+    "caution",
+    "record",
+    "disciplinary",
+    "policy",
+    "rule",
+    "regulation"
+   ]
+  },
+  "c3020428e896": {
+   "section": "Sanctions",
+   "questions": [
+    "What does it mean if my residence hall lease is cancelled?",
+    "Will I have to leave the dorms if my agreement is cancelled?",
+    "Can I stay in my room after a cancellation?",
+    "Will I get my tuition back if I’m kicked out?",
+    "Will I get a refund for housing if I’m removed?",
+    "What happens to my food plan if my housing is cancelled?"
+   ],
+   "words": [
+    "lease cancellation",
+    "banned",
+    "refund",
+    "housing",
+    "board",
+    "tuition",
+    "temporary",
+    "permanent"
+   ]
+  },
+  "51918b05841c": {
+   "section": "Sanctions",
+   "questions": [
+    "What does it mean to lose privileges and restrictions?",
+    "Can I still join clubs if I lose some privileges?",
+    "Will I be able to attend campus events after a restriction?",
+    "Can I study abroad if I’m under a restriction?",
+    "Will I lose access to the library if I’m restricted?",
+    "Does a restriction stop me from using university resources?"
+   ],
+   "words": [
+    "privileges",
+    "restriction",
+    "club",
+    "event",
+    "study abroad",
+    "resources",
+    "access"
+   ]
+  },
+  "909a816567e0": {
+   "section": "Sanctions",
+   "questions": [
+    "Can I host guests on campus if I have a restriction?",
+    "What does a guest restriction mean?",
+    "Will I lose the ability to have friends over if I’m restricted?",
+    "How long can a guest restriction last?",
+    "Can I still have guests after a housing warning?",
+    "Does a deferred cancellation mean I can stay?"
+   ],
+   "words": [
+    "guest privileges",
+    "hosting",
+    "deferred cancellation",
+    "warning",
+    "housing"
+   ]
+  },
+  "7d6cbd321724": {
+   "section": "Sanctions",
+   "questions": [
+    "What does permanent loss of external privileges mean?",
+    "Can I go to an external program if I have this loss?",
+    "Do I need permission to visit an external program?",
+    "Will this loss show up on my transcript?",
+    "Can I get arrested for breaking this rule?",
+    "What happens if I break the external privileges rule?"
+   ],
+   "words": [
+    "external program",
+    "permission",
+    "arrest",
+    "transcript",
+    "permanent"
+   ]
+  },
+  "aeb4e3999a24": {
+   "section": "Sanctions",
+   "questions": [
+    "What are some alternative sanctions I might face?",
+    "Can I get a project assignment instead of a fine?",
+    "Will any of these sanctions appear on my transcript?",
+    "Can I be sent to a counseling evaluation?",
+    "What is a restorative project?",
+    "Will the university delay my graduation because of these sanctions?"
+   ],
+   "words": [
+    "alternative outcome",
+    "project",
+    "counseling",
+    "restorative",
+    "delay",
+    "degree"
+   ]
+  },
+  "f788bab95dfb": {
+   "section": "Sanctions",
+   "questions": [
+    "What does it mean to lose membership in a club?",
+    "Can I still be a member but not hold office?",
+    "Will I be able to use campus buildings if I lose access?",
+    "What is a mandated service?",
+    "Can I get a degree if I have this status?",
+    "Will I be able to represent the student body?"
+   ],
+   "words": [
+    "membership loss",
+    "office holder",
+    "building access",
+    "mandated service",
+    "degree"
+   ]
+  },
+  "1a24fb38db8e": {
+   "section": "Sanctions",
+   "questions": [
+    "What is restitution and how do I pay it?",
+    "Can I have my guests off campus if I’m under a guest restriction?",
+    "Do I need to write an apology letter?",
+    "Will I have to go to counseling?",
+    "What is an educational sanction and can I pay a fee?",
+    "Can I avoid a fine by doing service?"
+   ],
+   "words": [
+    "restitution",
+    "guest restriction",
+    "apology letter",
+    "counseling",
+    "educational program",
+    "fine",
+    "service"
+   ]
+  },
+  "e5eaa934cdc9": {
+   "section": "Sanctions",
+   "questions": [
+    "What happens if I’m found guilty of a crime while on campus?",
+    "Can I still go to the Board if I plead no contest?",
+    "Will the university handle my punishment through OSCCR?",
+    "Will the Board ever process my disciplinary action?",
+    "Do I need to check my financial aid after a violation?",
+    "What if my scholarship is affected by a legal issue?"
+   ],
+   "words": []
+  },
+  "1069c7956d9c": {
+   "section": "Sanctions",
+   "questions": [
+    "What sanctions can the Hearing Administrator give for drug use?",
+    "Will my residence hall license get canceled if I break the Code?",
+    "Can the Board change the punishment they decide?",
+    "What are the guidelines for alcohol and drug violations?",
+    "Will the punishment be the same every time?",
+    "Does the severity of harm affect the sanction?"
+   ],
+   "words": []
+  },
+  "66de15318f2f": {
+   "section": "SANCTION GUIDELINES FOR POSSESSION/CONSUMPTION OF ALCOHOL",
+   "questions": [
+    "What do I get for my first time drinking alcohol on campus?",
+    "Do I have to pay a fine or do service hours?",
+    "Is there a program I must finish for alcohol?",
+    "What happens if I break the rule a second time?",
+    "Will I be suspended if I drink a third time?",
+    "Do I need to do counseling after a third violation?"
+   ],
+   "words": []
+  },
+  "e7fbfed97ce1": {
+   "section": "SANCTION GUIDELINES FOR POSSESSION/CONSUMPTION OF MARIJUANA",
+   "questions": [
+    "What are the penalties for first time marijuana possession?",
+    "Do I have to pay money or do community service?",
+    "Is there a marijuana education program I must do?",
+    "What changes if I get caught a second time?",
+    "Will I be suspended after a third marijuana offense?",
+    "Do I have to do drug counseling after the third time?"
+   ],
+   "words": []
+  },
+  "6e0f09cbaeae": {
+   "section": "SANCTION GUIDELINES FOR POSSESSION/CONSUMPTION OF OTHER DRUGS",
+   "questions": [
+    "What if I use other drugs for the first time?",
+    "Will I get a suspension or just a fine?",
+    "Do I have to complete a drug education program?",
+    "What happens on the second offense?",
+    "Is there a suspension after the second drug violation?",
+    "Will parents be notified if I’m under 21?"
+   ],
+   "words": []
+  },
+  "b891c51a7aba": {
+   "section": "Parent/Guardian Notification",
+   "questions": [
+    "Will the university tell my parents if I break the drug policy?",
+    "When can they send a notice to my guardian?",
+    "Do they have to tell me before notifying parents?",
+    "Is parent notification only for alcohol cases?",
+    "What if the situation threatens my safety?",
+    "How does the law affect who gets notified?"
+   ],
+   "words": []
+  },
+  "14a2ac2f51dc": {
+   "section": "Interim Suspension",
+   "questions": [
+    "Can the senior vice chancellor suspend me before a hearing?",
+    "What does an interim suspension mean for campus access?",
+    "Will I still be able to attend classes during suspension?",
+    "Can I stay in my dorm during an interim suspension?",
+    "Is my university property access blocked?",
+    "Can the suspension be lifted early?"
+   ],
+   "words": []
+  },
+  "d32292c54afa": {
+   "section": "Interim Suspension",
+   "questions": [
+    "What does a hold on my record mean during interim suspension?",
+    "Do I need to talk to OSCCR before going to campus?",
+    "Can I get a decision on my charges quickly?",
+    "How many business days does the hearing take?",
+    "What if I need to take care of school stuff while suspended?",
+    "Will I have to arrange things in advance?"
+   ],
+   "words": []
+  },
+  "1e7d0c064bc7": {
+   "section": "Other Interim Action",
+   "questions": [
+    "If someone is a danger to the campus, can the school kick them out right away?",
+    "What does the school do if a student is a threat before the case is decided?",
+    "Can a student be moved to a different dorm because of a safety concern?",
+    "Will the school suspend a student immediately if they think it's necessary?",
+    "Can the school take away a student's privileges before a formal hearing?",
+    "What happens if the university decides a student is a risk while the investigation is ongoing?"
+   ],
+   "words": [
+    "immediate removal",
+    "suspension",
+    "restrictions",
+    "relocation",
+    "threat",
+    "protective action"
+   ]
+  },
+  "7a4eb5f930b1": {
+   "section": "No Contact Order",
+   "questions": [
+    "When will the school say I can’t talk to someone?",
+    "What if the school thinks talking could cause more trouble?",
+    "How do I know if I’m on a no‑contact list?",
+    "Can I still email my roommate if I’m on a no‑contact order?",
+    "Will the school tell me by email if I’m not allowed to contact someone?",
+    "What happens if I ignore a no‑contact order?"
+   ],
+   "words": [
+    "no‑contact",
+    "order",
+    "communication ban",
+    "email notice",
+    "contact restriction",
+    "unhealthy environment"
+   ]
+  },
+  "b089bd1d1cb1": {
+   "section": "Temporary Measures Administrative Directive",
+   "questions": [
+    "Can the school stop a student from doing something before a case is filed?",
+    "What if a club is doing something that might break rules?",
+    "Does the school need to have charges filed to issue a stop order?",
+    "Who can issue a stop order for a student or group?",
+    "Will the school enforce a stop order if no charges exist?",
+    "What happens if a student is told to stop an activity before any formal charges?"
+   ],
+   "words": [
+    "stop order",
+    "administrative directive",
+    "prohibit",
+    "immediate action",
+    "no charges needed",
+    "enforcement"
+   ]
+  },
+  "125a5639367b": {
+   "section": "Temporary Measures Administrative Directive",
+   "questions": [
+    "When can the school tell a student not to do something that could break the rules?",
+    "Can the school stop a club from doing something that might interfere with a hearing?",
+    "What does the school do if a student is about to do something that could hurt the investigation?",
+    "Can the school take away a student's rights while they wait for a final decision?",
+    "Who has the power to issue these stop orders?",
+    "Do these orders only apply to the student or also to the group?"
+   ],
+   "words": [
+    "prevent action",
+    "interfere with hearing",
+    "restrain privileges",
+    "administrative order",
+    "student organization",
+    "prohibited behavior"
+   ]
+  },
+  "a1414d90fe15": {
+   "section": "Temporary Measures Administrative Directive",
+   "questions": [
+    "How long does a stop order last?",
+    "Can a student ask for the order to be extended?",
+    "What is the maximum time a stop order can stay in place?",
+    "Who decides when the order ends?",
+    "Can the school extend the order with the student’s agreement?",
+    "What happens if the student doesn’t agree to extend the order?"
+   ],
+   "words": [
+    "expiration date",
+    "extension",
+    "10‑day limit",
+    "supervisor approval",
+    "consent",
+    "duration"
+   ]
+  },
+  "4caf972e8206": {
+   "section": "Maintenance of Student Conduct Records",
+   "questions": [
+    "Will my record stay on my transcript if I’m expelled?",
+    "What happens if I leave school before the case finishes?",
+    "Can I get a hold removed from my account if I withdraw early?",
+    "When will the school delete a record if I didn’t get suspended?",
+    "Does a warning show up on my transcript?",
+    "Can I ask the school to fix something wrong in my record?"
+   ],
+   "words": [
+    "expulsion notation",
+    "withdrawal hold",
+    "record expungement",
+    "warning record",
+    "transcript entry",
+    "amend record"
+   ]
+  },
+  "56714e86879d": {
+   "section": "Maintenance of Student Conduct Records",
+   "questions": [
+    "Are written warnings part of my official record?",
+    "Can I see the warnings that OSCCR keeps?",
+    "Does a warning count as a discipline on my transcript?",
+    "What if I think a warning is wrong?",
+    "Can I submit documents to correct my record?",
+    "Do warnings stay in the system even if they’re not on my transcript?"
+   ],
+   "words": [
+    "written warning",
+    "internal use",
+    "record amendment",
+    "misleading info",
+    "documentation",
+    "non‑disciplinary"
+   ]
+  },
+  "212ab38d031c": {
+   "section": "Maintenance of Student Conduct Records",
+   "questions": [
+    "Will a note on my transcript say what I did wrong?",
+    "What does the school write on my transcript if I leave while a case is pending?",
+    "Does that note mean I’m guilty?",
+    "Will the note stay until the case is finished?",
+    "Can I get the note removed after I graduate?",
+    "What does the note say if I leave before charges are decided?"
+   ],
+   "words": [
+    "transcript notation",
+    "pending charge",
+    "voluntary withdrawal",
+    "no admission of guilt",
+    "record retention",
+    "discharge"
+   ]
+  },
+  "7b505ce9627e": {
+   "section": "Interpretation and Application",
+   "questions": [
+    "Who decides what the conduct code means if I’m confused?",
+    "Do the college or department rules override the university conduct code?",
+    "If I’m an athlete, do I have to follow the Athletics Department rules too?",
+    "Can a student organization have its own rules that affect me?",
+    "Will a disciplinary case in a department happen at the same time as a university case?",
+    "Does the university still have the power to act if local laws say something different?"
+   ],
+   "words": []
+  },
+  "0f7bd9edd25b": {
+   "section": "Code of Student Conduct",
+   "questions": [
+    "What’s the main point of this student conduct rule?",
+    "Why does the university want us to behave a certain way?",
+    "Who helped write these rules?",
+    "When was the rule first adopted and last updated?",
+    "What does the rule say about learning and society?",
+    "If I break a rule, what can happen?"
+   ],
+   "words": [
+    "behavior standards",
+    "learning environment",
+    "rulemaking",
+    "student rights",
+    "disciplinary action",
+    "community safety",
+    "university mission",
+    "supportive culture",
+    "policy update",
+    "student input"
+   ]
+  },
+  "304955b86a8a": {
+   "section": "Applicability of the Code On and Off Campus/Jurisdiction of the Code",
+   "questions": [
+    "Can I get in trouble for something I do off campus?",
+    "What kind of off‑campus actions could lead to discipline?",
+    "Do local or state laws affect campus rules?",
+    "If my off‑campus behavior hurts the university’s reputation, what happens?",
+    "Does the university still watch what we do outside?",
+    "Can a crime outside campus lead to a campus penalty?"
+   ],
+   "words": [
+    "outside campus",
+    "discipline",
+    "law compliance",
+    "reputation",
+    "community impact",
+    "university policy",
+    "off‑campus conduct",
+    "host country law",
+    "student accountability",
+    "negative effects"
+   ]
+  },
+  "1c8a97e1cb44": {
+   "section": "Applicability of the Code On and Off Campus/Jurisdiction of the Code",
+   "questions": [
+    "Who looks after my case if I’m accused of a rule violation?",
+    "Is the conduct process the same as a court trial?",
+    "Can I see every document in my case?",
+    "Can I ask people to testify for me?",
+    "What happens if I want to talk to my lawyer?",
+    "Can I bring a friend to the hearing?"
+   ],
+   "words": [
+    "conduct office",
+    "case packet",
+    "legal rules",
+    "witnesses",
+    "lawyer access",
+    "friend attendance",
+    "evidence review",
+    "rights protection",
+    "process oversight",
+    "confidentiality"
+   ]
+  },
+  "224cf7837271": {
+   "section": "Applicability of the Code On and Off Campus/Jurisdiction of the Code",
+   "questions": [
+    "Where can I find the rules about sexual harassment?",
+    "What’s the difference between sexual and gender harassment?",
+    "If I’m accused of a sexual offense, who investigates?",
+    "Can a student be punished before the semester starts?",
+    "What does “prematriculated” mean?",
+    "Where do I get help if I’m a victim?"
+   ],
+   "words": [
+    "Title IX",
+    "sexual harassment",
+    "gender harassment",
+    "pre‑matriculated",
+    "orientation conduct",
+    "victim support",
+    "investigation",
+    "appeal process",
+    "harassment policy",
+    "sexual misconduct"
+   ]
+  },
+  "b5f33cbbbee7": {
+   "section": "General Expectations",
+   "questions": [
+    "Do I still have to follow the law while on campus?",
+    "What happens if I break a law while studying?",
+    "Can the university call the police for me?",
+    "Do students get special legal protection on campus?",
+    "What if my actions are illegal but not a rule violation?",
+    "Will the university report me to authorities?"
+   ],
+   "words": [
+    "law compliance",
+    "police involvement",
+    "legal protection",
+    "state laws",
+    "campus rules",
+    "authority reporting",
+    "exemptions",
+    "law enforcement",
+    "legal rights",
+    "student conduct"
+   ]
+  },
+  "fd43be7a7de9": {
+   "section": "The PreHearing",
+   "questions": [
+    "What’s a prehearing meeting about?",
+    "Who will I meet at the prehearing?",
+    "Can I ask who will be on my hearing panel?",
+    "What happens if I don’t want someone on my panel?",
+    "Will the prehearing explain the possible outcomes?",
+    "Can I bring a lawyer to the prehearing?"
+   ],
+   "words": [
+    "prehearing",
+    "hearing administrator",
+    "panel selection",
+    "charge explanation",
+    "decision delay",
+    "lawyer attendance",
+    "case details",
+    "student rights",
+    "prehearing meeting",
+    "panel exclusion"
+   ]
+  },
+  "6214799349f5": {
+   "section": "The PreHearing",
+   "questions": [
+    "Can my friends or family sit in the prehearing?",
+    "Is a lawyer allowed at the prehearing?",
+    "What if I want my parents to be there?",
+    "Can a witness show up at the prehearing?",
+    "Will I get help from a hearing advisor?",
+    "Can I ask for a hearing advisor to come?"
+   ],
+   "words": [
+    "attendees",
+    "lawyer presence",
+    "family attendance",
+    "friend support",
+    "hearing advisor",
+    "prehearing rules",
+    "third parties",
+    "witnesses",
+    "attendance policy",
+    "student support"
+   ]
+  },
+  "6cd014c68c41": {
+   "section": "The PreHearing",
+   "questions": [
+    "What if I say I’m guilty during the prehearing?",
+    "Where do I go if I admit responsibility?",
+    "What happens if I say I’m not guilty?",
+    "How many board members will hear my case?",
+    "Can I give a statement to the board?",
+    "Will the board ask me questions?"
+   ],
+   "words": [
+    "admit responsibility",
+    "contest responsibility",
+    "board hearing",
+    "sanctions",
+    "verbal statement",
+    "written evidence",
+    "admitted meeting",
+    "board members",
+    "decision delay",
+    "responsibility choice"
+   ]
+  },
+  "d4c1817298be": {
+   "section": "The PreHearing",
+   "questions": [
+    "What happens if I disagree with the decision of a student conduct board hearing?",
+    "Can a student choose not to go to a board hearing if they think they're innocent?",
+    "Will the university force me to attend a hearing even if I don't want to?",
+    "If I have a friend with the same incident, will we all go to the same hearing?",
+    "Does the university have to let me skip the hearing if I’m not responsible?",
+    "What if I think I'm not guilty—do I still have to be there?"
+   ],
+   "words": [
+    "forced hearing",
+    "board decision",
+    "student conduct board",
+    "attendance requirement",
+    "incident review",
+    "university decision"
+   ]
+  },
+  "a7978eec2702": {
+   "section": "Preparing for the Student Conduct Board Hearing",
+   "questions": [
+    "Who can actually be in the hearing room?",
+    "Can my parents sit in the hearing?",
+    "Do I need a lawyer for the hearing?",
+    "Can the police come to the hearing?",
+    "Will someone from the university bring a lawyer?",
+    "Can my friend come as a witness?"
+   ],
+   "words": [
+    "attendees",
+    "lawyer",
+    "parent",
+    "police",
+    "notes",
+    "documents",
+    "officials"
+   ]
+  },
+  "954543245741": {
+   "section": "AIDING AND ABETTING",
+   "questions": [
+    "What does it mean to help someone do something wrong?",
+    "If I just gave info, can I still be punished?",
+    "Do I get the same punishment if I helped or did it?",
+    "Can I be blamed even if I didn’t actually do the crime?",
+    "If I only knew about the plan, am I guilty?",
+    "Does helping count as the same as doing it?"
+   ],
+   "words": [
+    "assist",
+    "cooperate",
+    "blame",
+    "inform",
+    "participate",
+    "involved",
+    "responsibility"
+   ]
+  },
+  "5613005254ab": {
+   "section": "ALCOHOL, MARIJUANA, OTHER DRUGS, AND MEDICAL AMNESTY",
+   "questions": [
+    "Do I have to follow the law about alcohol?",
+    "Can I break campus rules about drugs?",
+    "Are there any special rules for drug use on campus?",
+    "Do campus rules apply when I'm off campus?",
+    "What happens if I drink alcohol in a dorm?",
+    "Can I use marijuana even if it's legal in the state?"
+   ],
+   "words": [
+    "law",
+    "rules",
+    "drug use",
+    "off campus",
+    "on campus",
+    "marijuana",
+    "alcohol"
+   ]
+  },
+  "91c437e4e1b8": {
+   "section": "Alcohol",
+   "questions": [
+    "Can I have a beer in my dorm if I'm under 21?",
+    "Can my roommate who’s 21 let me drink?",
+    "Can I bring an empty bottle to my room?",
+    "Can I have a glass of wine if I'm under 21?",
+    "Can my friends under 21 sit with me when someone 21 drinks?",
+    "Can I keep a bottle of alcohol in my locker?"
+   ],
+   "words": [
+    "underage",
+    "open container",
+    "roommate",
+    "empty bottle",
+    "drinking age",
+    "dorm",
+    "locker"
+   ]
+  },
+  "6e6bfff5379f": {
+   "section": "Alcohol",
+   "questions": [
+    "Can I put a flyer about a party on campus?",
+    "Is it okay to sell tickets for a party on campus?",
+    "Can I bring a keg to a dorm party?",
+    "Can I keep a case of beer in my dorm?",
+    "Is it fine to bring a bottle of wine to a dorm room?",
+    "Can I have a bunch of beer in my room?"
+   ],
+   "words": [
+    "flyer",
+    "ticket sales",
+    "keg",
+    "case of beer",
+    "wine",
+    "pint",
+    "university property"
+   ]
+  },
+  "068f2299ff00": {
+   "section": "Alcohol",
+   "questions": [
+    "Can I drink alcohol in the hallway?",
+    "Is it okay to have a drink in a classroom?",
+    "Can I have a drink in the stairwell?",
+    "Do I need to be 21 to have a drink in my room?",
+    "Can I bring a drink to a friend's room if they're 21?",
+    "Can I drink in a vehicle on campus?"
+   ],
+   "words": [
+    "hallway",
+    "classroom",
+    "stairwell",
+    "roommate",
+    "vehicle",
+    "public area",
+    "legal age"
+   ]
+  },
+  "7a5d63d3ca0b": {
+   "section": "Alcohol",
+   "questions": [
+    "Is it okay to have a funnel for drinking?",
+    "Can I give a drink to someone under 21?",
+    "Can I sell a drink without a license?",
+    "Can I make my own alcohol on campus?",
+    "Can I give a big bottle of wine to a friend?",
+    "Can I use a device that makes alcohol vapor?"
+   ],
+   "words": [
+    "funnel",
+    "underage drink",
+    "sell alcohol",
+    "make alcohol",
+    "large bottle",
+    "vaporizer",
+    "liquor license"
+   ]
+  },
+  "e22d4ceb4203": {
+   "section": "Drugs",
+   "questions": [
+    "What does it mean if I’m just standing near illegal drugs?",
+    "Can I have someone else’s prescription meds and use them?",
+    "Is it okay to have a pipe or rolling papers?",
+    "Can I talk about drugs to my friends?",
+    "What if I give a friend some weed?",
+    "If I grow or sell pot or pills, what happens?"
+   ],
+   "words": [
+    "illegal drugs",
+    "prescription meds",
+    "paraphernalia",
+    "rolling papers",
+    "bong",
+    "pipe",
+    "vape pen",
+    "cough syrup",
+    "nitrous oxide",
+    "marijuana"
+   ]
+  },
+  "75ef9cbb2431": {
+   "section": "Medical Amnesty",
+   "questions": [
+    "What should I do if a friend looks really drunk or high?",
+    "Do I get in trouble if I call the campus safety for a friend who’s in an alcohol or drug emergency?",
+    "Can I stay with someone who needs medical help until the ambulance arrives?",
+    "If I help a friend who’s drunk, will I get punished for the alcohol use?",
+    "What happens if I call 911 for a drug overdose?",
+    "Will the university keep a record of that incident?"
+   ],
+   "words": [
+    "call campus safety",
+    "stay with them",
+    "no discipline",
+    "medical emergency",
+    "intoxicated",
+    "drug use"
+   ]
+  },
+  "36e09b86aee4": {
+   "section": "Medical Amnesty",
+   "questions": [
+    "Does the medical amnesty also cover the people who called for help?",
+    "Who decides if the people who call get the amnesty?",
+    "Will the director of OSCCR decide if the caller gets protection?",
+    "If I call for a friend’s emergency, can I be exempted from rules?",
+    "Will the director look at my reason for calling?",
+    "Who has the final say on the amnesty?"
+   ],
+   "words": [
+    "director’s discretion",
+    "caller protection",
+    "OSCCR decision",
+    "medical amnesty",
+    "caller exempt"
+   ]
+  },
+  "5d047a1ef135": {
+   "section": "Medical Amnesty",
+   "questions": [
+    "Will I have a private talk with someone after the emergency?",
+    "What if I want to talk to campus staff about what happened?",
+    "Will I get a follow‑up call from WeCare or police?",
+    "Do I have to keep the conversation confidential?",
+    "Will I still have no record of the drug or alcohol violation?",
+    "Can I skip the check‑in meeting if I’m busy?"
+   ],
+   "words": [
+    "confidential meeting",
+    "follow‑up conversation",
+    "WeCare",
+    "police call",
+    "no record",
+    "check‑in"
+   ]
+  },
+  "ce3c3facb84a": {
+   "section": "Medical Amnesty",
+   "questions": [
+    "Does the amnesty apply if the campus police find someone high?",
+    "What if the student who needs help doesn’t stay with them?",
+    "Can I still get protection if the person didn’t wait for help?",
+    "Will I lose the amnesty if I call too many times?",
+    "Is the amnesty only for first‑time emergencies?",
+    "Will the university punish me for repeated emergencies?"
+   ],
+   "words": [
+    "not covered",
+    "repeated emergencies",
+    "no protection",
+    "police find",
+    "stay with them",
+    "multiple calls"
+   ]
+  },
+  "46df2ee2b4a9": {
+   "section": "Medical Amnesty",
+   "questions": [
+    "Does medical amnesty protect me from other crimes like assault?",
+    "If I get into a fight after a drinking incident, will I be charged?",
+    "Can the university still discipline me for vandalism even if I was drunk?",
+    "Is the drug use a good excuse for other bad behavior?",
+    "Will the amnesty stop police from arresting me?",
+    "Does the policy only cover the university’s response?"
+   ],
+   "words": [
+    "other violations",
+    "assault",
+    "vandalism",
+    "not a mitigating factor",
+    "law enforcement",
+    "police arrest"
+   ]
+  },
+  "f65ee00de6e2": {
+   "section": "BIAS-RELATED INCIDENTS",
+   "questions": [
+    "Can I be harassed for my race or religion?",
+    "What kinds of actions count as bias‑based harassment?",
+    "Is vandalizing a poster about a minority group a bias violation?",
+    "Does bullying based on gender count?",
+    "Can someone be disciplined for insulting my sexual orientation?",
+    "What behaviors are covered under bias‑related incidents?"
+   ],
+   "words": [
+    "harassment",
+    "bullying",
+    "vandalism",
+    "prejudice",
+    "discrimination",
+    "bias"
+   ]
+  },
+  "8c820614cc8e": {
+   "section": "BREAKING AND ENTERING",
+   "questions": [
+    "Is breaking into a dorm considered a crime?",
+    "Can I get in trouble if I try to get into a locked classroom?",
+    "What about forcing my way into a building?",
+    "Does attempting to break into a property count?",
+    "Is it illegal to forcibly enter a room?",
+    "Do I get punished for forced access?"
+   ],
+   "words": [
+    "break in",
+    "forcible entry",
+    "attempted access",
+    "property violation",
+    "forced access"
+   ]
+  },
+  "fcd700d31270": {
+   "section": "HAZING",
+   "questions": [
+    "Is hitting someone a hazing activity?",
+    "Can a group force me to drink alcohol?",
+    "Is staying late for a meeting that messes up my class a hazing?",
+    "Will tattooing someone without permission be considered hazing?",
+    "Is it okay if a group makes me wear embarrassing clothes?",
+    "Do games that make me exhausted count as hazing?"
+   ],
+   "words": [
+    "hazing",
+    "forced drink",
+    "late meetings",
+    "tattooing",
+    "embarrassing clothes",
+    "exhaustion"
+   ]
+  },
+  "ee40f0a8b50e": {
+   "section": "Sanctions",
+   "questions": [
+    "What happens if I break a rule while I’m on deferred suspension?",
+    "Can I travel abroad while I’m on deferred suspension?",
+    "How long is a deferred suspension for?",
+    "Will a new violation during my deferred suspension mean I get a full suspension?",
+    "Can I still attend classes during deferred suspension?",
+    "What extra restrictions might be added to my deferred suspension?"
+   ],
+   "words": [
+    "warning",
+    "suspension",
+    "travel ban",
+    "extra rules",
+    "participation limits",
+    "disciplinary action"
+   ]
+  },
+  "0b4f056434c2": {
+   "section": "Sanctions",
+   "questions": [
+    "Can I be part of a club while I’m on deferred suspension?",
+    "Do I have to quit my student government seat if I’m on deferred suspension?",
+    "Can I sit on a university committee while I’m on deferred suspension?",
+    "Will I stay on probation after my deferred suspension ends?",
+    "How long will the probation last after I finish my deferred suspension?",
+    "Can I run for a leadership role while I’m on probation?"
+   ],
+   "words": [
+    "club membership",
+    "student government",
+    "committee seat",
+    "probation period",
+    "leadership ban",
+    "post-suspension"
+   ]
+  },
+  "a8408698f547": {
+   "section": "Sanctions",
+   "questions": [
+    "What does it mean to be on university disciplinary probation?",
+    "How long does disciplinary probation last?",
+    "Will probation show up on my transcript?",
+    "Can I do a resident assistant job while I’m on probation?",
+    "What happens if I break another rule while on probation?",
+    "Can probation come with extra restrictions?"
+   ],
+   "words": [
+    "formal warning",
+    "probation period",
+    "transcript note",
+    "RA role",
+    "extra limits",
+    "serious sanction"
+   ]
+  },
+  "84a3675a38d2": {
+   "section": "Maintenance of Student Conduct Records",
+   "questions": [
+    "Where can I find out how my student records might be shared?",
+    "What privacy rules protect my student conduct record?",
+    "Is there a policy about how my conduct record can be disclosed?",
+    "Where do I read about FERPA as it applies to me?",
+    "Where is the university’s privacy information posted?",
+    "How can I check the policy on student rights under FERPA?"
+   ],
+   "words": [
+    "privacy info",
+    "FERPA rules",
+    "record disclosure",
+    "student rights",
+    "policy links",
+    "privacy policy"
+   ]
+  }
+ }
+}

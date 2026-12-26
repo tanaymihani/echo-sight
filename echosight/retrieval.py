@@ -1,11 +1,14 @@
 
 """Hybrid retrieval: BM25 + dense vectors fused with reciprocal rank fusion, then cross-encoder reranking."""
 
+import hashlib
+import json
 import re
 import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from functools import lru_cache
+from pathlib import Path
 
 import snowballstemmer
 import torch
@@ -25,6 +28,13 @@ themselves then there these they this those through to too under until up very w
 while who whom why will with would you your yours yourself yourselves
 """.split())
 _stemmer = snowballstemmer.stemmer("english")
+# Everyday questions and words for each passage, written once by eval/passage_questions.py.
+PASSAGE_QUESTIONS = Path(__file__).parent / "passage_questions.json"
+
+
+def text_key(chunk: Chunk) -> str:
+    """Identifies a passage by its text, so saved questions never attach to a passage that has changed."""
+    return hashlib.sha1(chunk.indexed_text().encode()).hexdigest()[:12]
 
 
 def tokenize(text: str) -> list[str]:
