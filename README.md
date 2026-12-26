@@ -29,13 +29,13 @@ separate dev split. See [Evaluation](#evaluation) for how each metric is compute
 
 | Metric | v1 pipeline<br>(local qwen3.5:4b) | Echo-Sight offline<br>(local qwen3.5:4b) | Echo-Sight default<br>(Groq gpt-oss-120b) | Echo-Sight agent, tool use<br>(Groq gpt-oss-120b) |
 |---|---|---|---|---|
-| Overall accuracy (correct answer or correct refusal) | 64.1% | pending | 77.2% | 83.7% |
-| Answer accuracy (fully correct, LLM-judged) | 58.4% | pending | 74.0% | 83.1% |
-| Partly or fully correct | 85.7% | pending | 94.8% | 97.4% |
+| Overall accuracy (correct answer or correct refusal) | 64.1% | 60.9% | 77.2% | 83.7% |
+| Answer accuracy (fully correct, LLM-judged) | 58.4% | 57.1% | 74.0% | 83.1% |
+| Partly or fully correct | 85.7% | 98.7% | 94.8% | 97.4% |
 | Faithful to the retrieved passages (LLM-judged) | — | — | 97.3% | 93.5% |
 | Citations point to the evidence | — | 86.7% | 93.2% | 94.7% |
-| Out-of-scope questions declined | 93.3% | pending | 93.3% | 86.7% |
-| Answerable questions wrongly declined | 10.4% | pending | 3.9% | 0.0% |
+| Out-of-scope questions declined | 93.3% | 80.0% | 93.3% | 86.7% |
+| Answerable questions wrongly declined | 10.4% | 0.0% | 3.9% | 0.0% |
 | Required evidence in the LLM's context | 77.3% | 89.0% | 89.0% | 94.8% |
 | Tokens per question (prompt + answer) | 997 | 846 | 896 | 4,221 |
 | First spoken sentence, median | 6.9 s | 5.7 s | 0.9 s | 1.3 s |
@@ -57,10 +57,16 @@ Judge: groq/qwen/qwen3.8-27b. Citation accuracy is computed without a judge. The
 
 What the end-to-end numbers show:
 
-- **The pipeline matters as much as the model.** With the same local 4B model, v2 answered 71.4% of questions
-  fully correctly against v1's 58.4%, and stopped wrongly declining answerable ones (10.4% → 0%). Those v2
-  numbers are from the 30 October run, before a small change to the answer prompt. The offline rerun with the
-  current prompt is still being graded, so its accuracy shows as pending above.
+- **Offline, v2 stopped the wrong refusals but gave no more fully correct answers than v1.** With the same local 4B
+  model, v1 wrongly declined 8 of 77 answerable questions and v2 declined none (p = 0.008). Answers that were at
+  least partly correct rose from 85.7% to 98.7% (p = 0.002). Fully correct answers did not improve: 57.1% against
+  v1's 58.4%. Overall accuracy was 60.9% against 64.1%, not a clear difference (p = 0.68). v2 declined 12 of the 15
+  out-of-scope questions with the standard sentence and v1 declined 14.
+- **The current prompt scored lower offline than the older one.** The 30 October run of v2 offline used an earlier
+  answer prompt and got 71.4% fully correct on the same passages with the same judge (p = 0.013 for the drop). The
+  new prompt is the likely cause, though the model's answers also vary between runs. It was changed so that a
+  "Yes" or "No" answers the question as asked. It has not been changed back, because choosing a prompt by its test
+  score would make the test unfair. The dev questions are the place to compare the two.
 - **When the default mode declines, it has a reason.** All 3 answerable questions it declined had no evidence
   in the 4 retrieved passages, and it said so rather than guessing. 97.3% of its answers were fully supported by
   their passages.
@@ -309,7 +315,8 @@ but the set has not been reviewed by OSCCR staff.
 - **Answer accuracy**: an LLM judge (qwen3.8-27b) compares each answer with the reference answer and grades it
   fully correct, partly correct or wrong. The headline number counts only fully correct answers. For the Groq
   modes the judge comes from a different model family than the answering model (gpt-oss). The two local columns
-  are answered by a smaller Qwen model, so the judge could favour them a little. That affects v1 and v2 alike.
+  are answered by a smaller Qwen model, from the judge's own family, so a second judge from another family
+  (gpt-oss-20b) graded them too. See [A second judge for the offline runs](#a-second-judge-for-the-offline-runs).
 - **Faithfulness**: the judge checks every claim in the answer against the passages the model was given.
 - **Citation accuracy**: for answers that cite, whether a cited passage contains the evidence. This is
   computed deterministically, with no judge.
@@ -392,8 +399,7 @@ below 0.05, `--stair` refuses without calling the LLM. Both conditions and the t
 dev. On the test split the gate:
 
 - refused 9 of 15 out-of-scope questions before generation, and **0 of 77 answerable questions**;
-- raised the offline model's correct refusals from 86.7% to 93.3% (overall accuracy 73.9% → 75.0%) in the 30
-  October run. Groq's model already declines 14 of the 15 out-of-scope questions, and the gate does not catch the
+- raised the offline model's correct refusals from 80.0% to 86.7% (overall accuracy 60.9% → 62.0%). Groq's model already declines 14 of the 15 out-of-scope questions, and the gate does not catch the
   one it answers, so with Groq the gate only saves those 9 LLM calls;
 - costs nothing on confident queries, because the app waits for the router (p50 0.64 s, running alongside
   retrieval) only when the rerank score is low.
@@ -401,6 +407,25 @@ dev. On the test split the gate:
 These end-to-end gate numbers are computed from the cached test answers by
 [eval/stair_gate.py](eval/stair_gate.py). The gate runs before generation and changes nothing else, so the
 result is exact, not an estimate.
+
+### A second judge for the offline runs
+
+The main judge and the offline model are both Qwen models, so gpt-oss-20b graded the offline answers to all 77
+answerable questions as well.
+
+<!-- JUDGES:START -->
+| Judge | v1 fully correct | v2 fully correct | Difference | 95% confidence interval | p-value |
+|---|---|---|---|---|---|
+| qwen3.8-27b | 58.4% | 57.1% | -1.3 points | -13.0 to +10.4 | 1.000 |
+| gpt-oss-20b | 77.9% | 87.0% | +9.1 points | -1.3 to +19.5 | 0.143 |
+
+The two judges agree on 75.3% of the 154 answers (77 questions, two pipelines). Cohen's kappa is 0.45.
+<!-- JUDGES:END -->
+
+The Qwen judge is the stricter one, so there is no sign that it favours its own family. How many answers count as
+fully correct depends a lot on the judge. The conclusion does not: neither judge finds a clear difference in fully
+correct answers between v1 and v2 offline. Both find that v2 gives more answers that are at least partly correct (98.7%
+against 85.7% with the first judge, 97.4% against 88.3% with the second, p = 0.039).
 
 ### Reproduce
 
@@ -523,11 +548,18 @@ tests/            unit tests (parser, chunker, retrieval, RAG logic, agents, MCP
   0.15 GB per question in the test run, and has no setting to limit it. Echo-Sight reloads the local model every
   10 model calls so an 8 GB laptop doesn't run out. That is every 10 questions in the default mode and more often
   with `--agent` or `--graph`. A question asked during a reload waits a few seconds longer.
+- **Offline, use the default mode.** `--graph` runs with the local 4B model but declines too much: in a small check
+  it declined all three answerable questions, because the 4B model rejects good drafts when it acts as the
+  verifier. `--agent` answered both of its test questions offline, but left out the citations.
 - **One document.** The parser relies on this PDF's font styles. A different handbook would need its
   heading styles mapped, or the PDF's structure tags read instead.
 - **Small test set.** With 77 answerable test questions, differences of 2 to 3 points between
   configurations are within noise. The ablation shows which changes matter, not exact gains.
-- **Automated judging.** Answer accuracy and faithfulness come from an LLM judge, not human graders.
+- **Automated judging.** Answer accuracy and faithfulness come from an LLM judge, not human graders. A second judge
+  marked many more of the offline answers fully correct, so compare modes within one judge and don't read a single
+  percentage as exact.
+- **Offline answers can open with the wrong word.** 3 of the 92 offline answers (a056, a089 and a113) start with
+  "Yes" when the rest of the answer says no.
 - **A rerank-score gate alone doesn't work.** The cross-encoder gives very low scores to everyday-language
   questions even when the right passage ranks first. On dev, any threshold that refused meaningful
   out-of-scope traffic also refused about 1 in 16 answerable questions. Combined with the STAIR router
