@@ -120,7 +120,7 @@ def test_ctrl_c_during_an_answer_stops_speech_and_returns_to_the_prompt(monkeypa
     assert speaker.stopped == 1 and "You can appeal." in speaker.said
 
 
-@pytest.mark.parametrize("questions, calls, reloads", [(9, 1, 0), (10, 1, 1), (6, 4, 2)])     # 4 calls: graph mode
+@pytest.mark.parametrize("questions, calls, reloads", [(2, 2, 0), (3, 2, 1), (6, 4, 3)])     # 2 calls: rewrite and answer; 4: graph mode
 def test_long_offline_sessions_free_the_local_models_memory(monkeypatch, questions, calls, reloads):
     assistant, freed = FakeAssistant(["Yes."] * questions, "ollama", calls), []
 
