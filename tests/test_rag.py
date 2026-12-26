@@ -1,5 +1,6 @@
 from types import SimpleNamespace
 
+import httpx
 import openai
 
 from echosight.chunking import Chunk
@@ -124,7 +125,7 @@ def test_the_search_also_gets_the_question_as_a_rule_and_the_answer_does_not():
 
 
 def test_without_a_usable_rule_the_search_has_only_the_question():
-    offline = openai.APIConnectionError(request=None)
+    offline = openai.APIConnectionError(request=httpx.Request("POST", "http://localhost"))
     for reply in ("", "Can my friend stay over?", offline):
         assert as_rule(Rewriter(reply), "can my friend stay over") is None
 
