@@ -8,7 +8,8 @@ import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 
-from openai import APIError, BadRequestError, InternalServerError, OpenAI, RateLimitError
+import httpx
+from openai import APIConnectionError, APIError, BadRequestError, InternalServerError, OpenAI, RateLimitError
 
 from echosight.config import PROVIDERS, LLMConfig
 
@@ -175,6 +176,8 @@ class LLM:
             if getattr(error, "code", None) != "json_validate_failed":
                 raise
             parts = []
+        except httpx.TransportError as error:       # the connection broke after the reply had started
+            raise APIConnectionError(request=httpx.Request("POST", self.cfg.base_url)) from error
         return Completion(
             text="".join(parts).strip(),
             ttft_s=ttft,

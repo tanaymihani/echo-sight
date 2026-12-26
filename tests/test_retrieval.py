@@ -17,6 +17,9 @@ CHUNKS = (passage(0, "Possession of an incendiary device is prohibited."),
           passage(2, "Appeals are due within five business days."))
 
 
+SAVED = [["can i have fireworks", "are sparklers ok"], ["can my friend stay over"], []]
+
+
 class FakeEmbedder:
     """Each text's vector is written down here, so the test decides what is close to what."""
     VECTORS = {"can i have fireworks": (1, 0, 0), "are sparklers ok": (0.8, 0.6, 0), "can my friend stay over": (0, 1, 0),
@@ -32,13 +35,48 @@ class FakeEmbedder:
 def question_index(monkeypatch, tmp_path):
     monkeypatch.setattr(index, "INDEX_DIR", tmp_path)
     monkeypatch.setattr(index, "embedder", lambda name: FakeEmbedder())
-    return QuestionIndex(RetrievalConfig(), [["can i have fireworks", "are sparklers ok"], ["can my friend stay over"], []])
+    return QuestionIndex(RetrievalConfig(), SAVED)
 
 
 def test_a_passage_counts_as_its_closest_saved_question(question_index):
     found = question_index.search("firecrackers in my room?", 3)
     assert [i for i, _ in found] == [0, 1]                 # the passage without saved questions is never returned
     assert found[0][1] == pytest.approx(0.9)
+
+
+def test_an_interrupted_build_is_finished_by_the_next_start(monkeypatch, tmp_path):
+    class Interrupted(FakeEmbedder):
+        def encode(self, texts, **_):
+            raise KeyboardInterrupt
+
+    monkeypatch.setattr(index, "INDEX_DIR", tmp_path)
+    monkeypatch.setattr(index, "embedder", lambda name: Interrupted())
+    with pytest.raises(KeyboardInterrupt):
+        QuestionIndex(RetrievalConfig(), SAVED)
+    monkeypatch.setattr(index, "embedder", lambda name: FakeEmbedder())
+    assert len(QuestionIndex(RetrievalConfig(), SAVED).vectors) == 3
+
+    def half_written(self, **_):
+        raise KeyboardInterrupt
+
+    with monkeypatch.context() as patch:
+        patch.setattr("chromadb.api.models.Collection.Collection.add", half_written)
+        with pytest.raises(KeyboardInterrupt):
+            QuestionIndex(RetrievalConfig(), SAVED, rebuild=True)
+    assert len(QuestionIndex(RetrievalConfig(), SAVED).vectors) == 3
+
+
+def test_models_on_disk_are_loaded_without_asking_the_internet():
+    asked = []
+
+    def load(name, local_files_only=False, device=None):
+        asked.append(local_files_only)
+        if local_files_only and name == "new":
+            raise FileNotFoundError(name)
+        return name
+
+    assert index.from_disk_first(load, "known", device="cpu") == "known" and asked == [True]
+    assert index.from_disk_first(load, "new", device="cpu") == "new" and asked == [True, True, False]
 
 
 def test_saved_questions_belong_to_the_exact_text_of_a_passage():

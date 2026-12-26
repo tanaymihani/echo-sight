@@ -26,7 +26,7 @@ used once. See [Evaluation](#evaluation) for how they were made and graded.
 | Needed evidence in all the passages the model gets (4 then, 8 now) | 48.0% | **85.4%** | +37.4 (+29.0 to +45.7) |
 | Offline: right answer or right refusal | 51.9% | **67.5%** | +15.6 (+8.1 to +23.1) |
 | Offline: answerable questions fully correct | 45.5% | **66.7%** | +21.2 (+12.9 to +29.5) |
-| Offline: answers that say something wrong | 29.5% | **16.7%** |  |
+| Offline: answers that contradict the Code | 29.5% | **16.7%** |  |
 | Offline: answerable questions wrongly declined | 4.5% | **0.0%** |  |
 | Offline: out-of-scope questions declined | **82.1%** | 71.4% |  |
 | Offline: first spoken sentence (median, 8 practice questions) | **5.9 s** | 14.9 s |  |
@@ -35,14 +35,18 @@ used once. See [Evaluation](#evaluation) for how they were made and graded.
 What this shows:
 
 - **Offline, many more answers are right.** 67.5% against 51.9% (p < 0.001, also after correcting for the two answer
-  comparisons planned). 34 questions went from wrong to right and 9 from right to wrong.
-- **Search made the difference.** Before the update the model got none of the text it needed for 45% of the answerable
-  questions. Now that is 9%.
+  comparisons planned). 34 questions went from wrong to right and 9 from right to wrong. Questions on one topic are related;
+  counted by topic, the gain is between 7.2 and 24.3 points.
+- **The model gets the text it needs far more often.** Before the update it got none of it for 45% of the answerable
+  questions. Now that is 9%. Part of this is simply reading eight passages. The better search is the larger part: with eight
+  passages the old search would have found 63.1% of the needed evidence, and the new one finds 85.4%. The test does not say
+  how many right answers each part brought.
 - **It declines out-of-scope questions a little less often.** 20 of 28, against 23 before. That is not a clear difference
   (p = 0.38), but it goes the wrong way.
 - **Offline, the listener waits longer.** The first sentence starts after about 15 seconds instead of 6 on an 8 GB laptop.
-  Rewriting the question takes 5.6 of those seconds, and there is more to read. After 4 seconds without a word of the
-  answer, the app says "One moment, I'm looking that up."
+  Rewriting the question takes 5.6 of those seconds, and there is more to read. That is for the first question of a session.
+  Later ones take one more model call, in both versions, because they are first read in the light of the conversation. After
+  4 seconds without a word of the answer, the app says "One moment, I'm looking that up."
 - **The default mode is still being tested on these questions.** Groq's free limit is about 100 answers a day, and both
   versions have to answer all 160. Its results will be added here when that is done.
 
@@ -380,9 +384,15 @@ set was made to be fairer ([eval/data/questions_2.jsonl](eval/data/questions_2.j
   experiment was run on this set. They are used once.
 
 Answers are graded against the points. The judge model (qwen3.8-27b) only says which points an answer states and whether it
-says anything wrong. It is not told which points are required or which version wrote the answer. An answer is right when it
-states every required point and nothing wrong. As a check, another model (Claude) graded 34 practice answers without seeing
-the judge's verdicts or which version wrote them. The two agreed on 32 (Cohen's kappa 0.88).
+contradicts one. It is not told which points are required or which version wrote the answer. An answer is right when it
+states every required point and contradicts none. An invented extra detail does not count against it, and these numbers do
+not show how often that happens.
+
+The judge was checked twice by another model (Claude), which saw neither its verdicts nor which version wrote an answer
+([both checks](eval/results/new_questions/judge_checks.md)). On 38 practice answers the two agreed on 36 (Cohen's kappa 0.89).
+On the 43 test questions whose result changed, the check found 30 right answers now and 10 before, and the judge 34 and 9.
+No person has graded answers yet. The judge and the offline model are both Qwen models, so a second judge from another family
+is grading the offline test as well. Its result will be added here.
 
 These are still not questions from real students, and that is the set's main limit.
 
@@ -461,14 +471,15 @@ The December 2026 search was chosen on 130 answerable practice questions: 79 fro
 What the practice questions show:
 
 - **The re-ranker was hiding the right passage.** While it had the last word, the saved everyday questions added only 1.5
-  points. With the re-ranker as one vote among the searches, the same saved questions added 8.5.
+  points. With the re-ranker as one vote among the searches, they added 8.2 (from 71.4% to 79.6%).
 - **All of the gain is on everyday questions.** On those, the needed evidence in the top 4 went from 40.2% to 75.2%. On the
   first set's practice questions it stayed at 91.1%.
 - **The re-ranker matters little now.** Without it the result is about the same. It stays because the optional scope gate
   needs its score.
 - **Bigger or newer models were not worth it.** Four other embedding models mostly found more on their own, but made no clear
   difference once the rankings were combined. A newer re-ranker (gte-reranker-modernbert-base) did better than the old one
-  when it had the last word, but not better than the votes, and it was several times slower.
+  when it had the last word, but not better than the votes, and it was several times slower
+  ([numbers](eval/results/new_questions/other_models.md)).
 - **Eight passages looked better than four.** The offline model got 70.5% of the 61 new practice questions right with eight,
   against 60.7% with four. That was not yet a clear difference (p = 0.15), so the test had to decide. Four other ways to
   word the answer prompt gave 55.7% to 65.6% and were not adopted ([all of them](eval/results/new_questions/answers_practice.md)).
@@ -503,7 +514,7 @@ reranking to routed sections cost 14–15 points of Hit@1. Using the route only 
 reranker is unsure cost 2.5–5 points. None of these were adopted. Only 1 of 92 router outputs was rejected
 as an invalid section.
 
-**As a scope check, it works.** When the router finds no relevant section *and* the top rerank score is
+**As a scope check, it worked on the first question set.** When the router finds no relevant section *and* the top rerank score is
 below 0.05, `--stair` refuses without calling the LLM. Both conditions and the threshold were chosen on
 dev. On the test split the gate:
 
@@ -512,6 +523,10 @@ dev. On the test split the gate:
   one it answers, so with Groq the gate only saves those 9 LLM calls;
 - costs nothing on confident queries, because the app waits for the router (p50 0.64 s, running alongside
   retrieval) only when the rerank score is low.
+
+**It is not tested on everyday questions.** Their rerank scores are almost always low, also when the right passage is found:
+128 of the 132 answerable test questions of the second set are below 0.05. There the router decides alone, and it may refuse
+questions that the app could answer. Treat `--stair` as an experiment.
 
 These end-to-end gate numbers are computed from the cached test answers by
 [eval/stair_gate.py](eval/stair_gate.py). The gate runs before generation and changes nothing else, so the
@@ -570,7 +585,7 @@ python eval/search_experiments.py rewrite --splits dev dev2 test2      # questio
 python eval/search_experiments.py run --save search_practice           # every search idea on the practice questions
 python eval/answer_variants.py passages --split test2 --search default      # what the model is given, before the update
 python eval/answer_variants.py passages --split test2 --search rewrite      # and now
-python eval/answer_variants.py evidence --split test2 --runs default rewrite.k8 rewrite --save final_search
+python eval/answer_variants.py evidence --split test2 --runs default rewrite.k8 rewrite default.k8 --save final_search
 python eval/answer_variants.py answer --split test2 --runs default.current rewrite.current.k8      # offline answers
 python eval/point_judge.py grade test2.default.current test2.rewrite.current.k8 --split test2
 python eval/point_judge.py report test2.default.current test2.rewrite.current.k8 --split test2 --save final_offline
@@ -600,7 +615,7 @@ python app.py               # first run downloads the embedding and reranking mo
 | `python app.py --provider ollama` | Fully offline: `brew install ollama && ollama pull qwen3.5:4b` first |
 | `python app.py -q "Can I appeal?"` | Answer one question and exit |
 | `python app.py --mute -v` | Text only, with the second wording the search used and the timings |
-| `python app.py --stair` | Add the STAIR table-of-contents scope gate (see [STAIR](#stair-table-of-contents-routing)) |
+| `python app.py --stair` | Experiment: refuse questions that fit no section of the table of contents (see [STAIR](#stair-table-of-contents-routing)) |
 | `python app.py --agent` | Tool use: the model calls `search_code` / `read_section` itself before answering |
 | `python app.py --graph` | Multi-agent mode: planner, tools, answerer and verifier, with retries (see [Multi-agent mode](#multi-agent-mode-langgraph)) |
 | `python -m echosight.mcp_server` | Serve `search_code` / `read_section` to other AI apps over MCP (see below) |
@@ -669,13 +684,15 @@ tests/            unit tests (parser, chunker, retrieval, RAG logic, agents, MCP
   uses the example "Will I get in trouble?", worded like one test question (a089). The agent prompt uses a
   neutral example instead. In the four-arm comparison, the one-step, v2 and multi-agent modes use the standard
   prompt, so that one question could favour them over the tool-calling agent.
-- **Offline is slow to start.** The first sentence takes about 15 seconds on an 8 GB laptop. That is the price of the better
-  answers: `RetrievalConfig(rewrite=False)` saves more than 5 of those seconds, but the search then finds less for everyday
-  questions (73.5% of the needed evidence in the top 8 instead of 82.7%, on the second set's practice questions).
+- **Offline is slow to start.** The first sentence takes about 15 seconds on an 8 GB laptop, and longer when there already is
+  a conversation. That is the price of the better answers. `RetrievalConfig(rewrite=False)` saves more than 5 of those
+  seconds, but the search then finds less for everyday questions (73.5% of the needed evidence in the top 8 instead of
+  82.7%, on the second set's practice questions).
 - **Offline mode and memory.** On Apple silicon, Ollama 0.40 keeps every prompt it has seen in memory, about
   0.15 GB each in the test run, and has no setting to limit it. Echo-Sight reloads the local model every
-  6 model calls so an 8 GB laptop doesn't run out. A question takes two calls, so that is every 3 questions, and more
-  often with `--agent` or `--graph`. A question asked during a reload waits a few seconds longer.
+  6 model calls so an 8 GB laptop doesn't run out. A question takes two calls, or three once there is a conversation, so
+  that is every 2 to 3 questions, and more often with `--agent` or `--graph`. A question asked during a reload waits a few
+  seconds longer.
 - **Offline, use the default mode.** `--graph` runs with the local 4B model but declines too much: in a small check
   it declined all three answerable questions, because the 4B model rejects good drafts when it acts as the
   verifier. `--agent` answered both of its test questions offline, but left out the citations.
@@ -687,8 +704,8 @@ tests/            unit tests (parser, chunker, retrieval, RAG logic, agents, MCP
   configurations are within noise. The second set has 132, and its intervals are still about 8 points either way.
 - **Automated judging.** Answers are graded by an LLM judge, not by people. On the first set a second judge
   marked many more of the offline answers fully correct, so compare modes within one judge and don't read a single
-  percentage as exact. On the second set the judge works from a checklist of points. Its verdicts matched an independent
-  check on 32 of 34 answers.
+  percentage as exact. On the second set the judge works from a checklist of points. Its verdicts matched another model's
+  on 36 of 38 answers.
 - **Offline answers can open with the wrong word.** 3 of the 92 offline answers (a056, a089 and a113) start with
   "Yes" when the rest of the answer says no.
 - **A rerank-score gate alone doesn't work.** The cross-encoder gives very low scores to everyday-language

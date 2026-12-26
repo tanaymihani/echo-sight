@@ -80,14 +80,15 @@ SEARCHES = {"default": (FIRST_SEARCH, None), "votes": (RetrievalConfig(), None),
             "rewrite": (RetrievalConfig(), "ollama"), "hosted": (RetrievalConfig(), "groq")}
 
 
-def save_passages(split: str, name: str, k: int) -> None:
-    """The first k passages for every question, once it has been rewritten (eval/search_experiments.py rewrite)."""
+def save_passages(split: str, name: str, k: int, rest: bool = False) -> None:
+    """The first k passages for every question, once it has been rewritten (eval/search_experiments.py rewrite). With
+    rest, a question that got no usable rewrite is searched on its own, as the app does."""
     from echosight.retrieval import Retriever
     from search_experiments import load_rewrites
     cfg, provider = SEARCHES[name]
     path, rules = passages_path(split, name), load_rewrites(provider) if provider else {}
     out = json.loads(path.read_text()) if path.exists() else {}
-    todo = [q for q in load_questions(split) if q["id"] not in out and (not provider or q["question"] in rules)]
+    todo = [q for q in load_questions(split) if q["id"] not in out and (not provider or rest or q["question"] in rules)]
     retriever = Retriever(cfg) if todo else None
     for q in todo:
         hits = retriever.search(q["question"], k, also=rules.get(q["question"]))
@@ -178,11 +179,12 @@ def main():
     parser.add_argument("--model")
     parser.add_argument("--k", type=int, default=4, help="passages given to the model")
     parser.add_argument("--limit", type=int)
+    parser.add_argument("--rest", action="store_true", help="for passages: also the questions that got no usable rewrite")
     parser.add_argument("--save", help="for evidence: also write it to this name in eval/results/new_questions")
     args = parser.parse_args()
     NEW_RESULTS.mkdir(parents=True, exist_ok=True)
     if args.command == "passages":
-        save_passages(args.split, args.search, 8)
+        save_passages(args.split, args.search, 8, args.rest)
     elif args.command == "evidence":
         evidence(args.split, args.runs, args.save)
     else:

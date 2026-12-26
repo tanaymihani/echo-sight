@@ -167,6 +167,22 @@ def test_only_local_models_are_reloaded_to_free_memory(monkeypatch):
                     ("http://localhost:11434/api/generate", {"model": "qwen3.5:4b"})]
 
 
+@pytest.mark.parametrize("broken", [httpx.RemoteProtocolError("peer closed connection"), httpx.ReadTimeout("timed out")])
+def test_a_connection_that_breaks_during_a_reply_is_reported_like_any_other(broken):
+    from openai import APIConnectionError
+
+    class Dropped(FakeCompletions):
+        def create(self, **request):
+            raise_later = broken
+            def events():
+                yield type("Event", (), {"usage": None, "choices": []})()
+                raise raise_later
+            return events()
+
+    with pytest.raises(APIConnectionError):                 # the app explains this one instead of ending with a traceback
+        llm_with(Dropped([])).chat([{"role": "user", "content": "hi"}])
+
+
 def test_side_jobs_go_to_the_providers_small_model_which_gives_up_quickly():
     groq = LLM(LLMConfig(provider="groq", model="openai/gpt-oss-120b", base_url=PROVIDERS["groq"]["base_url"], api_key="k"))
     small = groq.small()

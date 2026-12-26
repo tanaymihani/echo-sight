@@ -17,7 +17,7 @@ from rank_bm25 import BM25Okapi
 from echosight.chunking import Chunk
 from echosight.config import DEVICE, RetrievalConfig
 from echosight.document import normalize, spoken_title
-from echosight.index import QuestionIndex, VectorIndex, load_chunks, quiet_model_loading
+from echosight.index import QuestionIndex, VectorIndex, from_disk_first, load_chunks, quiet_model_loading
 
 STOPWORDS = set("""
 a about above after again against all am an and any are as at be because been before being below between both
@@ -73,7 +73,7 @@ class BM25Index:
 def cross_encoder(model_name: str):
     from sentence_transformers import CrossEncoder
     quiet_model_loading()
-    return CrossEncoder(model_name, device=DEVICE)
+    return from_disk_first(CrossEncoder, model_name, device=DEVICE)
 
 
 @dataclass

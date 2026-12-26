@@ -71,11 +71,14 @@ def wants_source(text: str) -> bool:
 
 def read_source(speaker: Speaker, answer: Answer) -> None:
     """Read out the passages an answer is based on, word for word, so nobody has to take the answer on trust."""
-    if not answer.cited:
-        message = "The last answer did not come from a section of the Code, so there is nothing to read."
-        print(f"\n{message}")
-        speaker.say(message)
-    for hit in answer.cited:
+    passages = answer.cited
+    if not passages:                        # a refusal, or the model left out the citation
+        passages = [] if answer.refused else answer.hits[:1]
+        note = ("The last answer did not name its section. This is the one that fits your question best." if passages else
+                "The last answer did not come from a section of the Code, so there is nothing to read.")
+        print(f"\n{note}")
+        speaker.say(note)
+    for hit in passages:
         print(f"\nFrom {hit.citation}:\n{hit.chunk.text}")
         speaker.say(f"From {hit.citation}. {spoken_passage(hit.chunk.text)}")
 

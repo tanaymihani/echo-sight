@@ -28,8 +28,8 @@ HYBRID = replace(BGE_BASE, mode="hybrid")
 RERANKED = replace(HYBRID, reranker="cross-encoder/ms-marco-MiniLM-L-6-v2")
 assert RERANKED == FIRST_SEARCH, "the app until December 2026"
 QUESTIONS = replace(RERANKED, passage_questions=True)
-FINAL = replace(QUESTIONS, rerank_votes=True)
-assert replace(FINAL, rewrite=True, top_k=8) == RetrievalConfig(), "FINAL should match the app's search, without its model call"
+VOTES = replace(QUESTIONS, rerank_votes=True)
+assert replace(VOTES, rewrite=True, top_k=8) == RetrievalConfig(), "VOTES should match the app's search, without its model call"
 
 ABLATION = [
     ("v2 parsing + heading-aware chunks", START),
@@ -38,12 +38,12 @@ ABLATION = [
     ("bge-base-en-v1.5 embeddings", BGE_BASE),
     ("BM25 only", replace(BGE_BASE, mode="bm25")),
     ("hybrid: bge-base + BM25 (RRF)", HYBRID),
-    ("+ ms-marco-MiniLM-L-6 reranker", RERANKED),
-    ("+ everyday questions saved for each passage", QUESTIONS),
-    ("+ reranker as one vote (final)", FINAL),
+    ("+ ms-marco-MiniLM-L-6 reranker (final)", RERANKED),        # final until December 2026: update_readme.py reads this row
     ("alt: bge-reranker-base instead", replace(HYBRID, reranker="BAAI/bge-reranker-base")),
-    ("alt: reranked, 400-char chunks", replace(RERANKED, chunk_size=400)),
-    ("alt: reranked, 1200-char chunks", replace(RERANKED, chunk_size=1200)),
+    ("alt: final with 400-char chunks", replace(RERANKED, chunk_size=400)),
+    ("alt: final with 1200-char chunks", replace(RERANKED, chunk_size=1200)),
+    ("December 2026: final + saved everyday questions", QUESTIONS),
+    ("December 2026: ... and the reranker as one vote", VOTES),
 ]
 
 

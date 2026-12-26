@@ -116,7 +116,9 @@ class Listener:
 
     def __init__(self, model: str = "base.en"):
         from faster_whisper import WhisperModel
-        self.model = WhisperModel(model, device="cpu", compute_type="int8")
+
+        from echosight.index import from_disk_first
+        self.model = from_disk_first(WhisperModel, model, device="cpu", compute_type="int8")
 
     def listen(self) -> str:
         import numpy as np

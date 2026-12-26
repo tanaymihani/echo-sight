@@ -166,8 +166,20 @@ def test_read_me_that_section_reads_the_cited_passages_word_for_word(monkeypatch
 
 
 def test_read_me_that_section_after_a_refusal_says_there_is_none(monkeypatch):
-    speaker = run_app(monkeypatch, FakeAssistant(["I couldn't find that."]), ["How is the food?", "read the source", ""])
-    assert any("nothing to read" in s for s in speaker.said)
+    assistant = FakeAssistant([])
+    assistant.ask = lambda question, on_text=None, history=None: Answer(question, "I couldn't find that.", [hit("NOISE", "Loud sound.")],
+                                                                        refused=True)
+    speaker = run_app(monkeypatch, assistant, ["How is the food?", "read the source", ""])
+    assert any("nothing to read" in s for s in speaker.said) and not any("Loud sound" in s for s in speaker.said)
+
+
+def test_read_me_that_section_after_an_answer_without_citation_reads_the_best_passage_and_says_so(monkeypatch):
+    vaping, noise = hit("SMOKING", "Vaping is prohibited."), hit("NOISE", "Loud sound.")
+    assistant = FakeAssistant([])
+    assistant.ask = lambda question, on_text=None, history=None: Answer(question, "No, you can't.", hits=[vaping, noise])
+    speaker = run_app(monkeypatch, assistant, ["Can I vape inside?", "read the source", ""])
+    assert any("did not name its section" in s for s in speaker.said)
+    assert "From Smoking, page 8. Vaping is prohibited." in speaker.said and not any("Loud sound" in s for s in speaker.said)
 
 
 @pytest.mark.parametrize("text, expected", [

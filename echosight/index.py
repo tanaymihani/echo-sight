@@ -39,11 +39,23 @@ def quiet_model_loading() -> None:
     logging.disable_progress_bar()
 
 
+def from_disk_first(load, name: str, **options):
+    """Load a model without asking the internet when its files are already here. Offline, that question alone is retried
+    for two minutes, and a voice app is silent meanwhile."""
+    try:
+        return load(name, local_files_only=True, **options)
+    except (OSError, RuntimeError):         # not downloaded yet, or only in part
+        return load(name, **options)
+
+
 @lru_cache(maxsize=4)
 def embedder(model_name: str):
+    from huggingface_hub import try_to_load_from_cache
     from sentence_transformers import SentenceTransformer
     quiet_model_loading()
-    return SentenceTransformer(model_name, device=DEVICE)
+    if not isinstance(try_to_load_from_cache(model_name, "modules.json"), str):
+        return SentenceTransformer(model_name, device=DEVICE)       # from disk without it, the vectors would be wrong
+    return from_disk_first(SentenceTransformer, model_name, device=DEVICE)
 
 
 def _collection_name(cfg: RetrievalConfig) -> str:
@@ -52,14 +64,15 @@ def _collection_name(cfg: RetrievalConfig) -> str:
 
 
 def _collection(name: str, model_name: str, ids: list[str], texts: list[str], extra: dict, rebuild: bool):
-    """A Chroma collection of these texts' embeddings, built again only when the model or a text has changed."""
+    """A Chroma collection of these texts' embeddings, built again only when the model or a text has changed, or when an
+    earlier build was interrupted."""
     client = chromadb.PersistentClient(str(INDEX_DIR / "chroma"), Settings(anonymized_telemetry=False))
     fingerprint = hashlib.sha1("\x00".join([model_name, *texts]).encode()).hexdigest()
     collection = client.get_or_create_collection(name, metadata={"hnsw:space": "cosine"})
-    if rebuild or (collection.metadata or {}).get("fingerprint") != fingerprint:
+    if rebuild or (collection.metadata or {}).get("fingerprint") != fingerprint or collection.count() != len(texts):
+        vectors = embedder(model_name).encode(texts, normalize_embeddings=True, batch_size=32)
         client.delete_collection(name)
         collection = client.create_collection(name, metadata={"hnsw:space": "cosine", "fingerprint": fingerprint})
-        vectors = embedder(model_name).encode(texts, normalize_embeddings=True, batch_size=32)
         collection.add(ids=ids, embeddings=vectors.tolist(), **extra)
     return collection
 

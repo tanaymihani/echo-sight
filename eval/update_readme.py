@@ -192,7 +192,7 @@ def new_questions_section(evidence, modes: list[tuple[str, dict, dict | None]]) 
     """The second question set: the version until December 2026 against the one now, on the locked test questions."""
     if not evidence or not modes:
         return []
-    before, given, four = evidence["rows"]                # 4 passages then, 8 now, and the best 4 of those 8
+    before, given, four = evidence["rows"][:3]            # 4 passages then, 8 now, and the best 4 of those 8
     changes = evidence["comparisons"]
     total = modes[0][1]["runs"][0]["n"]
     lines = [f"**Everyday questions**: {total} test questions ({evidence['questions']} answerable, "
@@ -212,7 +212,7 @@ def new_questions_section(evidence, modes: list[tuple[str, dict, dict | None]]) 
         c = next(iter(result["comparisons"].values()))
         row(f"{label}: right answer or right refusal", old["overall"], new["overall"], change=c["overall"])
         row(f"{label}: answerable questions fully correct", old["right"], new["right"], change=c["answerable"])
-        row(f"{label}: answers that say something wrong", old["wrong"], new["wrong"], best=min)
+        row(f"{label}: answers that contradict the Code", old["wrong"], new["wrong"], best=min)
         row(f"{label}: answerable questions wrongly declined", old["false_refusal"], new["false_refusal"], best=min)
         row(f"{label}: out-of-scope questions declined", old["oos_refusal"], new["oos_refusal"])
         if speed:
