@@ -29,7 +29,7 @@ used once. See [Evaluation](#evaluation) for how they were made and graded.
 | Offline: answers that contradict the Code | 29.5% | **16.7%** |  |
 | Offline: answerable questions wrongly declined | 4.5% | **0.0%** |  |
 | Offline: out-of-scope questions declined | **82.1%** | 71.4% |  |
-| Offline: first spoken sentence (median, 8 practice questions) | **5.9 s** | 14.9 s |  |
+| Offline: first spoken sentence (median, 8 practice questions in conversations) | **9.8 s** | 13.5 s |  |
 <!-- NEW:END -->
 
 What this shows:
@@ -43,10 +43,11 @@ What this shows:
   how many right answers each part brought.
 - **It declines out-of-scope questions a little less often.** 20 of 28, against 23 before. That is not a clear difference
   (p = 0.38), but it goes the wrong way.
-- **Offline, the listener waits longer.** The first sentence starts after about 15 seconds instead of 6 on an 8 GB laptop.
-  Rewriting the question takes 5.6 of those seconds, and there is more to read. That is for the first question of a session.
-  Later ones take one more model call, in both versions, because they are first read in the light of the conversation. After
-  4 seconds without a word of the answer, the app says "One moment, I'm looking that up."
+- **Offline, the listener waits longer.** In a conversation on an 8 GB laptop, with each answer heard to its end, the first
+  sentence starts after 13.5 seconds instead of 9.8. The question is rewritten first, and there is more to read. Single waits
+  ran from 10 to 20 seconds, and they grow when other programs fill the memory. After 4 seconds without a word of the answer,
+  the app says "One moment, I'm looking that up." (The speeds in the tables below are for single questions, which are faster:
+  a follow-up is first read in the light of the conversation.)
 - **The default mode is still being tested on these questions.** Groq's free limit is about 100 answers a day, and both
   versions have to answer all 160. Its results will be added here when that is done.
 
@@ -169,7 +170,8 @@ question ──┬────────────────────�
    "physical abuse". Four steps close that gap:
    - *The question is also asked as a rule.* One short model call writes the rule that would settle the question, in policy
      words ("Students who experience physical abuse may request ..."). The guess can be wrong, so it is only used to
-     search, next to the question itself, and the answering model never sees it.
+     search, next to the question itself, and the answering model never sees it. Offline, the model reads the fixed part
+     of this prompt while the app is still speaking, so the listener doesn't wait for it.
    - *Three searches run with both wordings*: BM25 over the words, bge-base-en-v1.5 vectors in Chroma, and the closest of
      923 everyday questions that were written once for the passages
      ([echosight/passage_questions.json](echosight/passage_questions.json)).
@@ -684,18 +686,20 @@ tests/            unit tests (parser, chunker, retrieval, RAG logic, agents, MCP
   uses the example "Will I get in trouble?", worded like one test question (a089). The agent prompt uses a
   neutral example instead. In the four-arm comparison, the one-step, v2 and multi-agent modes use the standard
   prompt, so that one question could favour them over the tool-calling agent.
-- **Offline is slow to start.** The first sentence takes about 15 seconds on an 8 GB laptop, and longer when there already is
-  a conversation. That is the price of the better answers. `RetrievalConfig(rewrite=False)` saves more than 5 of those
-  seconds, but the search then finds less for everyday questions (73.5% of the needed evidence in the top 8 instead of
-  82.7%, on the second set's practice questions).
+- **Offline is slow to start.** The first sentence takes about 13 seconds on an 8 GB laptop. Before December 2026 it took
+  about 10. `RetrievalConfig(rewrite=False)` saves about 2 of those seconds, but the search then finds less for everyday
+  questions (73.5% of the needed evidence in the top 8 instead of 82.7%, on the second set's practice questions).
 - **Offline mode and memory.** On Apple silicon, Ollama 0.40 keeps every prompt it has seen in memory, about
   0.15 GB each in the test run, and has no setting to limit it. Echo-Sight reloads the local model every
-  6 model calls so an 8 GB laptop doesn't run out. A question takes two calls, or three once there is a conversation, so
-  that is every 2 to 3 questions, and more often with `--agent` or `--graph`. A question asked during a reload waits a few
-  seconds longer.
+  6 model calls so an 8 GB laptop doesn't run out. That is about every second question, or more often with `--agent` or
+  `--graph`. It happens while the answer is read out and takes about 12 seconds, so a question asked right after a short
+  answer waits longer.
 - **Offline, use the default mode.** `--graph` runs with the local 4B model but declines too much: in a small check
   it declined all three answerable questions, because the 4B model rejects good drafts when it acts as the
   verifier. `--agent` answered both of its test questions offline, but left out the citations.
+- **Tested one question at a time.** Every test question was asked on its own, so the results say nothing about questions
+  later in a conversation. There the app first rewrites the question so that it makes sense without the ones before it.
+  That can change the meaning of a question that is about something new.
 - **One document.** The parser relies on this PDF's font styles. A different handbook would need its
   heading styles mapped, or the PDF's structure tags read instead.
 - **No questions from real students.** Both question sets were written with AI help. The second one avoids the Code's

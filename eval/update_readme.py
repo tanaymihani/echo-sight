@@ -217,7 +217,7 @@ def new_questions_section(evidence, modes: list[tuple[str, dict, dict | None]]) 
         row(f"{label}: out-of-scope questions declined", old["oos_refusal"], new["oos_refusal"])
         if speed:
             old, new = speed["medians"]["before"], speed["medians"]["now"]
-            row(f"{label}: first spoken sentence (median, {speed['questions']} practice questions)", old["first_sentence_s"],
+            row(f"{label}: first spoken sentence (median, {speed['questions']} practice questions in conversations)", old["first_sentence_s"],
                 new["first_sentence_s"], secs, best=min)
     return lines
 

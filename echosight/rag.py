@@ -57,15 +57,18 @@ def condense(llm: LLM, question: str, history: list[tuple[str, str]]) -> str:
     return llm.chat([{"role": "user", "content": prompt}], max_tokens=400, temperature=0).text or question
 
 
+def rule_messages(question: str) -> list[dict]:
+    titles = "\n".join(dict.fromkeys(section.path[-1] for section in load_sections()))
+    return [{"role": "user", "content": RULE_PROMPT.format(titles=titles, question=question)}]
+
+
 def as_rule(llm: LLM, question: str) -> str | None:
     """The rule that would settle the question, guessed in the Code's own wording, to search with next to the question.
 
     The guess may be wrong and is never shown to the answering model. None when the model gives nothing usable or cannot
     be reached: the search then has only the question."""
-    titles = "\n".join(dict.fromkeys(section.path[-1] for section in load_sections()))
-    prompt = RULE_PROMPT.format(titles=titles, question=question)
     try:
-        rule = llm.chat([{"role": "user", "content": prompt}], max_tokens=400, temperature=0).text
+        rule = llm.chat(rule_messages(question), max_tokens=400, temperature=0).text
     except OpenAIError:
         return None
     return rule if rule and not rule.endswith("?") else None      # a copied question adds nothing
@@ -104,6 +107,17 @@ class EchoSight:
         self.retriever = retriever or Retriever()
         self.llm = llm or LLM()
         self.rewriter = self.llm.small() if getattr(self.retriever.cfg, "rewrite", False) else None
+
+    def read_ahead(self, wanted: Callable[[], bool] = lambda: False) -> None:
+        """Offline: let the model read the fixed start of the rewriting prompt while nobody is waiting for it.
+
+        Ollama can continue a prompt from the point where two earlier ones went separate ways, so it takes two short calls.
+        Every question after them waits about 4 seconds less on an 8 GB laptop, for the same rewriting. Stops between the
+        calls once `wanted` says that a question has come in."""
+        if self.rewriter and self.llm.cfg.provider == "ollama":
+            for question in ("Can I see an example?", "Where do I start?"):
+                if not wanted():
+                    self.rewriter.chat(rule_messages(question), max_tokens=1, temperature=0)
 
     def _out_of_scope(self, hits: list[Hit], timings: dict) -> bool:
         """Refuse before generation when retrieval is not confident (see RetrievalConfig)."""

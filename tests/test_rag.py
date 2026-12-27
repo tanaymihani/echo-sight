@@ -8,7 +8,7 @@ from echosight.document import spoken_title
 from echosight.llm import Completion
 from echosight.prompts import REFUSAL
 from echosight.rag import (EchoSight, as_rule, build_messages, cited_numbers, condense, is_refusal,
-                           is_standard_refusal, strip_citations)
+                           is_standard_refusal, rule_messages, strip_citations)
 from echosight.retrieval import BM25Index, Hit, rrf, tokenize
 
 
@@ -128,6 +128,21 @@ def test_without_a_usable_rule_the_search_has_only_the_question():
     offline = openai.APIConnectionError(request=httpx.Request("POST", "http://localhost"))
     for reply in ("", "Can my friend stay over?", offline):
         assert as_rule(Rewriter(reply), "can my friend stay over") is None
+
+
+def test_reading_ahead_sends_the_fixed_start_of_the_rewriting_prompt_twice_and_only_offline():
+    def prompts(provider, rewrite=True, wanted=lambda: False):
+        llm, retriever = Rewriter(""), FakeRetriever(score=0.9)
+        llm.cfg, retriever.cfg.rewrite = SimpleNamespace(provider=provider), rewrite
+        EchoSight(retriever, llm).read_ahead(wanted)
+        return llm.prompts
+
+    real = rule_messages("can my friend stay over")[0]["content"]
+    fixed = real[:real.index("can my friend stay over")]
+    first, second = prompts("ollama")
+    assert first.startswith(fixed) and second.startswith(fixed)
+    assert first[len(fixed)] != second[len(fixed)]          # they part where the question starts, and not later
+    assert prompts("groq") == prompts("ollama", rewrite=False) == prompts("ollama", wanted=lambda: True) == []
 
 
 def test_low_confidence_retrieval_refuses_without_calling_llm():

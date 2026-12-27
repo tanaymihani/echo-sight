@@ -55,6 +55,13 @@ class FakeAssistant:
         return Answer(question, step, hits=[])
 
 
+class AtOnce(threading.Thread):
+    """A background thread that does its work before start() returns."""
+
+    def start(self):
+        self.run()
+
+
 def run_app(monkeypatch, assistant, typed=(), argv=()):
     """Run the app with typed lines; an exception in `typed` is raised by input()."""
     lines = iter(typed)
@@ -143,13 +150,24 @@ def test_long_offline_sessions_free_the_local_models_memory(monkeypatch, questio
         assistant.llm.calls = 0
 
     assistant.llm.free_prompt_cache = free
-    class AtOnce(threading.Thread):
-        def start(self):
-            self._target()
-
     monkeypatch.setattr(app.threading, "Thread", AtOnce)
     run_app(monkeypatch, assistant, ["A question?"] * questions + [""])
     assert len(freed) == reloads
+
+
+@pytest.mark.parametrize("provider, times", [("ollama", 1), ("groq", 0)])
+def test_the_local_model_reads_ahead_until_a_question_comes(monkeypatch, provider, times):
+    assistant, seen = FakeAssistant(["Yes."], provider), []
+
+    def read_ahead(question_came):
+        assert not question_came()
+        seen.append(question_came)
+        raise APIConnectionError(request=REQUEST)          # a server that is down must not end the app
+
+    assistant.read_ahead = read_ahead
+    monkeypatch.setattr(app.threading, "Thread", AtOnce)
+    speaker = run_app(monkeypatch, assistant, ["A question?", ""])
+    assert "Yes." in speaker.said and len(seen) == times and all(question_came() for question_came in seen)
 
 
 def hit(section, text, page=8):

@@ -121,6 +121,28 @@ def answer_aloud(assistant: EchoSight, speaker: Speaker, question: str, history,
     return answer
 
 
+class Background:
+    """Offline: work for the local model that is done while the app speaks, so that nobody waits for it."""
+
+    def __init__(self, assistant):
+        self.llm, self.read_ahead = assistant.llm, getattr(assistant, "read_ahead", None)      # the agents have no fixed prompt
+        self.question_came = threading.Event()
+
+    def start(self, free_memory: bool) -> None:
+        if self.llm.cfg.provider == "ollama":
+            self.question_came.clear()
+            threading.Thread(target=self.work, args=(free_memory,), daemon=True).start()
+
+    def work(self, free_memory: bool) -> None:
+        if free_memory:
+            self.llm.free_prompt_cache()
+        if self.read_ahead:
+            try:
+                self.read_ahead(self.question_came.is_set)
+            except OpenAIError:          # the next question reports a server that is down
+                pass
+
+
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("-q", "--question", help="answer a single question and exit")
@@ -178,6 +200,8 @@ def main(argv: list[str] | None = None) -> None:
     if not args.stair:      # the first search takes about a second longer; --stair would spend a Groq call on it
         assistant.retriever.search("warm up the search models")
     listener = Listener() if args.voice else None
+    background = Background(assistant)
+    background.start(free_memory=False)
     speaker.say("Echo-Sight is ready. Ask a question about the Code of Student Conduct. "
                 "After an answer, say read me that section to hear the rule itself.")
     history, last = [], None
@@ -197,6 +221,7 @@ def main(argv: list[str] | None = None) -> None:
         if wants_source(question) and last:
             read_source(speaker, last)
             continue
+        background.question_came.set()
         try:
             last = answer_aloud(assistant, speaker, question, history, args.verbose)
         except KeyboardInterrupt:                  # drop this answer and go back to the prompt
@@ -207,8 +232,8 @@ def main(argv: list[str] | None = None) -> None:
             continue
         if not last.refused:
             history.append((question, last.text))
-        if assistant.llm.calls >= LOCAL_REFRESH_EVERY:     # offline: free Ollama's memory while the answer is read out
-            threading.Thread(target=assistant.llm.free_prompt_cache, daemon=True).start()
+        if assistant.llm.calls >= LOCAL_REFRESH_EVERY:
+            background.start(free_memory=True)
     speaker.say("Goodbye.")
     wait_for_speech(speaker)
 
