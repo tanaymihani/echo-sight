@@ -1,4 +1,4 @@
-"""The command line: conflicting flags, plain-language errors, and quitting without a traceback."""
+"""The command line: voice mode, spoken commands, conflicting flags, plain-language errors, and quitting without a traceback."""
 
 import threading
 import time
@@ -13,6 +13,7 @@ from echosight.chunking import Chunk
 from echosight.llm import ConfigError
 from echosight.rag import Answer
 from echosight.retrieval import Hit
+from echosight.voice import MicrophoneError
 
 REQUEST = httpx.Request("POST", "https://api.example.com")
 
@@ -22,8 +23,8 @@ def status_error(kind, status):
 
 
 class FakeSpeaker:
-    def __init__(self, **_):
-        self.said, self.stopped = [], 0
+    def __init__(self, rate=190, enabled=True):
+        self.said, self.stopped, self.rate = [], 0, rate
         FakeSpeaker.last = self
 
     def say(self, text):
@@ -41,11 +42,12 @@ class FakeAssistant:
 
     def __init__(self, script, provider="groq", calls_per_question=1):
         self.script, self.histories, self.calls_per_question = list(script), [], calls_per_question
-        self.llm = SimpleNamespace(cfg=SimpleNamespace(provider=provider, model="some-model"), calls=0,
-                                   free_prompt_cache=lambda: None)
-        self.retriever = SimpleNamespace(search=lambda query: [])
+        cfg = SimpleNamespace(provider=provider, model="some-model", base_url="https://api.example.com/v1")
+        self.llm = SimpleNamespace(cfg=cfg, calls=0, free_prompt_cache=lambda: None)
+        self.retriever, self.asked = SimpleNamespace(search=lambda query: []), []
 
     def ask(self, question, on_text=None, history=None):
+        self.asked.append(question)
         self.histories.append(list(history or []))
         self.llm.calls += self.calls_per_question
         step = self.script.pop(0)
@@ -62,20 +64,26 @@ class AtOnce(threading.Thread):
         self.run()
 
 
-def run_app(monkeypatch, assistant, typed=(), argv=()):
-    """Run the app with typed lines; an exception in `typed` is raised by input()."""
-    lines = iter(typed)
+def replay(script):
+    """A stand-in for input() or the microphone: each call returns the next line, or raises it if it is an exception."""
+    lines = iter(script)
 
-    def fake_input(_prompt=""):
+    def next_line(_prompt=""):
         line = next(lines)
         if isinstance(line, BaseException):
             raise line
         return line
 
+    return next_line
+
+
+def run_app(monkeypatch, assistant, typed=(), argv=(), heard=()):
+    """Run the app with typed lines, or with --voice and what the speech recognition heard."""
     monkeypatch.setattr(app, "Speaker", FakeSpeaker)
+    monkeypatch.setattr(app, "Listener", lambda: SimpleNamespace(listen=replay(heard)))
     monkeypatch.setattr(app, "build_assistant", lambda args: assistant)
-    monkeypatch.setattr("builtins.input", fake_input)
-    app.main(list(argv))
+    monkeypatch.setattr("builtins.input", replay(typed))
+    app.main(["--voice", *argv] if heard else list(argv))
     return FakeSpeaker.last
 
 
@@ -200,9 +208,66 @@ def test_read_me_that_section_after_an_answer_without_citation_reads_the_best_pa
     assert "From Smoking, page 8. Vaping is prohibited." in speaker.said and not any("Loud sound" in s for s in speaker.said)
 
 
-@pytest.mark.parametrize("text, expected", [
-    ("Read me that section", True), ("read the source, please.", True), ("Can you read me the rule?", True),
-    ("could you please read that passage out loud", True), ("Read me the section on guests", False),
-    ("What does the rule say?", False), ("read", False)])
-def test_only_a_plain_request_reads_the_source(text, expected):
-    assert app.wants_source(text) is expected
+@pytest.mark.parametrize("name, texts", {
+    "source": ["Read me that section", "read the source, please.", "Can you read me the rule?", "could you please read that passage out loud"],
+    "repeat": ["repeat", "Say that again.", "Can you repeat that?", "Sorry, what was that?", "Say it again, please."],
+    "slower": ["Slower, please.", "Can you speak more slowly?"],
+    "faster": ["Faster."],
+    "help": ["Help.", "What can I say?"],
+    "thanks": ["Thank you."],
+    "quit": ["Goodbye.", "Good-bye", "stop", "That\u2019s all."],
+    None: ["Read me the section on guests", "What does the rule say?", "read", "What can I do?", "What if I say it again in class?",
+           "What was that rule about guests?", "Do I have to repeat the course?", "How do I exit the housing contract?"]}.items())
+def test_plain_requests_are_commands_and_everything_else_is_a_question(name, texts):
+    assert {text: app.command(text) for text in texts} == dict.fromkeys(texts, name)
+
+
+def test_voice_mode_survives_silence_and_says_what_it_heard(monkeypatch):
+    assistant = FakeAssistant(["You can appeal."])
+    said = run_app(monkeypatch, assistant, heard=["", "", "Can I appeal?", "", "Goodbye."]).said
+    assert assistant.asked == ["Can I appeal?"] and said[-1] == "Goodbye."
+    assert said.index("You asked: Can I appeal?") < said.index("You can appeal.")
+    assert sum("I didn't catch that" in s for s in said) == 2           # after the first silence, and again after the question
+    assert sum("check that the microphone is on" in s for s in said) == 1       # twice in a row
+
+
+def test_spoken_commands_are_not_sent_to_the_model(monkeypatch):
+    assistant = FakeAssistant(["You can appeal."])
+    speaker = run_app(monkeypatch, assistant, heard=["Repeat that.", "Can I appeal?", "Can you repeat that?", "Slower, please.", "Help.", "Thanks.", "Stop."])
+    assert assistant.asked == ["Can I appeal?"] and speaker.rate == 152
+    assert "There is no answer yet. Ask a question first." in speaker.said and app.HELP in speaker.said
+    assert speaker.said.count("You can appeal.") == 3                    # the answer, repeated, and again more slowly
+
+
+def test_without_a_microphone_the_app_goes_on_with_typed_questions(monkeypatch, capsys):
+    assistant = FakeAssistant(["You can appeal."])
+    said = run_app(monkeypatch, assistant, typed=["Can I appeal?", ""], heard=[MicrophoneError("Error querying device -1")]).said
+    assert any("can't use a microphone" in s for s in said) and "You can appeal." in said
+    assert not any("querying device" in s for s in said) and "querying device" in capsys.readouterr().err
+
+
+def test_everything_the_app_says_is_also_printed(monkeypatch, capsys):
+    said = run_app(monkeypatch, FakeAssistant(["You can appeal."]), ["Can I appeal?", "repeat", "help", ""]).said
+    printed = capsys.readouterr().out
+    assert [s for s in said if s not in printed] == []
+
+
+def test_somebody_in_danger_hears_whom_to_call_before_the_answer(monkeypatch):
+    questions = ["Can he be moved? He threatened to hurt me", "Will this hurt my chances?", ""]
+    said = run_app(monkeypatch, FakeAssistant(["Yes, he can.", "It may."]), questions).said
+    assert said.count(app.IN_DANGER) == 1 and said.index(app.IN_DANGER) < said.index("Yes, he can.")
+    assert app.DANGER.search("My friend is dangerously drunk") and app.DANGER.search("she won\u2019t wake up")
+    assert not app.DANGER.search("Is a candle dangerous?")
+
+
+def test_a_slow_start_is_announced(monkeypatch):
+    def slow(_args):
+        time.sleep(0.2)
+        return FakeAssistant([])
+
+    monkeypatch.setattr(app, "LOADING_CUE_S", 0.05)
+    monkeypatch.setattr(app, "Speaker", FakeSpeaker)
+    monkeypatch.setattr(app, "build_assistant", slow)
+    monkeypatch.setattr("builtins.input", replay([""]))
+    app.main([])
+    assert "Still loading" in FakeSpeaker.last.said[0]

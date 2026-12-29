@@ -1,4 +1,10 @@
-from echosight.voice import SentenceStream, Speaker, spoken_passage
+import sys
+import threading
+from types import SimpleNamespace
+
+import pytest
+
+from echosight.voice import Listener, MicrophoneError, SentenceStream, Speaker, spoken_passage
 
 
 def stream(deltas):
@@ -43,3 +49,32 @@ def test_stop_drops_everything_still_queued():
 def test_a_passage_is_read_without_links_and_with_pauses_between_list_items():
     text = "First violation:\n• Disciplinary probation\n• Fine of $100\nSee the policy (https://example.edu/policy7/) for\nmore."
     assert spoken_passage(text) == "First violation: Disciplinary probation. Fine of $100. See the policy for more."
+
+
+def test_a_computer_without_a_voice_goes_on_in_writing(monkeypatch, capsys):
+    def no_voice():
+        raise RuntimeError("eSpeak is not installed")
+
+    monkeypatch.setattr("echosight.voice.shutil.which", lambda _name: None)
+    monkeypatch.setitem(sys.modules, "pyttsx3", SimpleNamespace(init=no_voice))
+    speaker = Speaker()
+    speaker.say("One.")
+    speaker.say("Two.")
+    waiting = threading.Thread(target=speaker.wait, daemon=True)
+    waiting.start()
+    waiting.join(5)
+    assert not waiting.is_alive()                          # it used to wait for ever
+    assert capsys.readouterr().err.count("eSpeak is not installed") == 1
+
+
+def test_a_missing_microphone_is_an_error_the_app_can_explain(monkeypatch):
+    class PortAudioError(Exception):
+        pass
+
+    def no_device(**_):
+        raise PortAudioError("Error querying device -1")
+
+    monkeypatch.setitem(sys.modules, "sounddevice", SimpleNamespace(PortAudioError=PortAudioError, InputStream=no_device))
+    monkeypatch.setattr("builtins.input", lambda _prompt="": "")
+    with pytest.raises(MicrophoneError):
+        Listener.__new__(Listener).listen()                # without loading the speech model

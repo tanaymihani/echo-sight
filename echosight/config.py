@@ -31,14 +31,14 @@ class RetrievalConfig:
     # question in a student's own words can find a rule written in policy words.
     passage_questions: bool = True
     # The reranker is one vote among the searches. If False it decides the final order alone, which works on questions
-    # worded like the Code but buries the right passage for everyday ones (see README).
+    # worded like the Code but buries the right passage for everyday ones (see EVALUATION.md).
     rerank_votes: bool = True
     # Search also with the question rewritten as the rule that would settle it: one short model call per question
     # (echosight/rag.py). The agent modes choose their own search words instead.
     rewrite: bool = True
     top_k: int = 8                     # passages given to the LLM (the agents' search tool returns 4)
     # Optional: refuse without calling the LLM below this rerank score. Off by default because
-    # rerank scores of paraphrased questions overlap with out-of-scope ones (see README).
+    # rerank scores of paraphrased questions overlap with out-of-scope ones (see EVALUATION.md).
     min_score: float | None = None
     # STAIR-style table-of-contents routing (echosight/toc.py), as "provider:model", e.g.
     # "groq:openai/gpt-oss-20b". toc_fusion: "none" uses routing only for the scope gate below,
@@ -70,6 +70,12 @@ class RetrievalConfig:
 FIRST_SEARCH = RetrievalConfig(passage_questions=False, rerank_votes=False, rewrite=False, top_k=4)
 
 
+def ollama_url() -> str:
+    """Ollama's own setting may leave out the http:// and the port, as in OLLAMA_HOST=127.0.0.1."""
+    scheme, _, host = (os.getenv("OLLAMA_HOST") or "localhost").rstrip("/").rpartition("://")
+    return f"{scheme or 'http'}://{host if scheme or ':' in host else host + ':11434'}/v1"
+
+
 # OpenAI-compatible endpoints. Switch with ECHO_LLM_PROVIDER, or point ECHO_LLM_BASE_URL anywhere else.
 PROVIDERS = {
     "groq": {
@@ -79,7 +85,7 @@ PROVIDERS = {
         "small_model": "openai/gpt-oss-20b",        # for rewriting the question: faster, with free limits of its own
     },
     "ollama": {
-        "base_url": os.getenv("OLLAMA_HOST", "http://localhost:11434").rstrip("/") + "/v1",
+        "base_url": ollama_url(),
         "key_env": None,
         "model": "qwen3.5:4b",
     },
@@ -102,12 +108,16 @@ class LLMConfig:
 
     @classmethod
     def from_env(cls, provider: str | None = None, model: str | None = None) -> "LLMConfig":
-        provider = provider or os.getenv("ECHO_LLM_PROVIDER", "groq")
+        """The model, address and key in .env belong to the provider named there: --provider ollama must not ask Ollama for
+        Groq's model."""
+        usual = os.getenv("ECHO_LLM_PROVIDER", "groq")
+        provider = provider or usual
+        own = os.getenv if provider == usual else lambda _name: None
         preset = PROVIDERS.get(provider, {})
         key_env = preset.get("key_env")
         return cls(
             provider=provider,
-            model=model or os.getenv("ECHO_LLM_MODEL") or preset.get("model"),
-            base_url=os.getenv("ECHO_LLM_BASE_URL") or preset.get("base_url"),
-            api_key=os.getenv("ECHO_LLM_API_KEY") or (os.getenv(key_env) if key_env else None),
+            model=model or own("ECHO_LLM_MODEL") or preset.get("model"),
+            base_url=own("ECHO_LLM_BASE_URL") or preset.get("base_url"),
+            api_key=own("ECHO_LLM_API_KEY") or (os.getenv(key_env) if key_env else None),
         )

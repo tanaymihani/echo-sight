@@ -2,7 +2,7 @@ import httpx
 import pytest
 from openai import APIError, BadRequestError
 
-from echosight.config import PROVIDERS, LLMConfig
+from echosight.config import PROVIDERS, LLMConfig, ollama_url
 from echosight.llm import LLM
 
 
@@ -32,6 +32,28 @@ def test_reasoning_settings_per_model():
     assert llm_with(FakeCompletions([]))._reasoning_params() == {"reasoning_effort": "low",
                                                                   "include_reasoning": False}
     assert llm_with(FakeCompletions([]), "qwen/qwen3.8-27b")._reasoning_params() == {"reasoning_effort": "none"}
+
+
+@pytest.mark.parametrize("host, url", [
+    ("", "http://localhost:11434/v1"), ("0.0.0.0", "http://0.0.0.0:11434/v1"), ("127.0.0.1:9000", "http://127.0.0.1:9000/v1"),
+    ("http://localhost:11434", "http://localhost:11434/v1"), ("https://box.example/", "https://box.example/v1")])
+def test_ollamas_own_setting_works_without_http_or_a_port(monkeypatch, host, url):
+    monkeypatch.setenv("OLLAMA_HOST", host)
+    assert ollama_url() == url
+
+
+def test_settings_for_the_usual_provider_are_not_used_for_another(monkeypatch):
+    for name, value in (("PROVIDER", "groq"), ("MODEL", "their-model"), ("BASE_URL", "https://their.example"), ("API_KEY", "their-key")):
+        monkeypatch.setenv(f"ECHO_LLM_{name}", value)
+    assert LLMConfig.from_env() == LLMConfig.from_env("groq") == LLMConfig("groq", "their-model", "https://their.example", "their-key")
+    offline = LLMConfig.from_env("ollama")
+    assert (offline.model, offline.base_url, offline.api_key) == (PROVIDERS["ollama"]["model"], PROVIDERS["ollama"]["base_url"], None)
+    assert LLMConfig.from_env("ollama", "my-model").model == "my-model"
+
+
+def test_the_app_gives_up_sooner_than_an_evaluation():
+    config = LLMConfig(provider="groq", model="m", base_url="https://api.example.com", api_key="k")
+    assert LLM(config, retries=2).client.max_retries == 2 < LLM(config).client.max_retries
 
 
 def test_rejected_optional_parameter_is_dropped_and_remembered():
