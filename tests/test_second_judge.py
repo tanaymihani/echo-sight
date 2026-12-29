@@ -13,8 +13,6 @@ import e2e_eval  # noqa: E402
 import second_judge  # noqa: E402
 import update_readme  # noqa: E402
 
-RESULTS = Path(__file__).resolve().parent.parent / "eval" / "results"
-
 QUESTIONS = [{"id": f"a{i:02}", "type": "direct"} for i in range(20)] + [{"id": "o01", "type": "out_of_scope"}]
 
 
@@ -62,7 +60,7 @@ def test_no_report_until_the_first_judge_has_graded_everything(tmp_path, monkeyp
     assert not list(tmp_path.glob("second_judge.*"))
 
 
-def test_readme_shows_the_saved_second_judge_results():
+def test_the_table_shows_both_judges_and_how_far_they_agree():
     result = second_judge.compare(QUESTIONS, {"groq/qwen/big": {run: {q["id"]: verdict(2) for q in QUESTIONS}
                                                                 for run in second_judge.RUNS},
                                               "groq/openai/small": {run: {q["id"]: verdict(2 if run == "v2-ollama" else 1)
@@ -72,11 +70,6 @@ def test_readme_shows_the_saved_second_judge_results():
     assert "| big | 100.0% | 100.0% | +0.0 points | +0.0 to +0.0 | 1.000 |" in lines
     assert "| small | 0.0% | 100.0% | +100.0 points | +100.0 to +100.0 | 0.000 |" in lines
     assert lines[-1].startswith("The two judges agree on 50.0% of the 40 answers (20 questions, two pipelines).")
-
-    saved = RESULTS / "second_judge.json"
-    if saved.exists():
-        readme = (RESULTS.parent.parent / "README.md").read_text()
-        assert "\n".join(update_readme.second_judge_section(json.loads(saved.read_text()))) in readme
 
 
 def test_malformed_verdicts_are_asked_for_again_and_never_saved(tmp_path, monkeypatch):

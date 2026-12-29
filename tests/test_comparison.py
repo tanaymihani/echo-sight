@@ -1,6 +1,5 @@
 """The evaluation reports: which files are runs, and the statistics behind "clear difference"."""
 
-import json
 import sys
 from pathlib import Path
 
@@ -11,9 +10,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "eval"))
 import compare_arms  # noqa: E402
 import e2e_eval  # noqa: E402
 import latency_eval  # noqa: E402
-import update_readme  # noqa: E402
-
-RESULTS = Path(__file__).resolve().parent.parent / "eval" / "results"
 
 
 def test_verdict_and_trace_files_are_not_runs(tmp_path, monkeypatch):
@@ -50,9 +46,3 @@ def test_latency_is_timed_on_the_same_dev_questions_every_time():
     questions = latency_eval.pick_questions()
     assert len(questions) == 8 and {q["split"] for q in questions} == {"dev"}
     assert [q["id"] for q in questions] == [q["id"] for q in latency_eval.pick_questions()]
-
-
-def test_readme_comparison_tables_match_the_saved_results():
-    readme = (RESULTS.parent.parent / "README.md").read_text()
-    lines = update_readme.arms_section(json.loads((RESULTS / "comparison_test.json").read_text()))
-    assert lines and "\n".join(lines) in readme

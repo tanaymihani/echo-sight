@@ -1,4 +1,4 @@
-"""Regenerate every results table in README.md from eval/results/*.json.
+"""Regenerate every results table in README.md and EVALUATION.md from eval/results/*.json.
 
     python eval/update_readme.py
 """
@@ -8,8 +8,7 @@ import re
 
 from common import RESULTS, ROOT
 
-README = ROOT / "README.md"
-START, END = "<!-- RESULTS:START -->", "<!-- RESULTS:END -->"
+PAGES = ROOT / "README.md", ROOT / "EVALUATION.md"      # each table is a block in one of them
 SYSTEMS = [("v1-ollama", "v1 pipeline<br>(local qwen3.5:4b)"),
            ("v2-ollama", "Echo-Sight offline<br>(local qwen3.5:4b)"),
            ("v2-groq", "Echo-Sight default<br>(Groq gpt-oss-120b)"),
@@ -86,25 +85,24 @@ def answers_section(rows, latency=None) -> list[str]:
     note += " Citation accuracy is computed without a judge. The v1 pipeline does not cite."
     if latency and "agent-groq" in by_run:
         modes = latency["modes"]
-        note += (f" The agent's speed comes from the side-by-side timing under [Multi-agent mode]"
-                 f"(#multi-agent-mode-langgraph), where the default mode took {modes['v2-groq']['total_p50_s']:.1f} s.")
+        note += (f" The agent's speed comes from the side-by-side timing under [Four answer modes compared]"
+                 f"(#four-answer-modes-compared), where the default mode took {modes['v2-groq']['total_p50_s']:.1f} s.")
     return lines + ["", note]
 
 
 def listening_section(listening, e2e) -> list[str]:
     if not listening:
         return []
-    lin, head = listening["Linear listening_180"], listening["Heading navigation_360"]
-    lines = ["**Time until a screen-reader user hears the answer** (median over test questions)", "",
-             "| Approach | Median | 90th percentile |", "|---|---|---|",
-             f"| Listen from the top of the PDF at 180 words/min | {lin['median_s'] / 60:.0f} min | "
-             f"{lin['p90_s'] / 60:.0f} min |",
-             f"| Expert heading navigation at 360 words/min | {head['median_s']:.0f} s | {head['p90_s']:.0f} s |"]
+    lin, head, level = (listening[k] for k in ("Linear listening_180", "Heading navigation_360", "Heading navigation by level_360"))
+    lines = ["| Way to the answer | Median | 90th percentile |", "|---|---|---|",
+             f"| Listen from the top of the PDF at 180 words/min | {lin['median_s'] / 60:.0f} min | {lin['p90_s'] / 60:.0f} min |",
+             f"| Expert at 360 words/min, from heading to heading | {head['median_s']:.0f} s | {head['p90_s']:.0f} s |",
+             f"| Expert at 360 words/min, level by level | {level['median_s']:.0f} s | {level['p90_s']:.0f} s |"]
     for run, label in SYSTEMS[1:]:
         row = next((r for r in e2e or [] if r["run"] == run), None)
         if row and row.get("first_sentence_p50_s"):
-            lines.append(f"| {label.replace('<br>', ' ')}: first spoken sentence | "
-                         f"{row['first_sentence_p50_s']:.1f} s | — |")
+            lines.append(f"| Ask ({listening['asking_s']:.1f} s) and hear the first sentence: {label.replace('<br>', ' ')} | "
+                         f"{listening['asking_s'] + row['first_sentence_p50_s']:.1f} s | — |")
     return lines
 
 
@@ -140,7 +138,7 @@ def arms_section(comparison) -> list[str]:
     """The four-arm table and the pairwise accuracy differences, from eval/compare_arms.py."""
     arms = list(comparison["arms"].values())
     if any("accuracy" not in arm or arm["latency_p50_s"] is None for arm in arms):
-        return []                                  # keep the README as it is until every arm is graded and timed
+        return []                                  # keep the table as it is until every arm is graded and timed
     names = {"onestep-groq": "One-step", "v2-groq": "v2 pipeline", "agent-groq": "Tool-calling agent",
              "graph-groq": "LangGraph graph"}
     lines = ["| Metric | " + " | ".join(names[arm["run"]] for arm in arms) + " |", "|---|" + "---|" * len(arms)]
@@ -212,7 +210,10 @@ def new_questions_section(evidence, modes: list[tuple[str, dict, dict | None]]) 
         c = next(iter(result["comparisons"].values()))
         row(f"{label}: right answer or right refusal", old["overall"], new["overall"], change=c["overall"])
         row(f"{label}: answerable questions fully correct", old["right"], new["right"], change=c["answerable"])
+        for kind, asks in (("single", "one thing"), ("multi", "several things")):
+            row(f"{label}: the same, if the question asks {asks} ({c[kind]['n']})", old[kind], new[kind], change=c[kind])
         row(f"{label}: answers that contradict the Code", old["wrong"], new["wrong"], best=min)
+        row(f"{label}: citations that lead to the needed evidence", old["cited"], new["cited"])
         row(f"{label}: answerable questions wrongly declined", old["false_refusal"], new["false_refusal"], best=min)
         row(f"{label}: out-of-scope questions declined", old["oos_refusal"], new["oos_refusal"])
         if speed:
@@ -244,6 +245,14 @@ def search_steps_table(practice) -> list[str]:
     return lines
 
 
+def conversation_table(report) -> list[str]:
+    """Practice questions inside a conversation, from eval/conversation_eval.py."""
+    kinds = {"About something new": "new questions", "Follow-up": "follow-ups"}
+    lines = ["| Offline, practice questions | Needed evidence in the 8 passages | Fully correct | Contradicts the Code |", "|---|---|---|---|"]
+    return lines + [f"| {r['n']} {kinds[r['kind']]}: {r['handling'][0].lower()}{r['handling'][1:]} | {pct(r['found'])} | {pct(r['right'])} | "
+                    f"{pct(r['wrong'])} |" for r in report["handlings"]]
+
+
 def replace_block(text: str, tag: str, lines: list[str]) -> str:
     start, end = f"<!-- {tag}:START -->", f"<!-- {tag}:END -->"
     if start not in text or not lines:
@@ -252,33 +261,28 @@ def replace_block(text: str, tag: str, lines: list[str]) -> str:
     return re.sub(re.escape(start) + ".*?" + re.escape(end), lambda _: block, text, flags=re.S)
 
 
-def main():
-    retrieval, listening = load("retrieval_test.json"), load("listening_test.json")
-    latency = load("latency_dev.json")
+def tables() -> dict[str, list[str]]:
+    latency, listening = load("latency_dev.json"), load("listening_test.json")
     e2e = with_side_by_side_latency(load("e2e_test.json"), latency)
-    parts = [retrieval_section(retrieval), answers_section(e2e, latency), listening_section(listening, e2e)]
-    body = "\n\n".join("\n".join(p) for p in parts if p)
-    text = README.read_text()
-    block = f"{START}\n{body}\n{END}"
-    if START in text:
-        text = re.sub(re.escape(START) + ".*?" + re.escape(END), lambda _: block, text, flags=re.S)
-    else:
-        text = text.replace("<!-- RESULTS -->", block)
-    text = replace_block(text, "ABLATION", ablation_table(retrieval) if retrieval else [])
-    comparison = load("comparison_test.json")
-    text = replace_block(text, "ARMS", arms_section(comparison) if comparison else [])
-    judges = load("second_judge.json")
-    text = replace_block(text, "JUDGES", second_judge_section(judges) if judges else [])
     modes = [(label, load(f"new_questions/final_{name}.json"), load(f"new_questions/latency_{provider}.json"))
              for label, name, provider in (("Offline", "offline", "ollama"), ("Default", "default", "groq"))]
-    text = replace_block(text, "NEW", new_questions_section(load("new_questions/final_search.json"), [m for m in modes if m[1]]))
-    practice = load("new_questions/search_practice.json")
-    text = replace_block(text, "STEPS", search_steps_table(practice) if practice else [])
-    stair = load("stair_test_gpt-oss-20b.json")
-    text = replace_block(text, "STAIR", stair_table(stair) if stair else [])
-    README.write_text(text)
-    print(body)
+    first_set = [*retrieval_section(load("retrieval_test.json")), "", *answers_section(e2e, latency)]
+    blocks = {"NEW": new_questions_section(load("new_questions/final_search.json"), [m for m in modes if m[1]]),
+              "RESULTS": first_set, "LISTENING": listening_section(listening, e2e)}
+    for tag, table, name in (("ABLATION", ablation_table, "retrieval_test"), ("ARMS", arms_section, "comparison_test"),
+                             ("JUDGES", second_judge_section, "second_judge"), ("STEPS", search_steps_table, "new_questions/search_practice"),
+                             ("CONVERSATION", conversation_table, "new_questions/conversation"), ("STAIR", stair_table, "stair_test_gpt-oss-20b")):
+        saved = load(f"{name}.json")
+        blocks[tag] = table(saved) if saved else []
+    return blocks
+
+
+def filled(text: str) -> str:
+    for tag, lines in tables().items():
+        text = replace_block(text, tag, lines)
+    return text
 
 
 if __name__ == "__main__":
-    main()
+    for page in PAGES:
+        page.write_text(filled(page.read_text()))
