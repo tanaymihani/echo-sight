@@ -112,14 +112,14 @@ Code can count some of the slips in all answers:
 - 6 of the 132 answers to answerable questions open with the opposite word, like "Yes, you may not prop a dorm door open". The app
   now drops a "Yes" that stands in front of a "not", which would have changed 4 of the 6.
 - 13 of the 160 answers (11 before the update) give the office a name that does not exist, the "Office of Student Conduct and
-  Community Relations". It is the Office of Student Conduct and Conflict Resolution.
+  Community Relations". It is the Office of Student Conduct and Conflict Resolution. The app now corrects the name.
 - 17 of the 160 talk about "the passages", which the listener has never heard of. The app now says "the parts of the Code I found".
 
 ### Changes since this test
 
-The test was run with the version of 26 December 2026 and is not repeated for small fixes. Since then the app drops the wrong
-"Yes" and the talk of passages described above, reads out only the site's name of a web address, and rewords fewer questions in a
-conversation (next section).
+The test was run with the version of 26 December 2026 and is not repeated for small fixes. Since then the app corrects the wrong
+"Yes", the talk of passages and the wrong office name described above. It reads out only the site's name of a web address, and it
+rewords fewer questions in a conversation (next section).
 
 ## Questions in a conversation
 

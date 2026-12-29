@@ -154,6 +154,15 @@ def test_a_listener_never_hears_of_passages_however_the_text_arrives(answer, spo
     assert polished(answer) == spoken == streamed(answer, 1) == streamed(answer, 5) == streamed(answer, 100)
 
 
+@pytest.mark.parametrize("answer, spoken", [
+    ("Ask the Office of Student Conduct and Community Relations [1].", "Ask the Office of Student Conduct and Conflict Resolution [1]."),
+    ("The Office of the Student Conduct & Community Standards decides.", "The Office of the Student Conduct & Conflict Resolution decides."),
+    ("The Office of Student Conduct and Conflict Resolution assigns community service.",) * 2,
+    ("Ask the Office of Student Conduct and the Center for Student Involvement.",) * 2])
+def test_an_invented_office_gets_its_real_name(answer, spoken):
+    assert polished(answer) == spoken == streamed(answer, 1) == streamed(answer, 5) == streamed(answer, 100)
+
+
 @pytest.mark.parametrize("answer", [
     "Yes, you can appeal.", "Yes, a student who has not started classes can be charged.", "Yes, if you do not come they decide without you.",
     "Yes, you may protest as long as it does not get disruptive.", "No, you may not.", "You may not.", "Yesterday is not a deadline.", "", REFUSAL])

@@ -67,9 +67,11 @@ def without_false_yes(text: str) -> str:
 _PASSAGES = re.compile(r"\b(?:(?P<all>(?:the|these|those|your)\s+(?:specific\s+)?passages(?:\s+(?:provided|given)\b)?)"
                        r"|(?:the\s+)?passages?(?:\s+(?:\d+|one|two|three|four|five|six|seven|eight)\b|(?=\s*[\[【]\d))"
                        r"|(?P<this>(?:the|this|that)\s+passage(?!\s+of\b)))\b", re.I)
-# The end of a text that may still grow into one of them: "the ", "these pass", "the passages pro", "passage ["
+# "Office of Student Conduct and Community Relations". It is the Office of Student Conduct and Conflict Resolution.
+_INVENTED_OFFICE = re.compile(r"(\bOffice (?:of|for) (?:the )?Student Conduct (?:and|&) )Community \w+", re.I)
+# The end of a text that may still grow into one of them: "the ", "these pass", "the passages pro", "passage [", "Community Rel"
 _UNFINISHED = re.compile(r"(?:\b(?:the|these|those|your|this|that)\s+(?:specific\s+)?(?:passages?\s*[\[【]?)?\w*"
-                         r"|\bpassages?\s*[\[【]?\w*|\w+)$", re.I)
+                         r"|\bpassages?\s*[\[【]?\w*|\bcommunity\s+\w*|\w+)$", re.I)
 
 
 def without_passages(text: str) -> str:
@@ -82,8 +84,8 @@ def without_passages(text: str) -> str:
 
 
 def polished(text: str) -> str:
-    """A model's answer without two habits that confuse a listener."""
-    return without_passages(without_false_yes(text))
+    """A model's answer without three habits that mislead a listener. The third is an office that does not exist."""
+    return _INVENTED_OFFICE.sub(r"\1Conflict Resolution", without_passages(without_false_yes(text)))
 
 
 class Polish:
