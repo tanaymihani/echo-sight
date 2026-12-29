@@ -15,8 +15,9 @@ The Code is a 16-page PDF with 11,500 words. A screen-reader user who listens fr
 30 minutes. An expert who jumps between headings at double speed needs 27 to 49 seconds, if they recognise the right heading at
 once.
 
-Asking Echo-Sight takes about 4 seconds. The answer starts about 1 second later with Groq (measured before the December 2026
-update), or about 14 seconds later offline. [How this was measured](EVALUATION.md#the-time-a-screen-reader-user-saves)
+With Echo-Sight you say your question, and it repeats what it understood, so that a mistake is noticed. With Groq the answer
+starts right after that: about 9 seconds after you began to speak, or 17 for a long question. Offline it takes about 18 to 23
+seconds. [How this was measured](EVALUATION.md#the-time-a-screen-reader-user-saves)
 
 ## Results
 
@@ -29,18 +30,22 @@ questions were locked before any experiment and used once.
 
 | Metric | Until December 2026 | Now | Change in points (95% interval) |
 |---|---|---|---|
-| Needed evidence in the four best passages | 48.0% | **72.5%** | +24.5 (+15.8 to +33.2) |
-| Needed evidence in all the passages the model gets (4 then, 8 now) | 48.0% | **85.4%** | +37.4 (+29.0 to +45.7) |
+| Offline: needed evidence in the four best passages | 48.0% | **72.5%** | +24.5 (+15.8 to +33.2) |
+| Offline: needed evidence in all the passages the model gets (4 then, 8 now) | 48.0% | **85.4%** | +37.4 (+29.0 to +45.7) |
 | Offline: right answer or right refusal | 51.9% | **67.5%** | +15.6 (+8.1 to +23.1) |
 | Offline: answerable questions fully correct | 45.5% | **66.7%** | +21.2 (+12.9 to +29.5) |
 | Offline: the same, if the question asks one thing (89) | 57.3% | **85.4%** | +28.1 (+18.0 to +38.2) |
 | Offline: the same, if the question asks several things (43) | 20.9% | **27.9%** | +7.0 (-7.0 to +20.9) |
-| Offline: answers that contradict the Code | 29.5% | **16.7%** |  |
-| Offline: citations that lead to the needed evidence | 54.2% | **77.0%** |  |
-| Offline: answerable questions wrongly declined | 4.5% | **0.0%** |  |
-| Offline: out-of-scope questions declined | **82.1%** | 71.4% |  |
+| Offline: answers that contradict the Code | 29.5% | **16.7%** | -12.9 (-21.2 to -5.3) |
+| Offline: citations that lead to the needed evidence, in the answers that cite | 54.2% | **77.0%** |  |
+| Offline: answerable questions wrongly declined | 4.5% | **0.0%** | -4.5 (-8.3 to -1.5) |
+| Offline: out-of-scope questions declined | **82.1%** | 71.4% | -10.7 (-25.0 to +3.6) |
 | Offline: first spoken sentence (median, 8 practice questions in conversations) | **9.8 s** | 13.5 s |  |
 <!-- NEW:END -->
+
+"Now" is the version of 26 December 2026. Since then the re-ranker was removed from the search, which finds as much without it (84.7%
+of the needed evidence instead of 85.4%). The answers without it were only compared on 61 practice questions: 41 were right instead of
+43, which is no clear difference. [What else changed](EVALUATION.md#changes-since-this-test)
 
 - **Offline, many more answers are right:** 67.5%, up from 51.9% (p < 0.001). 34 questions went from wrong to right, and 9 the
   other way.
@@ -108,10 +113,12 @@ flowchart TB
    - *Every ranking gets one vote* (reciprocal rank fusion), and the top 8 passages go to the model.
 4. **Answer** ([rag.py](echosight/rag.py), [prompts.py](echosight/prompts.py)). The model answers in two to four short sentences and
    cites passages as `[n]`. When the passages don't hold the answer, it says so in a fixed sentence. Code puts a few slips right
-   before anybody hears them, like a "Yes" in front of a "not" ([polish.py](echosight/polish.py)). In a conversation, a question like
-   "how long does it take?" is first completed with what came before it.
+   before anybody hears them, like a "Yes" in front of a "not" ([polish.py](echosight/polish.py)), and the app warns when an answer
+   names no section. In a conversation, a question like "how long does it take?" is first completed with what came before it, and
+   the app says which question it understood.
 5. **Voice** ([voice.py](echosight/voice.py)). Each sentence is spoken as soon as it is written, and the citation becomes a spoken
-   source: "Source: Doxing, page 9". With `--voice` you ask by speaking. A local Whisper model turns that into text.
+   source: "Source: Doxing, page 9". With `--voice` you ask by speaking: a tone says that the microphone is on, and a local
+   Whisper model turns your words into text.
 
 ### Tool-calling agent
 
@@ -145,14 +152,14 @@ the tool-calling agent 83.7%. None of these differences is clear, so the simples
 
 ## Getting started
 
-You need Python 3.10 or newer (tested with 3.11). Echo-Sight was built and used on macOS. The unit tests also run on Linux, where
-speech needs eSpeak and the microphone needs PortAudio (`sudo apt install espeak-ng libespeak1 libportaudio2`). Windows has not been
-tried.
+You need Python 3.11 to 3.14, on a Mac with Apple silicon (macOS 14 or newer) or on Linux. Echo-Sight was built and used on a Mac.
+On Linux only the unit tests have been run. Speech needs eSpeak there, and the microphone needs PortAudio
+(`sudo apt install espeak-ng libespeak1 libportaudio2`).
 
 ```bash
 git clone https://github.com/tanaymihani/echo-sight.git
 cd echo-sight
-python -m venv .venv && source .venv/bin/activate
+python3.11 -m venv .venv && source .venv/bin/activate      # or python3.12, python3.13, python3.14
 pip install -r requirements.txt
 cp .env.example .env        # add a free Groq key from https://console.groq.com/keys
 python app.py               # the first start downloads the search models (about 450 MB)
@@ -161,23 +168,23 @@ python app.py               # the first start downloads the search models (about
 | Command | What it does |
 |---|---|
 | `python app.py` | Type questions and hear answers (Groq `openai/gpt-oss-120b`) |
-| `python app.py --voice` | Ask by speaking: press Enter, speak, press Enter again |
+| `python app.py --voice` | Ask by speaking: press Enter, speak after the tone, press Enter again |
 | `python app.py --mute` | Only print, for use with a screen reader |
-| `python app.py --provider ollama` | Fully offline. First run `brew install ollama && ollama pull qwen3.5:4b` |
+| `python app.py --provider ollama` | Fully offline. First install and start [Ollama](https://ollama.com/download), then run `ollama pull qwen3.5:4b` |
 | `python app.py -q "Can I appeal?"` | Answer one question and exit |
 | `python app.py --agent` | The model searches and opens sections itself |
 | `python app.py --graph` | Planner, tools, answerer and verifier, with retries |
-| `python app.py --stair` | Experiment: decline questions that fit no section of the [table of contents](EVALUATION.md#stair-table-of-contents-routing) |
+| `python app.py --stair` | Experiment, only with Groq: decline questions that fit no section of the [table of contents](EVALUATION.md#stair-table-of-contents-routing) |
 | `python app.py -v` | Also show the second wording the search used, and the timings |
 
 **After an answer** you can say or type "repeat that", "read me that section" (the rule itself, word for word), "slower", "faster",
-"help" or "goodbye". Ctrl-C stops the voice.
+"help" or "goodbye". Enter interrupts the voice, and Ctrl-C drops a question that takes too long.
 
 **With a screen reader,** start with `--mute`, or you will hear two voices at once. Everything the app says is also printed.
 
 **Where your questions go.** By default they are sent to Groq, which [does not keep them](https://console.groq.com/docs/your-data) except
-for logs of up to 30 days when it looks into errors or abuse. With `--provider ollama` they stay on your computer. Your voice is
-turned into text on your computer either way.
+for logs of up to 30 days when it looks into errors or abuse. The app says so when it starts. With `--provider ollama` they stay on
+your computer. Your voice is turned into text on your computer either way.
 
 **In danger.** When a question sounds like somebody is in danger, the app first says to call 911 and gives the number of Northeastern's
 police in Boston. It goes by a list of words, so it will not notice every time.
@@ -237,6 +244,7 @@ echosight/
   agent.py        tool-calling agent
   graph_agent.py  multi-agent mode (LangGraph)
   mcp_server.py   the two tools as an MCP server
+  phrases.py      spoken commands like "repeat that", and the words that sound like an emergency
   voice.py        speech output and speech recognition
 app.py            the assistant on the command line
 ingest.py         builds the index (the app also does this by itself when the PDF changes)

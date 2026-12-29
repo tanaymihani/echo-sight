@@ -1,6 +1,6 @@
 """A person grades answers of the locked test without knowing which version wrote them. Every other grade here is a model's.
 
-    python eval/person_check.py sheet                        # writes the page to grade on, and the key to it
+    python eval/person_check.py sheet grading.html           # writes the page to grade on, and the key to it
     python eval/person_check.py report ~/Downloads/echo-sight-grades.json
 
 The page shows 25 random test questions, each with the Code's own text and the answers of both offline versions as they are heard.

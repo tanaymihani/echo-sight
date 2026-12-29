@@ -34,6 +34,11 @@ from echosight.rag import cited_numbers, is_refusal
 
 MODELS = {"first": "qwen/qwen3.8-27b", "second": "openai/gpt-oss-20b"}
 KINDS = {"single": "asks one thing", "multi": "asks several things"}
+# What two runs are compared on: name, the mark it looks at (see score), and what it says about an answer.
+COMPARED = {"overall": ("right", "overall right"), "answerable": ("right", "fully correct"), "covered": ("covered", "points stated"),
+            "wrong": ("wrong", "says something wrong"), "declined": ("declined", "declined an answerable question"),
+            "out_of_scope": ("right", "declined an out-of-scope question"),
+            **{kind: ("right", f"fully correct when a question {asks}") for kind, asks in KINDS.items()}}
 WRONG_OFFICE = re.compile(r"Office of (?:the )?Student Conduct (?:and|&) (?!Conflict Resolution)", re.I)
 SEED = 0
 PROMPT = """You are checking answers from an assistant that answers students' questions about a university's Code of \
@@ -178,18 +183,18 @@ def topic_interval(new: dict, old: dict, topics: dict[str, str]) -> list[float]:
 
 
 def compare(old: dict[str, dict], new: dict[str, dict], questions: dict[str, dict]) -> dict:
-    """New minus old on the questions both answered: right answers on all of them, on the answerable ones and on each kind of
-    those, and the share of points stated."""
+    """New minus old on the questions both answered, for each of COMPARED."""
     both, topics = sorted(old.keys() & new.keys()), {i: q["topic"] for i, q in questions.items()}
-    answerable = [i for i in both if old[i]["covered"] is not None]
+    answerable, outside = ([i for i in both if (questions[i]["type"] == "out_of_scope") == out] for out in (False, True))
     result = {"questions": len(both), "topics": len({topics[i] for i in both})}
-    kinds = [(kind, "right", [i for i in answerable if questions[i]["type"] == kind]) for kind in KINDS]
-    for name, key, ids in (("overall", "right", both), ("answerable", "right", answerable), ("covered", "covered", answerable), *kinds):
+    ids_of = {"overall": both, "out_of_scope": outside, **{kind: [i for i in answerable if questions[i]["type"] == kind] for kind in KINDS}}
+    for name, (key, _) in COMPARED.items():
+        ids = ids_of.get(name, answerable)
         if not ids:
             continue
         a, b = ({i: marks[i][key] for i in ids} for marks in (new, old))
         result[name] = {"n": len(ids), **paired_bootstrap(a, b), "ci95_topics": topic_interval(a, b, topics),
-                        **(mcnemar_exact(a, b) if key == "right" else {})}
+                        **(mcnemar_exact(a, b) if key != "covered" else {})}
     return result
 
 
@@ -218,13 +223,14 @@ def report(runs: list[str], judge: str, split: str, save: str | None) -> None:
     result = {"judge": MODELS[judge], "split": split, "runs": rows, "comparisons": {}}
     for run, m in zip(runs[1:], marks[1:]):
         c = result["comparisons"][f"{run} - {runs[0]}"] = compare(marks[0], m, questions)
-        for key, label in (("overall", "overall right"), ("answerable", "fully correct"), ("covered", "points stated"),
-                           *((kind, f"fully correct when a question {label}") for kind, label in KINDS.items() if kind in c)):
-            d = c[key]
+        for name, (_, label) in COMPARED.items():
+            if name not in c:
+                continue
+            d = c[name]
             low, high = d["ci95_topics"]
             text += (f"\n\n{run} minus {runs[0]}, {label}: {d['difference']:+.1%} [{d['ci95'][0]:+.1%}, {d['ci95'][1]:+.1%}], "
                      f"by topic [{low:+.1%}, {high:+.1%}]"
-                     + (f", only new right {d['only_a']}, only old right {d['only_b']}, p {d['p']:.3f}" if "p" in d else ""))
+                     + (f", only new {d['only_a']}, only old {d['only_b']}, p {d['p']:.3f}" if "p" in d else ""))
     if judge == "second" and all(verdict_path(run, "first").exists() for run in runs):
         result["agreement"] = a = agreement(runs, split, marks)
         text += (f"\n\nThe two judges agree on {a['agree']:.1%} of {a['answers']} answers, Cohen's kappa {a['kappa']:.2f}. Plain refusals "

@@ -201,9 +201,9 @@ def new_questions_section(evidence, modes: list[tuple[str, dict, dict | None]]) 
         cells = [f"**{fmt(v)}**" if v == best(old, new) and old != new else fmt(v) for v in (old, new)]
         lines.append(f"| {label} | {cells[0]} | {cells[1]} | {difference(change) if change else ''} |")
 
-    row("Needed evidence in the four best passages", before["evidence"], four["evidence"],
+    row("Offline: needed evidence in the four best passages", before["evidence"], four["evidence"],
         change=changes[f"{four['run']} - {before['run']}"])
-    row(f"Needed evidence in all the passages the model gets ({before['passages']} then, {given['passages']} now)",
+    row(f"Offline: needed evidence in all the passages the model gets ({before['passages']} then, {given['passages']} now)",
         before["evidence"], given["evidence"], change=changes[f"{given['run']} - {before['run']}"])
     for label, result, speed in modes:
         old, new = result["runs"]
@@ -212,10 +212,10 @@ def new_questions_section(evidence, modes: list[tuple[str, dict, dict | None]]) 
         row(f"{label}: answerable questions fully correct", old["right"], new["right"], change=c["answerable"])
         for kind, asks in (("single", "one thing"), ("multi", "several things")):
             row(f"{label}: the same, if the question asks {asks} ({c[kind]['n']})", old[kind], new[kind], change=c[kind])
-        row(f"{label}: answers that contradict the Code", old["wrong"], new["wrong"], best=min)
-        row(f"{label}: citations that lead to the needed evidence", old["cited"], new["cited"])
-        row(f"{label}: answerable questions wrongly declined", old["false_refusal"], new["false_refusal"], best=min)
-        row(f"{label}: out-of-scope questions declined", old["oos_refusal"], new["oos_refusal"])
+        row(f"{label}: answers that contradict the Code", old["wrong"], new["wrong"], change=c["wrong"], best=min)
+        row(f"{label}: citations that lead to the needed evidence, in the answers that cite", old["cited"], new["cited"])
+        row(f"{label}: answerable questions wrongly declined", old["false_refusal"], new["false_refusal"], change=c["declined"], best=min)
+        row(f"{label}: out-of-scope questions declined", old["oos_refusal"], new["oos_refusal"], change=c["out_of_scope"])
         if speed:
             old, new = speed["medians"]["before"], speed["medians"]["now"]
             row(f"{label}: first spoken sentence (median, {speed['questions']} practice questions in conversations)", old["first_sentence_s"],

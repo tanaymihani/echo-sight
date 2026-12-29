@@ -20,7 +20,7 @@ No person has graded an answer yet. Every grade comes from an AI model, and othe
 The [first question set](#the-first-question-set) was written with the Code at hand, and it shows: its questions often use the
 Code's own words. So a second set was made to be fairer ([eval/data/questions_2.jsonl](eval/data/questions_2.jsonl)).
 
-- Five AI helpers wrote 250 questions, each in the voice of one kind of student (a first-year, an international graduate
+- Five AI helpers (Claude) wrote 250 questions, each in the voice of one kind of student (a first-year, an international graduate
   student, a blind student who uses voice, an athlete who runs a club, and someone accused, reporting or a witness). They
   got a list of everyday topics and never saw the Code. "my roommate hit me last night and i'm scared to sleep there" is
   one of theirs.
@@ -30,6 +30,10 @@ Code's own words. So a second set was made to be fairer ([eval/data/questions_2.
 - That leaves 221 questions: 61 for practice and 160 for the test. Questions on one topic are never split between the two.
 - The test questions and the rules for using them were [written down and pushed](eval/data/questions_2.md) before any
   experiment was run on this set. They are used once.
+- The search compares a question with 923 everyday questions that were saved for the passages. Those did not come from the test:
+  another model, gpt-oss-20b, wrote them and saw only the passages. None is the same as a test question, and they are less like
+  the test questions than like the practice ones. (Cosine similarity to the closest saved question: 0.73 in the median and 0.89 at
+  most for the test, 0.76 and 0.98 for practice.)
 
 Answers are graded against the points. The judge model (qwen3.8-27b) only says which points an answer states and whether it
 contradicts one. It is not told which points are required or which version wrote the answer. An answer is right when it
@@ -64,7 +68,8 @@ The table is in the [README](README.md#results). These are the details behind it
 
 ### The same test with a second judge
 
-gpt-oss-20b graded the same 320 offline answers. It comes from another model family than the main judge and the offline model:
+gpt-oss-20b graded the same 320 offline answers. It comes from another model family than the main judge and the offline model. It is
+also the model that wrote the saved questions for the search, but as a judge it only sees the question, the points and the answer:
 
 <!-- JUDGES2:START -->
 | Judge | Right until December 2026 | Right now | Change in points (95% interval) | p-value |
@@ -101,22 +106,23 @@ told that there were two versions ([how it was done](eval/close_reading.py),
 - **The update helps here too.** For 36 questions only the new version's answer is right and does not mislead, for 10 only the old
   one's (+19.7 points, 9.8 to 28.8, p < 0.001).
 - **But only half of the answerable questions get such an answer,** and a quarter of the right answers mislead somewhere.
-- **Often it is the last sentence.** In 9 of the 22 misleading answers, the wrong part comes in the third sentence or later, after the
-  question has been answered. A student whose roommate takes their food was told about "a hold on your record". Stopping after two
-  sentences is no way out: of 129 practice answers 78 were then right instead of 82, because the third sentence sometimes holds a
-  fact the student needs.
+- **It is mostly the first or the last sentence.** 10 of the 22 misleading answers go wrong in the first one, often with a "Yes" that
+  does not fit. In 9 the wrong part comes in the third sentence or later, after the question has been answered. A student whose
+  roommate takes their food was told about "a hold on your record". Stopping after two sentences is no way out: of 129 practice
+  answers 78 were then right instead of 82, because the third sentence sometimes holds a fact the student needs.
 - **Some speak to a victim about punishment.** A student who got a threat was told "you may face interim actions like suspension".
-- **Readers differ.** An earlier reading by one AI model flagged about 14 of the 88 right answers instead of 22.
 
 Code can count some of the slips in all answers:
 
-- 6 of the 132 answers to answerable questions open with the opposite word, like "Yes, you may not prop a dorm door open". The app
-  now drops a "Yes" that stands in front of a "not", which would have changed 4 of the 6.
+- 4 of the 132 answers to answerable questions open with a "Yes" and then say no, like "Yes, you may not prop a dorm door open". The
+  app now drops a "Yes" that stands in front of a "not".
 - 11 of the 160 answers (8 before the update) open with "Yes" when the question asked something else, like "how many days after a
   hearing do they tell you the result". The app now leaves that "Yes" out.
 - 13 of the 160 answers (11 before the update) give the office a name that does not exist, the "Office of Student Conduct and
   Community Relations". It is the Office of Student Conduct and Conflict Resolution. The app now corrects the name.
 - 17 of the 160 talk about "the passages", which the listener has never heard of. The app now says "the parts of the Code I found".
+- 10 of the 132 answers to answerable questions name no section, and only 5 of those are right (83 of the other 122 are). The app now
+  warns the listener when an answer names none.
 
 ### Changes since this test
 
@@ -124,12 +130,18 @@ The test was run with the version of 26 December 2026 and is not repeated for sm
 
 - **What the listener hears.** The app corrects the slips described above (the wrong or misplaced "Yes", the talk of passages and the
   wrong office name) and reads out only the site's name of a web address.
-- **In a conversation** it rewords fewer questions (next section).
-- **The search no longer uses the re-ranker** ([why](#on-everyday-questions)). On the 61 practice questions the offline model got 41
-  right without it and 43 with it. Of the 51 answerable ones it got 34 right both times (3 changed each way), and 7 answers
-  contradicted the Code both times ([numbers](eval/results/new_questions/no_reranker_practice.md)). It declined 7 of the 10 out-of-scope questions instead of 9, so
-  that was checked again with all 25 practice questions of this kind, each asked twice. The fixed refusal came in 34 of 50 answers
-  without the re-ranker and in 37 with it, which is no clear difference ([all answers](eval/results/new_questions/out_of_scope_check.jsonl)).
+- **In a conversation** it rewords fewer questions (next section) and says which question it understood. A question that it declined
+  now stays part of the conversation.
+- **The search no longer uses the re-ranker** ([why](#on-everyday-questions)). On the locked questions it finds as much of the needed
+  evidence without it: 84.7% instead of 85.4% (-0.6 points, -3.4 to +2.1), and nothing for 9.1% either way
+  ([numbers](eval/results/new_questions/final_search_shipped.md)). This was looked up after the decision, which only used practice
+  questions.
+- **Its answers were only compared on practice questions.** Of the 61, the offline model got 41 right without the re-ranker and 43
+  with it. Of the 51 answerable ones it got 34 right both times (3 changed each way), and 7 answers contradicted the Code both times
+  ([numbers](eval/results/new_questions/no_reranker_practice.md)). It declined 7 of the 10 out-of-scope questions instead of 9, so
+  that was checked again with all 25 practice questions of this kind, each asked twice, with a slightly longer prompt that was not
+  adopted. The fixed refusal came in 34 of 50 answers without the re-ranker and in 37 with it
+  ([all answers](eval/results/new_questions/out_of_scope_check.jsonl)). None of these is a clear difference.
 
 ## Questions in a conversation
 
@@ -151,7 +163,9 @@ that make no sense without the question before them:
 <!-- CONVERSATION:END -->
 
 - **The answers did not measurably change.** 47 of the 78 were right with the old way and 48 with the new one. The rule stays
-  because it finds a little more of the needed text and because it met the conditions written down before the grading.
+  because it finds a little more of the needed text.
+- **Half of the new questions are still reworded,** 25 of 51, because the models like to add words that also came up before, such as
+  "specific" or "process". No harm was found: 3 of these answers were worse than when the question was asked alone, and 4 were better.
 - **A new question may do worse inside a conversation than alone:** 30 against 34 of 51 right. That difference is too small to be
   sure of (p = 0.42).
 - **One run of a small model is noisy.** The old way answered the same 78 questions twice, and 17 of them changed between right
@@ -335,8 +349,16 @@ the December 2026 update. Offline it is slower now, see the table in the [README
 
 The two experts are assumed to recognise the right heading at once, which makes them hard to beat. "Level by level" means
 jumping from part to part first, then through the sections of the right part. The app's rows count the time to say the question
-(4.0 seconds at 150 words per minute). There is one more difference: the experts end up at the rule itself, while the app's answer
-can be wrong. That is why "read me that section" reads the rule out.
+(4.0 seconds for 10 words, at 150 words per minute) and the wait for the first sentence.
+
+**By voice it takes longer now.** The app turns the question into text (about 0.5 seconds) and then repeats what it understood, so that a
+misheard question is noticed. That takes 4 seconds for these questions, so with Groq the answer starts about 9 seconds after the
+student begins to speak. The everyday questions are longer, 23 words in the median: 9 seconds to say and almost 7 to repeat, about
+17 in all. Offline nothing is lost, because the model needs longer than the repeating: 18 seconds for a short question, 23 for a long
+one.
+
+There is one more difference: the experts end up at the rule itself, while the app's answer can be wrong. That is why "read me that
+section" reads the rule out.
 
 ### A second judge for the offline runs
 
@@ -398,7 +420,7 @@ corrected p-value is below 0.05. Nothing was tuned on the test questions.
 This comparison used the first question set and the search from before December 2026. The agents now use the new search,
 and they have not been measured with it. Small fixes also came after these runs. `read_section` now says when it shows only part
 of a long section (this had come up on one question each for the agent and the graph) and when a section goes on in its own
-subsections (10 of the graph's 84 section reads got only the introduction of such a section). The verifier now rejects a draft
+subsections (9 of the graph's 84 section reads got only the introduction of such a section). The verifier now rejects a draft
 when its own check is unreadable, where it used to let the draft pass.
 
 **Results.**
@@ -489,9 +511,8 @@ metric, on the test split:
 This matches the paper, where out-of-the-box LLMs also trail BM25 (Claude Haiku 45.6% Recall@1). STAIR's
 82.6% comes from fine-tuning on synthetic queries. Fusing the routes into retrieval didn't help on dev
 either. Adding them before reranking left results unchanged. Fusing them after reranking or restricting
-reranking to routed sections cost 14–15 points of Hit@1. Using the route only as a fallback when the
-reranker is unsure cost 2.5–5 points. None of these were adopted. Only 1 of 92 router outputs was rejected
-as an invalid section.
+reranking to routed sections cost 14–15 points of Hit@1. None of the three was adopted. No router output (of 92) named
+a section that does not exist.
 
 **As a scope check, it worked on the first question set.** When the router finds no relevant section *and* the top rerank score is
 below 0.05, `--stair` refuses without calling the LLM. Both conditions and the threshold were chosen on
@@ -515,7 +536,7 @@ result is exact, not an estimate.
 ## What went wrong in v1
 
 The first version used a regex for all-caps headings. It never indexed the first 8.5% of the document
-(scope, off-campus jurisdiction, student expectations), and it missed every heading containing a comma,
+(scope, off-campus jurisdiction, general expectations), and it missed every heading containing a comma,
 slash or hyphen, plus all title-case headings. As a result, one "section" held a quarter of the document:
 sanctions, interim suspension, no-contact orders and record keeping were all labelled
 `VIOLATION OF UNIVERSITY POLICIES`. The v1 pipeline is reproduced exactly in
@@ -587,18 +608,42 @@ The second question set has its own steps:
 python eval/passage_questions.py                   # everyday questions for each passage (already saved)
 python eval/search_experiments.py rewrite --splits dev dev2 test2      # questions rewritten as rules, by the offline model
 python eval/search_experiments.py run --save search_practice           # every search idea on the practice questions
+python eval/answer_variants.py passages --split dev2 --search rewrite       # practice answers: four or eight passages, five prompts
+python eval/answer_variants.py answer --split dev2 --runs rewrite.current rewrite.current.k8 rewrite.october rewrite.whole rewrite.example rewrite.facts
+python eval/point_judge.py grade dev2.rewrite.current dev2.rewrite.current.k8 dev2.rewrite.october dev2.rewrite.whole dev2.rewrite.example dev2.rewrite.facts --split dev2
+python eval/point_judge.py report dev2.rewrite.current dev2.rewrite.current.k8 dev2.rewrite.october dev2.rewrite.whole dev2.rewrite.example dev2.rewrite.facts --split dev2 --save answers_practice
 python eval/answer_variants.py passages --split test2 --search default      # what the model is given, before the update
 python eval/answer_variants.py passages --split test2 --search rewrite      # and now
 python eval/answer_variants.py evidence --split test2 --runs default rewrite.k8 rewrite default.k8 --save final_search
 python eval/answer_variants.py answer --split test2 --runs default.current rewrite.current.k8      # offline answers
 python eval/point_judge.py grade test2.default.current test2.rewrite.current.k8 --split test2
 python eval/point_judge.py report test2.default.current test2.rewrite.current.k8 --split test2 --save final_offline
+python eval/point_judge.py grade test2.default.current test2.rewrite.current.k8 --split test2 --judge second       # the second judge
+python eval/point_judge.py report test2.default.current test2.rewrite.current.k8 --split test2 --judge second --save final_offline_second_judge
+python eval/close_reading.py sheets offline FOLDER # the right answers for close readers, then: report offline FOLDER
+python eval/person_check.py sheet grading.html     # the page on which a person can grade 50 answers, then: report GRADES.json
 python eval/latency_versions.py                    # how long the listener waits offline, before and now
 python eval/conversation_eval.py ask               # practice questions inside a conversation, offline model
 python eval/point_judge.py grade dev2.rewrite.current.k8 conversation.reworded conversation.now --split dev2
 python eval/point_judge.py grade conversation.reworded conversation.now --split follow_ups
 python eval/conversation_eval.py report
 ```
+
+And the changes since the test, without the re-ranker:
+
+```bash
+python eval/answer_variants.py passages --split test2 --search plain   # only what the search finds
+python eval/answer_variants.py evidence --split test2 --runs rewrite.k8 plain.k8 rewrite plain --save final_search_shipped
+python eval/answer_variants.py passages --split dev2 --search plain
+python eval/answer_variants.py answer --split dev2 --runs plain.current.k8 plain.named.k8 plain.fit.k8      # practice answers
+python eval/point_judge.py grade dev2.plain.current.k8 dev2.plain.named.k8 dev2.plain.fit.k8 --split dev2
+python eval/point_judge.py report dev2.rewrite.current.k8 dev2.plain.current.k8 dev2.plain.named.k8 dev2.plain.fit.k8 --split dev2 --save no_reranker_practice
+```
+
+No script writes these three: the checks of the judge ([judge_checks.md](eval/results/new_questions/judge_checks.md), graded by Claude),
+the table of other search models ([other_models.md](eval/results/new_questions/other_models.md), copied from what `search_experiments.py
+run` printed with `--embed` and `--gte`), and the 100 answers to out-of-scope questions
+([out_of_scope_check.jsonl](eval/results/new_questions/out_of_scope_check.jsonl), one run with the prompt "named").
 
 Answers and judgements are cached in `eval/results/e2e/`, so reruns cost no API calls. The evaluator
 throttles itself to stay within Groq's free-tier limit of 8,000 tokens per minute. `eval/run_graph_eval.sh`
