@@ -33,3 +33,8 @@ def test_links_lead_somewhere(name):
         file, _, anchor = link.partition("#")
         assert (ROOT / file).exists(), link
         assert not anchor or anchor in anchors(PAGES[file or name]), link
+
+
+def test_bold_in_the_short_table_means_a_clear_difference():
+    one, several = [line for line in PAGES["README.md"].splitlines() if line.startswith("| The same, if the question asks")]
+    assert "**" in one and "**" not in several      # p < 0.001 in both modes, and p = 0.10 and 0.51

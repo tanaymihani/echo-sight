@@ -23,42 +23,45 @@ seconds. [How this was measured](EVALUATION.md#the-time-a-screen-reader-user-sav
 
 The main test has 160 questions in everyday words, written by AI helpers who never saw the Code. It compares the app before and
 after its December 2026 update, which changed how it searches and gives the model eight passages to read instead of four. The
-questions were locked before any experiment and used once.
+questions were locked before any experiment and used once to compare answers. In the default mode gpt-oss-120b answers on Groq,
+offline a much smaller model (qwen3.5:4b) on a laptop.
 
-<!-- NEW:START -->
+<!-- SUMMARY:START -->
 **Everyday questions**: 160 test questions (132 answerable, 28 out of scope).
 
-| Metric | Until December 2026 | Now | Change in points (95% interval) |
-|---|---|---|---|
-| Offline: needed evidence in the four best passages | 48.0% | **72.5%** | +24.5 (+15.8 to +33.2) |
-| Offline: needed evidence in all the passages the model gets (4 then, 8 now) | 48.0% | **85.4%** | +37.4 (+29.0 to +45.7) |
-| Offline: right answer or right refusal | 51.9% | **67.5%** | +15.6 (+8.1 to +23.1) |
-| Offline: answerable questions fully correct | 45.5% | **66.7%** | +21.2 (+12.9 to +29.5) |
-| Offline: the same, if the question asks one thing (89) | 57.3% | **85.4%** | +28.1 (+18.0 to +38.2) |
-| Offline: the same, if the question asks several things (43) | 20.9% | **27.9%** | +7.0 (-7.0 to +20.9) |
-| Offline: answers that contradict the Code | 29.5% | **16.7%** | -12.9 (-21.2 to -5.3) |
-| Offline: citations that lead to the needed evidence, in the answers that cite | 54.2% | **77.0%** |  |
-| Offline: answerable questions wrongly declined | 4.5% | **0.0%** | -4.5 (-8.3 to -1.5) |
-| Offline: out-of-scope questions declined | **82.1%** | 71.4% | -10.7 (-25.0 to +3.6) |
-| Offline: first spoken sentence (median, 8 practice questions in conversations) | **9.8 s** | 13.5 s |  |
-<!-- NEW:END -->
+| Metric | Default mode, before | Default mode, now | Offline, before | Offline, now |
+|---|---|---|---|---|
+| Right answer or right refusal | 63.1% | **77.5%** | 51.9% | **67.5%** |
+| Answerable questions fully correct | 55.3% | **75.0%** | 45.5% | **66.7%** |
+| The same, if the question asks one thing (89) | 69.7% | **89.9%** | 57.3% | **85.4%** |
+| The same, if the question asks several things (43) | 25.6% | 44.2% | 20.9% | 27.9% |
+| Answers that contradict the Code | 9.8% | 8.3% | 29.5% | **16.7%** |
+| Answerable questions wrongly declined | 22.7% | **2.3%** | 4.5% | **0.0%** |
+| Out-of-scope questions declined | 100.0% | 89.3% | 82.1% | 71.4% |
+| Needed text among the passages the model gets | 48.0% | **86.0%** | 48.0% | **85.4%** |
 
-"Now" is the version of 26 December 2026. Since then the re-ranker was removed from the search, which finds as much without it (84.7%
-of the needed evidence instead of 85.4%). The answers without it were only compared on 61 practice questions: 41 were right instead of
-43, which is no clear difference. [What else changed](EVALUATION.md#changes-since-this-test)
+**Bold**: clearly better than the other version (p < 0.05, each row on its own). Where nothing is bold, the difference can be chance.
+<!-- SUMMARY:END -->
 
-- **Offline, many more answers are right:** 67.5%, up from 51.9% (p < 0.001). 34 questions went from wrong to right, and 9 the
-  other way.
-- **The model now gets the text it needs.** Before, it got none of it for 45% of the answerable questions. Now that is 9%.
-- **Questions that ask several things are still weak.** 28% of them are answered fully, and the gain there is not clear (p = 0.51).
-- **A right answer can still mislead.** AI readers went through every offline answer that counts as right, without knowing that there
-  were two versions. In a quarter of the new ones they found
-  [something misleading](EVALUATION.md#what-the-grading-cannot-see), before the update in a third. Half of the answerable questions
-  now get an answer that is right and does not mislead, up from 30%.
-- **Two things got worse.** Offline, the first sentence starts after 13.5 seconds instead of 9.8. And the app declines 20 of the 28
-  out-of-scope questions, where it declined 23 before. That is not a clear difference (p = 0.38), but it goes the wrong way.
-- **The default mode is still being tested on these questions,** because Groq's free limit is about 100 answers a day. On an
-  older and easier set, before the update, it got 77.2% right and the tool-calling agent 83.7%.
+"Now" is the version of 26 December 2026. Since then the re-ranker was removed from the search, which finds about as much without it:
+84.6% of the needed text instead of 86.0% in the default mode, 84.7% instead of 85.4% offline. The answers without it were only
+compared offline, on 61 practice questions: 41 were right instead of 43, which is no clear difference.
+[What else changed](EVALUATION.md#changes-since-this-test)
+
+- **Many more answers are right, in both modes.** In the default mode 35 questions went from wrong to right and 12 the other way
+  (p = 0.001), offline 34 and 9 (p < 0.001).
+- **The model now usually gets the text it needs.** Before, it got none of it for 45% of the answerable questions, now for 8% in the
+  default mode and 9% offline. So the default mode rarely gives up any more: it said "I couldn't find that" to 30 of the 132
+  answerable questions before, and to 3 now.
+- **Questions that ask several things are still weak.** The default mode answers 44% of them fully and the offline mode 28%. That is
+  more than before, but the gain is not clear in either mode (p = 0.10 and 0.51).
+- **A right answer can still mislead.** AI readers went through every right answer to an answerable question, without knowing that
+  there were two versions. They found [something misleading](EVALUATION.md#what-the-grading-cannot-see) in one of nine in the default
+  mode and in one of four offline. So in the default mode two thirds of the answerable questions now get an answer that is right and
+  does not mislead (48% before), and offline half (30% before).
+- **Two things got worse.** Offline, the first sentence starts after 13.5 seconds instead of 9.8. The default mode has not been timed
+  again yet. And both modes now answer more of the 28 out-of-scope questions, which they should decline: the default mode 3 instead
+  of none, the offline mode 8 instead of 5. Neither is a clear difference (p = 0.25 and 0.38), but both go the wrong way.
 
 AI models graded every answer. No person has checked the grades yet. [EVALUATION.md](EVALUATION.md) explains how the questions were
 made and how the grading was checked. It also has the other tests: what each part of the search adds, four answer modes
@@ -209,8 +212,9 @@ MCP config with your own path:
 
 ## Limitations
 
-- **Answers can be wrong.** Offline, one in three everyday questions does not get a right answer, one answer in six contradicts the
-  Code, and a quarter of the right ones mislead somewhere. Say "read me that section" before you act on one.
+- **Answers can be wrong.** In the default mode more than one in five everyday questions does not get a right answer, one answer in
+  twelve contradicts the Code, and one in nine of the right ones misleads somewhere. Offline it is one in three, one in six and one in
+  four. Say "read me that section" before you act on an answer.
 - **It has not been tested with people.** No blind or low-vision student has tried it yet, no person has graded its answers, and the test
   questions do not come from real students.
 - **Several questions at once** often get only a part of the answer. Ask them one at a time.

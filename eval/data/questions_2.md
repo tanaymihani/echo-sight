@@ -50,3 +50,8 @@ model instead of four. It was pushed (commit `4e97ae0`) before it answered any t
 
 Because the model now gets eight passages, the search comparison is reported twice: for the best four, as planned, and for
 all eight. The results are in the [README](../../README.md#results) and in `eval/results/new_questions/final_*.json`.
+
+## The default mode (added on 29 December 2026)
+
+Groq's free limit spread this part over four days. All 320 answers were collected before any of them was graded. With eight
+passages instead of four no two prompts were the same, so no answer counted for both versions.

@@ -29,7 +29,7 @@ Code's own words. So a second set was made to be fairer ([eval/data/questions_2.
   the Code leaves them open or because too many had the same answer.
 - That leaves 221 questions: 61 for practice and 160 for the test. Questions on one topic are never split between the two.
 - The test questions and the rules for using them were [written down and pushed](eval/data/questions_2.md) before any
-  experiment was run on this set. They are used once.
+  experiment was run on this set. They are used once to compare answers.
 - The search compares a question with 923 everyday questions that were saved for the passages. Those did not come from the test:
   another model, gpt-oss-20b, wrote them and saw only the passages. None is the same as a test question, and they are less like
   the test questions than like the practice ones. (Cosine similarity to the closest saved question: 0.73 in the median and 0.89 at
@@ -39,28 +39,67 @@ Answers are graded against the points. The judge model (qwen3.8-27b) only says w
 contradicts one. It is not told which points are required or which version wrote the answer. An answer is right when it
 states every required point and contradicts none.
 
-The judge was checked twice by another model (Claude), which saw neither its verdicts nor which version wrote an answer
-([both checks](eval/results/new_questions/judge_checks.md)). On 38 practice answers the two agreed on 36 (Cohen's kappa 0.89).
-On the 43 test questions whose result changed, the check found 30 right answers now and 10 before, and the judge 34 and 9.
-No person has graded answers yet. The judge and the offline model are both Qwen models, so a
-[second judge](#the-same-test-with-a-second-judge) from another family graded the offline answers as well.
+The judge was checked three times by another model (Claude), which saw neither its verdicts nor which version wrote an answer
+([all checks](eval/results/new_questions/judge_checks.md)). On 38 practice answers the two agreed on 36 (Cohen's kappa 0.89).
+On the 47 test questions whose result changed in the default mode, the check found 32 right answers now and 8 before, and the
+judge 35 and 12. On the 43 that changed offline it found 30 and 10 and called 5 borderline, and the judge found 34 and 9. No
+person has graded answers yet.
+The judge and the offline model are both Qwen models, so a [second judge](#the-same-test-with-a-second-judge) from another family
+graded the offline answers as well. The default mode's answers come from another family than the judge anyway.
 
 These are still not questions from real students, and that is the set's main limit.
 
 ### What it shows
 
-The table is in the [README](README.md#results). These are the details behind it.
+The [README](README.md#results) has the main numbers. This is the whole table:
 
-- **The gain does not come from a few topics.** Offline, 34 questions went from wrong to right and 9 from right to wrong
-  (p < 0.001, also after correcting for the two answer comparisons planned, offline and default mode). Questions on one topic
-  are related; counted by topic, the gain is between 7.2 and 24.3 points.
+<!-- NEW:START -->
+| Metric | Until December 2026 | Now | Change in points (95% interval) |
+|---|---|---|---|
+| Default mode: needed evidence in the four best passages | 48.0% | **69.2%** | +21.2 (+12.5 to +29.9) |
+| Default mode: needed evidence in all the passages the model gets (4 then, 8 now) | 48.0% | **86.0%** | +38.0 (+29.4 to +46.6) |
+| Default mode: right answer or right refusal | 63.1% | **77.5%** | +14.4 (+6.2 to +22.5) |
+| Default mode: answerable questions fully correct | 55.3% | **75.0%** | +19.7 (+10.6 to +28.8) |
+| Default mode: the same, if the question asks one thing (89) | 69.7% | **89.9%** | +20.2 (+10.1 to +30.3) |
+| Default mode: the same, if the question asks several things (43) | 25.6% | 44.2% | +18.6 (+0.0 to +37.2) |
+| Default mode: answers that contradict the Code | 9.8% | 8.3% | -1.5 (-8.3 to +4.5) |
+| Default mode: citations that lead to the needed evidence, in the answers that cite | 65.4% | 86.0% |  |
+| Default mode: answerable questions wrongly declined | 22.7% | **2.3%** | -20.5 (-28.0 to -12.9) |
+| Default mode: out-of-scope questions declined | 100.0% | 89.3% | -10.7 (-21.4 to +0.0) |
+| Offline: needed evidence in the four best passages | 48.0% | **72.5%** | +24.5 (+15.8 to +33.2) |
+| Offline: needed evidence in all the passages the model gets (4 then, 8 now) | 48.0% | **85.4%** | +37.4 (+29.0 to +45.7) |
+| Offline: right answer or right refusal | 51.9% | **67.5%** | +15.6 (+8.1 to +23.1) |
+| Offline: answerable questions fully correct | 45.5% | **66.7%** | +21.2 (+12.9 to +29.5) |
+| Offline: the same, if the question asks one thing (89) | 57.3% | **85.4%** | +28.1 (+18.0 to +38.2) |
+| Offline: the same, if the question asks several things (43) | 20.9% | 27.9% | +7.0 (-7.0 to +20.9) |
+| Offline: answers that contradict the Code | 29.5% | **16.7%** | -12.9 (-21.2 to -5.3) |
+| Offline: citations that lead to the needed evidence, in the answers that cite | 54.2% | 77.0% |  |
+| Offline: answerable questions wrongly declined | 4.5% | **0.0%** | -4.5 (-8.3 to -1.5) |
+| Offline: out-of-scope questions declined | 82.1% | 71.4% | -10.7 (-25.0 to +3.6) |
+| Offline: first spoken sentence (median, 8 practice questions in conversations) | **9.8 s** | 13.5 s |  |
+
+**Bold**: clearly better than the other version (p < 0.05, each row on its own). Where nothing is bold, the difference can be chance. The citations were not tested.
+<!-- NEW:END -->
+
+The details behind it:
+
+- **The gain does not come from a few topics.** In the default mode 35 questions went from wrong to right and 12 from right to
+  wrong (p = 0.001), offline 34 and 9 (p < 0.001). Both hold after correcting for the two answer comparisons that were planned.
+  Questions on one topic are related; counted by topic, the gain is between 5.2 and 23.4 points in the default mode and between
+  7.2 and 24.3 offline.
+- **Without the right passage, the large model often gave up and the small one guessed.** Before the update the default mode wrongly
+  declined 30 of the 132 answerable questions. Now it declines 3. The offline model declined only 6, but 39 of its answers
+  contradicted the Code. Now 22 do. In the default mode the update did not measurably change that (13 before, 11 now, p = 0.81).
 - **The better search is the larger part of what the model now gets to read.** With eight passages the old search would have
-  found 63.1% of the needed evidence, and the new one finds 85.4%. The test does not say how many right answers each part brought.
-- **Questions that ask several things fail twice.** The search finds 71.3% of the evidence they need, against 92.1% for
-  questions that ask one thing. And of the 24 where it found everything, the model answered 9 fully. The other 15 answers all
-  left out a required point.
-- **With everything at hand, the 4B model still slips.** In 26 of the 44 wrong answers to answerable questions it had all the
-  evidence and left out a point or said something wrong.
+  found 63.1% of the needed evidence, and the new one finds 85.4% (86.0% in the default mode). The test does not say how many right
+  answers each part brought.
+- **Questions that ask several things fail twice.** The search finds only about 72% of the evidence they need, against 92.1% for
+  questions that ask one thing. And where it found everything, the answer often leaves out a required point: 9 of 23 in the default
+  mode, 15 of 24 offline. Letting the offline model answer each part on its own did not help: on 11 practice questions that ask two
+  things, each answered three times, 17 of 33 answers were right instead of 16, and 12 contradicted the Code instead of 6
+  ([all of them](eval/results/new_questions/part_by_part_check.jsonl)).
+- **With everything at hand, both models still slip.** They had all the evidence in 15 of the 33 wrong answers to answerable
+  questions in the default mode and in 26 of the 44 offline, and left out a point or said something wrong.
 - **The wait** was measured in conversations on an 8 GB laptop, with each answer heard to its end. Single waits ran from 10 to
   20 seconds, and they grow when other programs fill the memory. This was before the re-ranker left the search, which saves about
   0.4 seconds. The speeds in the tables below are for single questions, which are faster, because a later question is first read
@@ -89,40 +128,53 @@ The two judges agree on 79.1% of the 320 answers. Cohen's kappa is 0.56.
 
 ### What the grading cannot see
 
-The judge only looks at the points, so an answer can count as right and still mislead. That is why three AI readers (Claude) went
-through all 148 offline answers that count as right, from both versions. They had the question and the Code's own text, and were not
-told that there were two versions ([how it was done](eval/close_reading.py),
-[every answer they flagged](eval/results/new_questions/close_reading_offline.json)).
+The judge only looks at the points, so an answer can count as right and still mislead. That is why AI readers (Claude) went through
+all 320 right answers to answerable questions, 172 from the default mode and 148 offline, from both versions. They had the question
+and the Code's own text, and were not told that there were two versions ([how it was done](eval/close_reading.py)). Every answer they
+flagged is saved: [default mode](eval/results/new_questions/close_reading_default.json),
+[offline](eval/results/new_questions/close_reading_offline.json).
 
 <!-- READING:START -->
 | Answerable test questions (132) | Until December 2026 | Now |
 |---|---|---|
+| Default mode: right by the judge's points | 73 (55.3%) | 99 (75.0%) |
+| Default mode: of these, nothing misleading found | 64 (48.5%) | 88 (66.7%) |
+| Default mode: of these, right but misleading | 9 | 11 |
+| Default mode: of these, wrong after all | 0 | 0 |
 | Offline: right by the judge's points | 60 (45.5%) | 88 (66.7%) |
 | Offline: of these, nothing misleading found | 40 (30.3%) | 66 (50.0%) |
 | Offline: of these, right but misleading | 18 | 22 |
 | Offline: of these, wrong after all | 2 | 0 |
 <!-- READING:END -->
 
-- **The update helps here too.** For 36 questions only the new version's answer is right and does not mislead, for 10 only the old
-  one's (+19.7 points, 9.8 to 28.8, p < 0.001).
-- **But only half of the answerable questions get such an answer,** and a quarter of the right answers mislead somewhere.
-- **It is mostly the first or the last sentence.** 10 of the 22 misleading answers go wrong in the first one, often with a "Yes" that
-  does not fit. In 9 the wrong part comes in the third sentence or later, after the question has been answered. A student whose
+- **The update helps here too.** In the default mode there are 36 questions for which only the new version's answer is right and does
+  not mislead, and 12 for which only the old one's is (+18.2 points, 8.3 to 28.0, p < 0.001). Offline it is 36 and 10 (+19.7 points,
+  9.8 to 28.8, p < 0.001).
+- **The large model misleads less often,** in one of nine right answers. The small one does in one of four, so offline only half of the
+  answerable questions get an answer that is right and does not mislead.
+- **In the default mode it is most often a rule that does not fit,** in 5 of the 11 answers. A photo sent around for a laugh is not
+  "doxing", as one answer says. Others are too sure: "she cannot graduate until the conduct case is resolved", where the Code only says
+  that the university may delay the degree.
+- **Offline it is mostly the first or the last sentence.** 10 of the 22 misleading answers go wrong in the first one, often with a "Yes"
+  that does not fit. In 9 the wrong part comes in the third sentence or later, after the question has been answered. A student whose
   roommate takes their food was told about "a hold on your record". Stopping after two sentences is no way out: of 129 practice
   answers 78 were then right instead of 82, because the third sentence sometimes holds a fact the student needs.
-- **Some speak to a victim about punishment.** A student who got a threat was told "you may face interim actions like suspension".
+- **Offline, some speak to a victim about punishment.** A student who got a threat was told "you may face interim actions like
+  suspension".
 
 Code can count some of the slips in all answers:
 
-- 4 of the 132 answers to answerable questions open with a "Yes" and then say no, like "Yes, you may not prop a dorm door open". The
-  app now drops a "Yes" that stands in front of a "not".
-- 11 of the 160 answers (8 before the update) open with "Yes" when the question asked something else, like "how many days after a
-  hearing do they tell you the result". The app now leaves that "Yes" out.
-- 13 of the 160 answers (11 before the update) give the office a name that does not exist, the "Office of Student Conduct and
-  Community Relations". It is the Office of Student Conduct and Conflict Resolution. The app now corrects the name.
-- 17 of the 160 talk about "the passages", which the listener has never heard of. The app now says "the parts of the Code I found".
-- 10 of the 132 answers to answerable questions name no section, and only 5 of those are right (83 of the other 122 are). The app now
-  warns the listener when an answer names none.
+- Offline, 4 of the 132 answers to answerable questions open with a "Yes" and then say no, like "Yes, you may not prop a dorm door
+  open". In the default mode none does. The app now drops a "Yes" that stands in front of a "not".
+- 8 of the 160 answers in the default mode and 11 offline (5 and 8 before the update) open with "Yes" when the question asked
+  something else, like "how many days after a hearing do they tell you the result". The app now leaves that "Yes" out.
+- 6 of the 160 answers in the default mode and 13 offline (1 and 11 before the update) give the office a name that does not exist, like
+  the "Office of Student Conduct and Community Relations". It is the Office of Student Conduct and Conflict Resolution. The app now
+  corrects the name.
+- Offline, 17 of the 160 talk about "the passages", which the listener has never heard of. In the default mode none does. The app now
+  says "the parts of the Code I found".
+- Offline, 10 of the 132 answers to answerable questions name no section, and only 5 of those are right (83 of the other 122 are). In
+  the default mode every answer that is not a refusal names one. The app now warns the listener when an answer names none.
 
 ### Changes since this test
 
@@ -133,9 +185,10 @@ The test was run with the version of 26 December 2026 and is not repeated for sm
 - **In a conversation** it rewords fewer questions (next section) and says which question it understood. A question that it declined
   now stays part of the conversation.
 - **The search no longer uses the re-ranker** ([why](#on-everyday-questions)). On the locked questions it finds as much of the needed
-  evidence without it: 84.7% instead of 85.4% (-0.6 points, -3.4 to +2.1), and nothing for 9.1% either way
-  ([numbers](eval/results/new_questions/final_search_shipped.md)). This was looked up after the decision, which only used practice
-  questions.
+  evidence without it: offline 84.7% instead of 85.4% (-0.6 points, -3.4 to +2.1;
+  [numbers](eval/results/new_questions/final_search_shipped.md)), in the default mode 84.6% instead of 86.0% (-1.4 points, -4.5 to
+  +1.5; [numbers](eval/results/new_questions/final_search_shipped_hosted.md)). This was looked up after the decision, which only used
+  practice questions.
 - **Its answers were only compared on practice questions.** Of the 61, the offline model got 41 right without the re-ranker and 43
   with it. Of the 51 answerable ones it got 34 right both times (3 changed each way), and 7 answers contradicted the Code both times
   ([numbers](eval/results/new_questions/no_reranker_practice.md)). It declined 7 of the 10 out-of-scope questions instead of 9, so
@@ -168,6 +221,9 @@ that make no sense without the question before them:
   "specific" or "process". No harm was found: 3 of these answers were worse than when the question was asked alone, and 4 were better.
 - **A new question may do worse inside a conversation than alone:** 30 against 34 of 51 right. That difference is too small to be
   sure of (p = 0.42).
+- **"Tell me more" reads out the rule itself, not a longer answer.** The offline model was also asked to add what its answer had left
+  out. Of the 51 answerable practice questions, 1 answer became right that way and 2 stopped being right
+  ([all of them](eval/results/new_questions/more_check.jsonl)).
 - **One run of a small model is noisy.** The old way answered the same 78 questions twice, and 17 of them changed between right
   and wrong. A difference of a few answers in one run means nothing. The intervals of the main test allow for that.
 
@@ -334,7 +390,7 @@ What these numbers show:
 ### The time a screen-reader user saves
 
 How long does it take to reach the answer in the PDF with a screen reader, and how long with Echo-Sight? The app was timed before
-the December 2026 update. Offline it is slower now, see the table in the [README](README.md#results).
+the December 2026 update. Offline it is slower now, as [the main test's table](#what-it-shows) says.
 
 <!-- LISTENING:START -->
 | Way to the answer | Median | 90th percentile |
@@ -620,9 +676,19 @@ python eval/point_judge.py grade test2.default.current test2.rewrite.current.k8 
 python eval/point_judge.py report test2.default.current test2.rewrite.current.k8 --split test2 --save final_offline
 python eval/point_judge.py grade test2.default.current test2.rewrite.current.k8 --split test2 --judge second       # the second judge
 python eval/point_judge.py report test2.default.current test2.rewrite.current.k8 --split test2 --judge second --save final_offline_second_judge
-python eval/close_reading.py sheets offline FOLDER # the right answers for close readers, then: report offline FOLDER
+export ECHO_RATE_LIMIT_WAIT=1                       # the same test in the default mode takes days on the free limit: wait, don't fail
+python eval/search_experiments.py rewrite --splits test2 --provider groq
+python eval/answer_variants.py passages --split test2 --search hosted
+python eval/answer_variants.py evidence --split test2 --runs default hosted.k8 hosted --save final_search_hosted
+python eval/answer_variants.py answer --split test2 --runs default.current hosted.current.k8 --provider groq --model openai/gpt-oss-120b
+python eval/point_judge.py grade test2.default.current.gpt-oss-120b test2.hosted.current.gpt-oss-120b.k8 --split test2
+python eval/point_judge.py report test2.default.current.gpt-oss-120b test2.hosted.current.gpt-oss-120b.k8 --split test2 --save final_default
+python eval/close_reading.py sheets offline FOLDER # the right answers for close readers, then: report offline FOLDER (or default)
+python eval/answer_variants.py cut --runs dev2.rewrite.current.k8 conversation.now     # the same answers, two sentences only
+python eval/point_judge.py grade dev2.rewrite.current.k8.two conversation.now.two --split dev2
+python eval/point_judge.py grade conversation.now.two --split follow_ups
 python eval/person_check.py sheet grading.html     # the page on which a person can grade 50 answers, then: report GRADES.json
-python eval/latency_versions.py                    # how long the listener waits offline, before and now
+python eval/latency_versions.py                    # how long the listener waits, before and now (--provider groq: default mode)
 python eval/conversation_eval.py ask               # practice questions inside a conversation, offline model
 python eval/point_judge.py grade dev2.rewrite.current.k8 conversation.reworded conversation.now --split dev2
 python eval/point_judge.py grade conversation.reworded conversation.now --split follow_ups
@@ -634,16 +700,20 @@ And the changes since the test, without the re-ranker:
 ```bash
 python eval/answer_variants.py passages --split test2 --search plain   # only what the search finds
 python eval/answer_variants.py evidence --split test2 --runs rewrite.k8 plain.k8 rewrite plain --save final_search_shipped
+python eval/answer_variants.py passages --split test2 --search plain_hosted      # the same in the default mode
+python eval/answer_variants.py evidence --split test2 --runs hosted.k8 plain_hosted.k8 hosted plain_hosted --save final_search_shipped_hosted
 python eval/answer_variants.py passages --split dev2 --search plain
 python eval/answer_variants.py answer --split dev2 --runs plain.current.k8 plain.named.k8 plain.fit.k8      # practice answers
 python eval/point_judge.py grade dev2.plain.current.k8 dev2.plain.named.k8 dev2.plain.fit.k8 --split dev2
 python eval/point_judge.py report dev2.rewrite.current.k8 dev2.plain.current.k8 dev2.plain.named.k8 dev2.plain.fit.k8 --split dev2 --save no_reranker_practice
 ```
 
-No script writes these three: the checks of the judge ([judge_checks.md](eval/results/new_questions/judge_checks.md), graded by Claude),
+No script writes these five: the checks of the judge ([judge_checks.md](eval/results/new_questions/judge_checks.md), graded by Claude),
 the table of other search models ([other_models.md](eval/results/new_questions/other_models.md), copied from what `search_experiments.py
-run` printed with `--embed` and `--gte`), and the 100 answers to out-of-scope questions
-([out_of_scope_check.jsonl](eval/results/new_questions/out_of_scope_check.jsonl), one run with the prompt "named").
+run` printed with `--embed` and `--gte`), the 100 answers to out-of-scope questions
+([out_of_scope_check.jsonl](eval/results/new_questions/out_of_scope_check.jsonl), one run with the prompt "named"), the 66 answers given
+as a whole or part by part ([part_by_part_check.jsonl](eval/results/new_questions/part_by_part_check.jsonl)), and the 55 answers with
+what the model added when asked for more ([more_check.jsonl](eval/results/new_questions/more_check.jsonl)).
 
 Answers and judgements are cached in `eval/results/e2e/`, so reruns cost no API calls. The evaluator
 throttles itself to stay within Groq's free-tier limit of 8,000 tokens per minute. `eval/run_graph_eval.sh`

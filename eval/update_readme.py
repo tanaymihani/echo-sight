@@ -7,12 +7,17 @@ import json
 import re
 
 from common import RESULTS, ROOT
+from compare_arms import mcnemar_exact
 
 PAGES = ROOT / "README.md", ROOT / "EVALUATION.md"      # each table is a block in one of them
 SYSTEMS = [("v1-ollama", "v1 pipeline<br>(local qwen3.5:4b)"),
            ("v2-ollama", "Echo-Sight offline<br>(local qwen3.5:4b)"),
            ("v2-groq", "Echo-Sight default<br>(Groq gpt-oss-120b)"),
            ("agent-groq", "Echo-Sight agent, tool use<br>(Groq gpt-oss-120b)")]
+MODES = {"Default mode": {"result": "final_default", "evidence": "final_search_hosted", "speed": "latency_groq"},       # the locked test
+         "Offline": {"result": "final_offline", "evidence": "final_search", "speed": "latency_ollama"}}
+KINDS = {"single": "one thing", "multi": "several things"}
+BOLD = "**Bold**: clearly better than the other version (p < 0.05, each row on its own). Where nothing is bold, the difference can be chance."
 PENDING = "pending"
 JUDGED = ("overall", "correct", "lenient", "correct_refusal", "false_refusal")      # known once a run is graded
 
@@ -186,41 +191,79 @@ def difference(d: dict) -> str:
     return f"{100 * d['difference']:+.1f} ({100 * low:+.1f} to {100 * high:+.1f})"
 
 
-def new_questions_section(evidence, modes: list[tuple[str, dict, dict | None]]) -> list[str]:
-    """The second question set: the version until December 2026 against the one now, on the locked test questions."""
-    if not evidence or not modes:
-        return []
-    before, given, four = evidence["rows"][:3]            # 4 passages then, 8 now, and the best 4 of those 8
-    changes = evidence["comparisons"]
-    total = modes[0][1]["runs"][0]["n"]
-    lines = [f"**Everyday questions**: {total} test questions ({evidence['questions']} answerable, "
-             f"{total - evidence['questions']} out of scope).", "",
-             "| Metric | Until December 2026 | Now | Change in points (95% interval) |", "|---|---|---|---|"]
+def is_clear(change: dict) -> bool:
+    """Unlikely to be chance: by the exact test for right or wrong, by the interval for the share of the evidence."""
+    return change["p"] < 0.05 if "p" in change else change["ci95"][0] > 0 or change["ci95"][1] < 0
 
-    def row(label, old, new, fmt=pct, change=None, best=max):
-        cells = [f"**{fmt(v)}**" if v == best(old, new) and old != new else fmt(v) for v in (old, new)]
+
+def wait_change(speed: dict) -> dict:
+    """Did more questions get slower than faster? The exact test for right or wrong answers also fits seconds."""
+    waits = {v: {r["id"]: r["first_sentence_s"] for r in speed["rows"] if r["version"] == v} for v in ("before", "now")}
+    return mcnemar_exact(waits["now"], waits["before"])
+
+
+def new_questions_section(modes: list[dict]) -> list[str]:
+    """The locked test on everyday questions in full: until December 2026 against now, mode by mode."""
+    if not modes:
+        return []
+    lines = ["| Metric | Until December 2026 | Now | Change in points (95% interval) |", "|---|---|---|---|"]
+
+    def row(label, old, new, fmt=pct, change=None, best=max, clear=False):
+        cells = [f"**{fmt(v)}**" if (is_clear(change) if change else clear) and v == best(old, new) else fmt(v) for v in (old, new)]
         lines.append(f"| {label} | {cells[0]} | {cells[1]} | {difference(change) if change else ''} |")
 
-    row("Offline: needed evidence in the four best passages", before["evidence"], four["evidence"],
-        change=changes[f"{four['run']} - {before['run']}"])
-    row(f"Offline: needed evidence in all the passages the model gets ({before['passages']} then, {given['passages']} now)",
-        before["evidence"], given["evidence"], change=changes[f"{given['run']} - {before['run']}"])
-    for label, result, speed in modes:
-        old, new = result["runs"]
-        c = next(iter(result["comparisons"].values()))
+    for m in modes:
+        label, (before, given, four), changes = m["label"], m["evidence"]["rows"][:3], m["evidence"]["comparisons"]
+        (old, new), c = m["result"]["runs"], next(iter(m["result"]["comparisons"].values()))
+        row(f"{label}: needed evidence in the four best passages", before["evidence"], four["evidence"],
+            change=changes[f"{four['run']} - {before['run']}"])
+        row(f"{label}: needed evidence in all the passages the model gets ({before['passages']} then, {given['passages']} now)",
+            before["evidence"], given["evidence"], change=changes[f"{given['run']} - {before['run']}"])
         row(f"{label}: right answer or right refusal", old["overall"], new["overall"], change=c["overall"])
         row(f"{label}: answerable questions fully correct", old["right"], new["right"], change=c["answerable"])
-        for kind, asks in (("single", "one thing"), ("multi", "several things")):
+        for kind, asks in KINDS.items():
             row(f"{label}: the same, if the question asks {asks} ({c[kind]['n']})", old[kind], new[kind], change=c[kind])
         row(f"{label}: answers that contradict the Code", old["wrong"], new["wrong"], change=c["wrong"], best=min)
         row(f"{label}: citations that lead to the needed evidence, in the answers that cite", old["cited"], new["cited"])
         row(f"{label}: answerable questions wrongly declined", old["false_refusal"], new["false_refusal"], change=c["declined"], best=min)
         row(f"{label}: out-of-scope questions declined", old["oos_refusal"], new["oos_refusal"], change=c["out_of_scope"])
-        if speed:
-            old, new = speed["medians"]["before"], speed["medians"]["now"]
-            row(f"{label}: first spoken sentence (median, {speed['questions']} practice questions in conversations)", old["first_sentence_s"],
-                new["first_sentence_s"], secs, best=min)
-    return lines
+        if m["speed"]:
+            old, new = m["speed"]["medians"]["before"], m["speed"]["medians"]["now"]
+            row(f"{label}: first spoken sentence (median, {m['speed']['questions']} practice questions in conversations)",
+                old["first_sentence_s"], new["first_sentence_s"], secs, best=min, clear=is_clear(wait_change(m["speed"])))
+    return lines + ["", f"{BOLD} The citations were not tested."]
+
+
+def summary_section(modes: list[dict]) -> list[str]:
+    """The same test in short, for the README: both modes side by side, bold only where the difference is clear."""
+    if not modes:
+        return []
+    total, answerable = modes[0]["result"]["runs"][0]["n"], modes[0]["evidence"]["questions"]
+    tests = [next(iter(m["result"]["comparisons"].values())) for m in modes]
+    lines = [f"**Everyday questions**: {total} test questions ({answerable} answerable, {total - answerable} out of scope).", "",
+             "| Metric | " + " | ".join(f"{m['label']}, {when}" for m in modes for when in ("before", "now")) + " |",
+             "|---|" + "---|---|" * len(modes)]
+
+    def row(label, pairs, clear, fmt=pct, best=max):
+        cells = [f"**{fmt(v)}**" if sure and v == best(pair) else fmt(v) for pair, sure in zip(pairs, clear) for v in pair]
+        lines.append(f"| {label} | " + " | ".join(cells) + " |")
+
+    def answers(label, key, test, best=max):
+        row(label, [[run[key] for run in m["result"]["runs"]] for m in modes], [is_clear(t[test]) for t in tests], best=best)
+
+    answers("Right answer or right refusal", "overall", "overall")
+    answers("Answerable questions fully correct", "right", "answerable")
+    for kind, asks in KINDS.items():
+        answers(f"The same, if the question asks {asks} ({tests[0][kind]['n']})", kind, kind)
+    answers("Answers that contradict the Code", "wrong", "wrong", min)
+    answers("Answerable questions wrongly declined", "false_refusal", "declined", min)
+    answers("Out-of-scope questions declined", "oos_refusal", "out_of_scope")
+    row("Needed text among the passages the model gets", [[r["evidence"] for r in m["evidence"]["rows"][:2]] for m in modes],
+        [is_clear(next(iter(m["evidence"]["comparisons"].values()))) for m in modes])
+    if all(m["speed"] for m in modes):
+        row("First spoken sentence (median)", [[m["speed"]["medians"][v]["first_sentence_s"] for v in ("before", "now")] for m in modes],
+            [is_clear(wait_change(m["speed"])) for m in modes], secs, min)
+    return lines + ["", BOLD]
 
 
 STEPS = {"default": "Until December 2026: words and vectors, the re-ranker decides",
@@ -287,12 +330,12 @@ def replace_block(text: str, tag: str, lines: list[str]) -> str:
 def tables() -> dict[str, list[str]]:
     latency, listening = load("latency_dev.json"), load("listening_test.json")
     e2e = with_side_by_side_latency(load("e2e_test.json"), latency)
-    modes = [(label, load(f"new_questions/final_{name}.json"), load(f"new_questions/latency_{provider}.json"))
-             for label, name, provider in (("Offline", "offline", "ollama"), ("Default", "default", "groq"))]
+    modes = [{"label": label, **{key: load(f"new_questions/{name}.json") for key, name in files.items()}} for label, files in MODES.items()]
+    modes = [m for m in modes if m["result"]]
     first_set = [*retrieval_section(load("retrieval_test.json")), "", *answers_section(e2e, latency)]
-    blocks = {"NEW": new_questions_section(load("new_questions/final_search.json"), [m for m in modes if m[1]]),
+    blocks = {"SUMMARY": summary_section(modes), "NEW": new_questions_section(modes),
               "RESULTS": first_set, "LISTENING": listening_section(listening, e2e)}
-    readings = [(label, load(f"new_questions/close_reading_{name}.json")) for label, name in (("Offline", "offline"), ("Default", "default"))]
+    readings = [(label, load(f"new_questions/close_reading_{name}.json")) for label, name in (("Default mode", "default"), ("Offline", "offline"))]
     blocks["READING"] = reading_table([r for r in readings if r[1]])
     for tag, table, name in (("ABLATION", ablation_table, "retrieval_test"), ("ARMS", arms_section, "comparison_test"),
                              ("JUDGES", second_judge_section, "second_judge"), ("STEPS", search_steps_table, "new_questions/search_practice"),

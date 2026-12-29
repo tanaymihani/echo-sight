@@ -5,6 +5,8 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "eval"))
 
 import close_reading  # noqa: E402
@@ -17,9 +19,10 @@ def test_a_reader_has_to_quote_words_of_the_answer():
     assert not close_reading.quote_is_real({"why": "It opens with the wrong word.", "answer": answer})
 
 
-def test_the_saved_reading_fits_the_saved_answers():
-    items = close_reading.right_answers("offline")
-    saved = json.loads((close_reading.NEW_RESULTS / "close_reading_offline.json").read_text())
+@pytest.mark.parametrize("mode", ["offline", "default"])
+def test_the_saved_reading_fits_the_saved_answers(mode):
+    items = close_reading.right_answers(mode)
+    saved = json.loads((close_reading.NEW_RESULTS / f"close_reading_{mode}.json").read_text())
     for version, counts in saved["versions"].items():
         own = Counter(f["label"] for f in saved["flagged"] if f["version"] == version)
         assert counts["right"] == sum(item["version"] == version for item in items.values())

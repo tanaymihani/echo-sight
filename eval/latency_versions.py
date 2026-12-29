@@ -4,7 +4,8 @@
 
 Conversations of four practice questions each, the version that goes first alternating, search models warm. What the app
 does in the background while it reads an answer out (app.Background) is finished before the next question and not
-counted, as for a listener who hears the answer to its end. Writes eval/results/new_questions/latency_<provider>.json.
+counted, as for a listener who hears the answer to its end. "Now" has the search of the locked test, like the other numbers in
+that table. Writes eval/results/new_questions/latency_<provider>.json.
 """
 
 import argparse
@@ -15,7 +16,7 @@ from common import NEW_RESULTS, load_questions, percentile
 from e2e_eval import first_sentence_timer
 
 from app import Background
-from echosight.config import FIRST_SEARCH, LLMConfig
+from echosight.config import FIRST_SEARCH, TESTED_SEARCH, LLMConfig
 from echosight.llm import LLM, LOCAL_REFRESH_EVERY
 from echosight.rag import EchoSight
 from echosight.retrieval import Retriever
@@ -47,7 +48,7 @@ def main():
     parser.add_argument("--conversations", type=int, default=2)
     args = parser.parse_args()
     llm = LLM(LLMConfig.from_env(args.provider))
-    versions = {"before": EchoSight(Retriever(FIRST_SEARCH), llm), "now": EchoSight(Retriever(), llm)}
+    versions = {"before": EchoSight(Retriever(FIRST_SEARCH), llm), "now": EchoSight(Retriever(TESTED_SEARCH), llm)}
     questions, rows = load_questions("dev2", answerable=True), []
     for assistant in versions.values():
         assistant.retriever.search("warm up the search models")

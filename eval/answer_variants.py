@@ -89,7 +89,8 @@ def run_name(split: str, search: str, variant: str, model: str | None = None, k:
 # Searches of the app, by name, with the provider that rewrites the questions: until December 2026, in the locked test
 # (offline and hosted), and since then without the re-ranker.
 SEARCHES = {"default": (FIRST_SEARCH, None), "votes": (TESTED_SEARCH, None),
-            "rewrite": (TESTED_SEARCH, "ollama"), "hosted": (TESTED_SEARCH, "groq"), "plain": (RetrievalConfig(), "ollama")}
+            "rewrite": (TESTED_SEARCH, "ollama"), "hosted": (TESTED_SEARCH, "groq"), "plain": (RetrievalConfig(), "ollama"),
+            "plain_hosted": (RetrievalConfig(), "groq")}
 
 
 def save_passages(split: str, name: str, k: int, rest: bool = False) -> None:
