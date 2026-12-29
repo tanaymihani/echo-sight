@@ -15,7 +15,7 @@ from dataclasses import asdict, replace
 from common import RESULTS, load_questions, markdown_table, mean, percentile, ranking_metrics
 
 from echosight import index, retrieval
-from echosight.config import FIRST_SEARCH, RetrievalConfig
+from echosight.config import FIRST_SEARCH, RERANKER, TESTED_SEARCH, RetrievalConfig
 from echosight.retrieval import Retriever
 from eval.v1_baseline import V1Retriever
 
@@ -25,11 +25,11 @@ START = RetrievalConfig(embed_model=MINILM, chunk_size=800, section_headers=Fals
 HEADERS = replace(START, section_headers=True)
 BGE_BASE = replace(HEADERS, embed_model="BAAI/bge-base-en-v1.5")
 HYBRID = replace(BGE_BASE, mode="hybrid")
-RERANKED = replace(HYBRID, reranker="cross-encoder/ms-marco-MiniLM-L-6-v2")
+RERANKED = replace(HYBRID, reranker=RERANKER)
 assert RERANKED == FIRST_SEARCH, "the app until December 2026"
 QUESTIONS = replace(RERANKED, passage_questions=True)
 VOTES = replace(QUESTIONS, rerank_votes=True)
-assert replace(VOTES, rewrite=True, top_k=8) == RetrievalConfig(), "VOTES should match the app's search, without its model call"
+assert replace(VOTES, rewrite=True, top_k=8) == TESTED_SEARCH, "the search of the locked test, without its model call"
 
 ABLATION = [
     ("v2 parsing + heading-aware chunks", START),

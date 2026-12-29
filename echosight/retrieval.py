@@ -1,5 +1,5 @@
 
-"""Hybrid retrieval: word search (BM25), vectors and saved everyday questions, fused with a cross-encoder's vote."""
+"""Hybrid retrieval: word search (BM25), vectors and saved everyday questions, fused by rank. A cross-encoder can vote too."""
 
 import hashlib
 import json

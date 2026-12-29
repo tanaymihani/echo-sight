@@ -1,0 +1,61 @@
+{"id": "n213", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n197", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n084", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n123", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n174", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": false}
+{"id": "n063", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2, 3], "wrong": false, "declined": false}
+{"id": "n094", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n062", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n209", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n110", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": true, "declined": false}
+{"id": "n191", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n045", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": false}
+{"id": "n022", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n152", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2, 3], "wrong": false, "declined": false}
+{"id": "n184", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n200", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n021", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n011", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": true, "declined": false}
+{"id": "n026", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n076", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": true, "declined": false}
+{"id": "n118", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n054", "judge": "groq/qwen/qwen3.8-27b", "stated": [2, 3], "wrong": false, "declined": false}
+{"id": "n066", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n064", "judge": "groq/qwen/qwen3.8-27b", "stated": [2], "wrong": false, "declined": false}
+{"id": "n030", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n214", "judge": "groq/qwen/qwen3.8-27b", "stated": [2], "wrong": false, "declined": false}
+{"id": "n089", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n172", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n065", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n038", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n075", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": true, "declined": false}
+{"id": "n090", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n035", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2, 3], "wrong": false, "declined": false}
+{"id": "n153", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n147", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2, 3], "wrong": false, "declined": false}
+{"id": "n072", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2, 3], "wrong": false, "declined": false}
+{"id": "n068", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n051", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n133", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": true, "declined": false}
+{"id": "n171", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n175", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n122", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": true, "declined": false}
+{"id": "n042", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n059", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n138", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n003", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n097", "judge": "groq/qwen/qwen3.8-27b", "stated": [3], "wrong": true, "declined": false}
+{"id": "n008", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n023", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n212", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n166", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n120", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n086", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n189", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n128", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n083", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n025", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": true, "declined": false}
+{"id": "n027", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n069", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": false}
+{"id": "n146", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2, 4], "wrong": false, "declined": false}
+{"id": "n067", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 3], "wrong": false, "declined": false}

@@ -29,7 +29,7 @@ from e2e_eval import load_jsonl
 from point_judge import summarize, verdict_path
 
 from echosight import rag
-from echosight.config import LLMConfig, RetrievalConfig
+from echosight.config import TESTED_SEARCH, LLMConfig
 from echosight.llm import LLM, LOCAL_REFRESH_EVERY
 from echosight.rag import EchoSight
 from echosight.retrieval import Retriever
@@ -71,11 +71,11 @@ class Model(LLM):
 
 
 class Search:
-    """The app's search with its default settings, or what it found in an earlier turn."""
-    cfg, reranker, last_timing = RetrievalConfig(), None, {"retrieval_s": 0.0}
+    """The app's search as it was in the locked test, or what it found in an earlier turn."""
+    cfg, reranker, last_timing = TESTED_SEARCH, None, {"retrieval_s": 0.0}
 
     def __init__(self, saved: dict, loaded: bool):
-        self.saved, self.real = saved, Retriever() if loaded else None
+        self.saved, self.real = saved, Retriever(TESTED_SEARCH) if loaded else None
 
     def search(self, query, also=None):
         if (query, also) not in self.saved["hits"]:

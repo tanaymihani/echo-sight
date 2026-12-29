@@ -25,13 +25,15 @@ class RetrievalConfig:
     chunk_size: int = 800              # max characters per chunk; chunks never cross a heading
     section_headers: bool = True       # prefix each chunk with its heading path before indexing
     mode: str = "hybrid"               # "dense", "bm25" or "hybrid" (reciprocal rank fusion)
-    reranker: str | None = "cross-encoder/ms-marco-MiniLM-L-6-v2"
-    candidates: int = 20               # pool size taken from each retriever before reranking
+    # A cross-encoder that also ranks the best passages. The searches find as much of the needed text without it, and it was
+    # most of the search time (see EVALUATION.md). Only the scope gates below need its score.
+    reranker: str | None = None
+    candidates: int = 20               # pool size taken from each search
     # Everyday questions saved for each passage (echosight/passage_questions.json), searched next to its text, so a
     # question in a student's own words can find a rule written in policy words.
     passage_questions: bool = True
-    # The reranker is one vote among the searches. If False it decides the final order alone, which works on questions
-    # worded like the Code but buries the right passage for everyday ones (see EVALUATION.md).
+    # A reranker is one vote among the searches. If False it decides the final order alone, which works on questions
+    # worded like the Code but buries the right passage for everyday ones.
     rerank_votes: bool = True
     # Search also with the question rewritten as the rule that would settle it: one short model call per question
     # (echosight/rag.py). The agent modes choose their own search words instead.
@@ -66,8 +68,11 @@ class RetrievalConfig:
         return " ".join(parts)
 
 
-# The search until December 2026, kept so that earlier results can be made again and compared with.
-FIRST_SEARCH = RetrievalConfig(passage_questions=False, rerank_votes=False, rewrite=False, top_k=4)
+RERANKER = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+# Earlier searches, kept so that their results can be made again and compared with: the one until December 2026, and the one
+# that the locked test of 26 December 2026 measured. The app's search is the second one without the reranker.
+FIRST_SEARCH = RetrievalConfig(reranker=RERANKER, passage_questions=False, rerank_votes=False, rewrite=False, top_k=4)
+TESTED_SEARCH = RetrievalConfig(reranker=RERANKER)
 
 
 def ollama_url() -> str:

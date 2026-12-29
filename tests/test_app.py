@@ -94,6 +94,13 @@ def test_modes_that_do_not_combine_are_rejected(argv, capsys):
     assert stop.value.code == 2 and "usage:" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("argv", [[], ["--agent"], ["--stair"]])
+def test_only_the_scope_gate_loads_a_reranker(argv, monkeypatch):
+    monkeypatch.setattr(app, "Retriever", lambda cfg: SimpleNamespace(cfg=cfg))
+    cfg = app.build_assistant(app.parse_args(["--provider", "ollama", *argv])).retriever.cfg
+    assert bool(cfg.reranker) == bool(cfg.toc_router) == ("--stair" in argv)
+
+
 def test_a_failed_call_is_explained_and_the_app_carries_on(monkeypatch):
     assistant = FakeAssistant([status_error(RateLimitError, 429), "You can appeal."])
     speaker = run_app(monkeypatch, assistant, ["Can I appeal?", "Can I appeal?", ""])

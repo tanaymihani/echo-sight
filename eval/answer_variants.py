@@ -23,7 +23,7 @@ import time
 from common import NEW_RESULTS, load_questions
 from e2e_eval import append_jsonl, load_jsonl
 
-from echosight.config import FIRST_SEARCH, LLMConfig, RetrievalConfig
+from echosight.config import FIRST_SEARCH, TESTED_SEARCH, LLMConfig, RetrievalConfig
 from echosight.llm import LLM, LOCAL_REFRESH_EVERY
 from echosight.prompts import PASSAGE_TEMPLATE, REFUSAL, SYSTEM_PROMPT, USER_TEMPLATE
 
@@ -59,6 +59,12 @@ person who decides that changes what this student should do? Does it say anythin
 final answer: the draft unchanged if it is complete, otherwise the corrected one. Reply with the final answer only."""
 
 
+NAMED = """
+- The office that runs the conduct process is the Office of Student Conduct and Conflict Resolution (OSCCR).
+- The listener does not see the passages, so never mention them."""
+FIT = """
+- Use only the rule that fits the student's situation, and leave out what else the passages say. If somebody else broke \
+the rule, say what happens to them, not to the student."""
 SENTENCE_END = re.compile(r"[.!?][\"')\u201d\u2019]*(?:\s*\[\d+\])*(?=\s|$)")       # with the citations after it
 
 
@@ -68,7 +74,7 @@ def with_start(line: str) -> str:
 
 SYSTEMS = {"current": SYSTEM_PROMPT, "october": with_start(OCTOBER_LINE), "whole": with_start(WHOLE_LINE),
            "example": with_start(WHOLE_LINE) + EXAMPLE, "facts": with_start(WHOLE_LINE) + FACTS,
-           "check": with_start(WHOLE_LINE)}
+           "check": with_start(WHOLE_LINE), "named": SYSTEM_PROMPT + NAMED, "fit": SYSTEM_PROMPT + NAMED + FIT}
 
 
 def passages_path(split: str, search: str):
@@ -80,10 +86,10 @@ def run_name(split: str, search: str, variant: str, model: str | None = None, k:
     return ".".join([split, search, variant] + ([model.split("/")[-1]] if model else []) + ([f"k{k}"] if k != 4 else []))
 
 
-# Searches of the app, by name, with the provider that rewrites the questions: until December 2026, and now, offline
-# and hosted.
-SEARCHES = {"default": (FIRST_SEARCH, None), "votes": (RetrievalConfig(), None),
-            "rewrite": (RetrievalConfig(), "ollama"), "hosted": (RetrievalConfig(), "groq")}
+# Searches of the app, by name, with the provider that rewrites the questions: until December 2026, in the locked test
+# (offline and hosted), and since then without the re-ranker.
+SEARCHES = {"default": (FIRST_SEARCH, None), "votes": (TESTED_SEARCH, None),
+            "rewrite": (TESTED_SEARCH, "ollama"), "hosted": (TESTED_SEARCH, "groq"), "plain": (RetrievalConfig(), "ollama")}
 
 
 def save_passages(split: str, name: str, k: int, rest: bool = False) -> None:

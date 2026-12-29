@@ -58,8 +58,9 @@ The table is in the [README](README.md#results). These are the details behind it
 - **With everything at hand, the 4B model still slips.** In 26 of the 44 wrong answers to answerable questions it had all the
   evidence and left out a point or said something wrong.
 - **The wait** was measured in conversations on an 8 GB laptop, with each answer heard to its end. Single waits ran from 10 to
-  20 seconds, and they grow when other programs fill the memory. The speeds in the tables below are for single questions, which
-  are faster, because a later question is first read in the light of the conversation.
+  20 seconds, and they grow when other programs fill the memory. This was before the re-ranker left the search, which saves about
+  0.4 seconds. The speeds in the tables below are for single questions, which are faster, because a later question is first read
+  in the light of the conversation.
 
 ### The same test with a second judge
 
@@ -117,9 +118,16 @@ Code can count some of the slips in all answers:
 
 ### Changes since this test
 
-The test was run with the version of 26 December 2026 and is not repeated for small fixes. Since then the app corrects the wrong
-"Yes", the talk of passages and the wrong office name described above. It reads out only the site's name of a web address, and it
-rewords fewer questions in a conversation (next section).
+The test was run with the version of 26 December 2026 and is not repeated for small changes. Since then:
+
+- **What the listener hears.** The app corrects the wrong "Yes", the talk of passages and the wrong office name described above, and
+  reads out only the site's name of a web address.
+- **In a conversation** it rewords fewer questions (next section).
+- **The search no longer uses the re-ranker** ([why](#on-everyday-questions)). On the 61 practice questions the offline model got 41
+  right without it and 43 with it. Of the 51 answerable ones it got 34 right both times (3 changed each way), and 7 answers
+  contradicted the Code both times ([numbers](eval/results/new_questions/no_reranker_practice.md)). It declined 7 of the 10 out-of-scope questions instead of 9, so
+  that was checked again with all 25 practice questions of this kind, each asked twice. The fixed refusal came in 34 of 50 answers
+  without the re-ranker and in 37 with it, which is no clear difference ([all answers](eval/results/new_questions/out_of_scope_check.jsonl)).
 
 ## Questions in a conversation
 
@@ -160,18 +168,18 @@ The search was chosen on 130 answerable practice questions: 79 from the first se
 | The re-ranker gets one vote instead of deciding | 71.4% | 77.3% | +0.3 (-4.7 to +5.3) |
 | Saved everyday questions added, the re-ranker decides | 72.7% | 81.8% | +1.5 (+0.0 to +3.8) |
 | Saved questions, the re-ranker gets one vote | 79.6% | 86.9% | +8.5 (+2.7 to +14.6) |
-| Saved questions and the question as a rule, no re-ranker | 84.6% | 90.9% | +13.5 (+6.5 to +20.8) |
-| **Saved questions and the question as a rule, the re-ranker gets one vote (now)** | **84.9%** | **90.5%** | +13.7 (+6.8 to +21.0) |
+| Saved questions and the question as a rule, the re-ranker gets one vote (in the locked test) | 84.9% | 90.5% | +13.7 (+6.8 to +21.0) |
+| **Saved questions and the question as a rule, no re-ranker (now)** | **84.6%** | **90.9%** | +13.5 (+6.5 to +20.8) |
 <!-- STEPS:END -->
 
 What the practice questions show:
 
 - **The re-ranker was hiding the right passage.** While it had the last word, the saved everyday questions added only 1.5
   points. With the re-ranker as one vote among the searches, they added 8.2 (from 71.4% to 79.6%).
-- **All of the gain is on everyday questions.** On those, the needed evidence in the top 4 went from 40.2% to 75.2%. On the
+- **All of the gain is on everyday questions.** On those, the needed evidence in the top 4 went from 40.2% to 74.5%. On the
   first set's practice questions it stayed at 91.1%.
-- **The re-ranker matters little now.** Without it the result is about the same. It stays because the optional scope gate
-  needs its score.
+- **The re-ranker is no longer worth its time.** Without it the search finds as much of the needed text, in 0.13 seconds instead of
+  0.51. So since 29 December 2026 the app leaves it out. Only `--stair` still loads it, because its scope gate needs the score.
 - **Splitting a question did not help.** 13 of the 130 questions can be cut into parts, like "how many days do I have to appeal and who
   do I send it to". Searching for each part as well found 82.1% of the text they need in the top 8, against 85.9% without it.
 - **Bigger or newer models were not worth it.** Four other embedding models mostly found more on their own, but made no clear
@@ -179,8 +187,10 @@ What the practice questions show:
   when it had the last word, but not better than the votes, and it was several times slower
   ([numbers](eval/results/new_questions/other_models.md)).
 - **Eight passages looked better than four.** The offline model got 70.5% of the 61 new practice questions right with eight,
-  against 60.7% with four. That was not yet a clear difference (p = 0.15), so the test had to decide. Four other ways to
-  word the answer prompt gave 55.7% to 65.6% and were not adopted ([all of them](eval/results/new_questions/answers_practice.md)).
+  against 60.7% with four. That was not yet a clear difference (p = 0.15), so the test had to decide.
+- **Other wordings of the answer prompt did not help.** Four of them gave 55.7% to 65.6% with four passages, against 60.7%
+  ([all of them](eval/results/new_questions/answers_practice.md)). Two later ones gave 68.9% and 65.6% with the search the app has now,
+  against 67.2% ([numbers](eval/results/new_questions/no_reranker_practice.md)). None was adopted.
 
 ### On the first question set
 

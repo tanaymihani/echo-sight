@@ -98,14 +98,13 @@ flowchart TB
    real outline: 9 parts, 50 sections and 18 subsections, the same as in the PDF's own accessibility tags.
 2. **Chunking** ([chunking.py](echosight/chunking.py)). The text is cut into 154 passages of at most 800 characters that never
    cross a heading. Each one is indexed with its place in the outline, like `Standards of Conduct > DOXING`.
-3. **Search** ([retrieval.py](echosight/retrieval.py)). Students say "my roommate hit me", the Code says "physical abuse". Four
+3. **Search** ([retrieval.py](echosight/retrieval.py)). Students say "my roommate hit me", the Code says "physical abuse". Three
    steps close that gap ([what each one adds](EVALUATION.md#what-each-part-of-the-search-adds)):
    - *The question is also asked as a rule.* A short model call writes the rule that would settle it, in policy words ("Students
      who experience physical abuse may request ..."). The guess can be wrong, so it is only used to search, and the answering
      model never sees it.
    - *Three searches run with both wordings:* keywords (BM25), meaning (bge-base-en-v1.5 vectors in Chroma), and the closest of
      923 [everyday questions](echosight/passage_questions.json) that were written once for the passages.
-   - *A cross-encoder* (ms-marco-MiniLM-L-6-v2) reads the best 20 passages and gives its own ranking.
    - *Every ranking gets one vote* (reciprocal rank fusion), and the top 8 passages go to the model.
 4. **Answer** ([rag.py](echosight/rag.py), [prompts.py](echosight/prompts.py)). The model answers in two to four short sentences and
    cites passages as `[n]`. When the passages don't hold the answer, it says so in a fixed sentence. In a conversation, a question
@@ -155,7 +154,7 @@ cd echo-sight
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env        # add a free Groq key from https://console.groq.com/keys
-python app.py               # the first start downloads the search models (about 550 MB)
+python app.py               # the first start downloads the search models (about 450 MB)
 ```
 
 | Command | What it does |

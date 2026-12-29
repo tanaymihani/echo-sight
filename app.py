@@ -22,7 +22,7 @@ from urllib.parse import urlsplit
 from openai import (APIConnectionError, AuthenticationError, NotFoundError, OpenAIError, PermissionDeniedError,
                     RateLimitError)
 
-from echosight.config import LLMConfig, RetrievalConfig
+from echosight.config import RERANKER, LLMConfig, RetrievalConfig
 from echosight.agent import Agent
 from echosight.graph_agent import GraphAgent
 from echosight.llm import LLM, LOCAL_REFRESH_EVERY, ConfigError
@@ -223,7 +223,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 
 def build_assistant(args: argparse.Namespace):
-    retrieval = RetrievalConfig(toc_router="groq:openai/gpt-oss-20b") if args.stair else RetrievalConfig()
+    # The STAIR gate asks its router only when the reranker's best score is low.
+    retrieval = RetrievalConfig(toc_router="groq:openai/gpt-oss-20b", reranker=RERANKER) if args.stair else RetrievalConfig()
     llm = LLM(LLMConfig.from_env(args.provider, args.model), retries=RETRIES)
     mode = GraphAgent if args.graph else Agent if args.agent else EchoSight
     return mode(Retriever(retrieval), llm)
@@ -233,7 +234,7 @@ def main(argv: list[str] | None = None) -> None:
     args = parse_args(argv)
     speaker = Speaker(rate=args.rate, enabled=not args.mute)
     print("Loading Echo-Sight...")
-    cue = threading.Timer(LOADING_CUE_S, tell, [speaker, "Still loading. The first start downloads about 550 megabytes, "
+    cue = threading.Timer(LOADING_CUE_S, tell, [speaker, "Still loading. The first start downloads about 450 megabytes, "
                                                          "which can take a few minutes."])
     cue.daemon = True
     cue.start()

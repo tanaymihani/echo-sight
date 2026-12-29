@@ -227,8 +227,8 @@ STEPS = {"default": "Until December 2026: words and vectors, the re-ranker decid
          "votes": "The re-ranker gets one vote instead of deciding",
          "words+vectors": "Saved everyday questions added, the re-ranker decides",
          "words+vectors+votes": "Saved questions, the re-ranker gets one vote",
-         "rewrite+words+vectors+plain": "Saved questions and the question as a rule, no re-ranker",
-         "rewrite+words+vectors+votes": "Saved questions and the question as a rule, the re-ranker gets one vote (now)"}
+         "rewrite+words+vectors+votes": "Saved questions and the question as a rule, the re-ranker gets one vote (in the locked test)",
+         "rewrite+words+vectors+plain": "Saved questions and the question as a rule, no re-ranker (now)"}
 
 
 def search_steps_table(practice) -> list[str]:
