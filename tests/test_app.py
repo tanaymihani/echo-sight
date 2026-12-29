@@ -172,13 +172,16 @@ def test_a_missing_api_key_is_a_sentence_not_a_traceback(monkeypatch, capsys):
     assert stop.value.code == 1 and "No API key for groq" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("step", ["loading", "first search"])
 @pytest.mark.parametrize("problem, code, says", [(ConnectionError("no route"), 1, "check the internet connection"), (KeyboardInterrupt(), 130, "")])
-def test_a_start_that_fails_or_is_stopped_ends_without_a_traceback(monkeypatch, capsys, problem, code, says):
-    def fail(_args):
+def test_a_start_that_fails_or_is_stopped_ends_without_a_traceback(monkeypatch, capsys, problem, code, says, step):
+    def fail(_):
         raise problem
 
+    assistant = FakeAssistant([])
+    assistant.retriever.search = fail
     monkeypatch.setattr(app, "Speaker", FakeSpeaker)
-    monkeypatch.setattr(app, "build_assistant", fail)
+    monkeypatch.setattr(app, "build_assistant", fail if step == "loading" else lambda args: assistant)
     with pytest.raises(SystemExit) as stop:
         app.main([])
     said = " ".join(FakeSpeaker.last.said)
@@ -283,7 +286,7 @@ def test_an_answer_without_a_section_says_so_and_the_best_passage_can_be_read(mo
 
 @pytest.mark.parametrize("name, texts", {
     "source": ["Read me that section", "read the source, please.", "Can you read me the rule?", "could you please read that passage out loud",
-               "Can I hear that section?", "Read me that part.", "What's the source?"],
+               "Can I hear that section?", "Read me that part.", "What's the source?", "Tell me more.", "What else?", "Okay, go on."],
     "repeat": ["repeat", "Say that again.", "Can you repeat that?", "Sorry, what was that?", "Say it again, please.", "Say again?",
                "Repeat that answer.", "Tell me again.", "Let me hear that again."],
     "slower": ["Slower, please.", "Can you speak more slowly?", "Slower please, thank you."],
@@ -294,7 +297,7 @@ def test_an_answer_without_a_section_says_so_and_the_best_passage_can_be_read(mo
     "quit": ["Goodbye.", "Good-bye", "That\u2019s all.", "That's all, thanks.", "Thank you, goodbye.", "No, that's all for now.", "Okay thanks, bye."],
     None: ["Read me the section on guests", "What does the rule say?", "read", "What can I do?", "What if I say it again in class?",
            "What was that rule about guests?", "Do I have to repeat the course?", "How do I exit the housing contract?", "Can I quit?",
-           "What is the source of the noise rule?", "What if they tell me to stop?"]}.items())
+           "What is the source of the noise rule?", "What if they tell me to stop?", "Tell me more about appeals", "What else can happen to me?"]}.items())
 def test_plain_requests_are_commands_and_everything_else_is_a_question(name, texts):
     assert {text: app.command(text) for text in texts} == dict.fromkeys(texts, name)
 

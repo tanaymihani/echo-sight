@@ -8,8 +8,8 @@
     python app.py --agent                tool use: the model searches and opens sections itself
     python app.py --graph                LangGraph planner / tools / answerer / verifier with retries
 
-Say or type "repeat that" to hear the last answer again, "slower" or "faster" to change the voice, "read me that
-section" to hear the rule itself, word for word, "help" to hear all this, and "goodbye" to quit. Press Enter to interrupt
+Say or type "repeat that" to hear the last answer again, "slower" or "faster" to change the voice, "read me that section" or
+"tell me more" to hear the rule itself, word for word, "help" to hear all this, and "goodbye" to quit. Press Enter to interrupt
 the voice, and Ctrl-C to drop a question that takes too long. With a screen reader, use --mute: everything that is spoken is
 also printed.
 """
@@ -128,7 +128,9 @@ def obey(name: str, speaker: Speaker, last: Answer | None) -> None:
 
 
 def read_source(speaker: Speaker, answer: Answer) -> None:
-    """Read out the passages an answer is based on, word for word, so nobody has to take the answer on trust."""
+    """Read out the passages an answer is based on, word for word, so nobody has to take the answer on trust.
+
+    Also the reply to "tell me more": what the offline model itself added to 8 practice answers was mostly about other rules."""
     passages = answer.cited
     if not passages:                        # a refusal, or the model left out the citation
         passages = [] if answer.refused else answer.hits[:1]
@@ -244,7 +246,10 @@ def load(args: argparse.Namespace, speaker: Speaker):
     try:
         with company(speaker, LOADING_CUE_S, "Still loading. The first start downloads about 450 megabytes, which can take a few "
                                              "minutes.", "Still loading."):
-            return build_assistant(args), Listener() if args.voice else None
+            assistant, listener = build_assistant(args), Listener() if args.voice else None
+            if not args.question and not args.stair:      # the first search takes about a second longer; --stair would spend a Groq call on it
+                assistant.retriever.search("warm up the search models")
+            return assistant, listener
     except KeyboardInterrupt:
         speaker.stop()
         raise SystemExit(130) from None
@@ -346,8 +351,6 @@ def main(argv: list[str] | None = None) -> None:
     if args.question:
         answer_once(assistant, speaker, args.question, args.verbose)
         return
-    if not args.stair:      # the first search takes about a second longer; --stair would spend a Groq call on it
-        assistant.retriever.search("warm up the search models")
     cfg, where = assistant.llm.cfg, ""
     if cfg.provider != "ollama":
         where = f"Your questions are sent to {urlsplit(cfg.base_url).netloc} to be answered. "

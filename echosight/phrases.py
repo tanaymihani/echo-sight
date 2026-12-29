@@ -13,7 +13,9 @@ COMMANDS = {name: re.compile(_BEFORE + f"(?:{words})" + _AFTER) for name, words 
     "repeat": r"repeat(?: (?:that|it|this|yourself|(?:the|your|that) (?:last )?answer))?|(?:say|read|tell me) (?:that|it)|(?:say|tell me) again|"
               rf"{_HEAR} (?:that|it)|what(?: was that| did you say)?|(?:once|one) more(?: time)?|again|pardon(?: me)?|sorry",
     "source": rf"(?:read (?:me |us )?(?:out )?|{_HEAR} |what(?:'s| is| was) )(?:that|the|this|its|your) (?:exact |whole |original )?"
-              r"(?:section|sources?|passages?|rule|text|part)",
+              r"(?:section|sources?|passages?|rule|text|part)|"
+              rf"(?:(?:tell|give|read) me |{_HEAR} |is there )?(?:(?:a (?:bit|little)|some|any) )?more(?: (?:details|information))?"
+              r"(?: (?:about|on) (?:that|it|this))?|(?:is there )?anything else|what else|go on|continue|keep going",
     "slower": r"(?:(?:speak|talk|read|go) )?(?:a (?:bit|little) |much )?(?:slower|more slowly)|slow down",
     "faster": r"(?:(?:speak|talk|read|go) )?(?:a (?:bit|little) |much )?(?:faster|more quickly)|speed up",
     "help": r"help(?: me)?|what (?:else )?can i (?:say|ask)|what can you do",

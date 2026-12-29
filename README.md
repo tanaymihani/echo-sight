@@ -177,8 +177,8 @@ python app.py               # the first start downloads the search models (about
 | `python app.py --stair` | Experiment, only with Groq: decline questions that fit no section of the [table of contents](EVALUATION.md#stair-table-of-contents-routing) |
 | `python app.py -v` | Also show the second wording the search used, and the timings |
 
-**After an answer** you can say or type "repeat that", "read me that section" (the rule itself, word for word), "slower", "faster",
-"help" or "goodbye". Enter interrupts the voice, and Ctrl-C drops a question that takes too long.
+**After an answer** you can say or type "repeat that", "read me that section" or "tell me more" (the rule itself, word for word),
+"slower", "faster", "help" or "goodbye". Enter interrupts the voice, and Ctrl-C drops a question that takes too long.
 
 **With a screen reader,** start with `--mute`, or you will hear two voices at once. Everything the app says is also printed.
 
