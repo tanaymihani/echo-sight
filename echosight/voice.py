@@ -10,7 +10,18 @@ from collections.abc import Callable
 
 from echosight.rag import as_heard
 
+try:
+    import termios
+except ImportError:         # Windows
+    termios = None
+
 _SENTENCE = re.compile(r"(.+?[.!?])(?:\s+|$)", re.S)
+
+
+def forget_early_keys() -> None:
+    """Drop what was typed before the app asks for something: an impatient Enter must not count as the reply to it."""
+    if termios:
+        termios.tcflush(sys.stdin, termios.TCIFLUSH)
 
 
 _LINK = re.compile(r"\s*\(?https?://[^\s)]+\)?")
@@ -64,37 +75,38 @@ class Speaker:
     def __init__(self, rate: int = 190, enabled: bool = True):
         self.rate = rate
         self.enabled = enabled
-        self.queue: queue.Queue[str] = queue.Queue()
+        self.queue: queue.Queue[tuple[int, str]] = queue.Queue()      # each text with the number of stops before it
+        self.stops, self._starting = 0, threading.Lock()
         self._say = shutil.which("say")      # macOS built-in voice
         self._process = self._engine = None
         if enabled:
             threading.Thread(target=self._run, daemon=True).start()
 
+    @property
+    def busy(self) -> bool:
+        return self.queue.unfinished_tasks > 0
+
     def say(self, text: str) -> None:
-        if self.enabled and text.strip():
-            self.queue.put(text)
+        if self.enabled and text.strip():       # stop() can end the `say` program at once, but any other voice only after a sentence
+            for part in [text] if self._say else re.split(r"(?<=[.!?])\s+", text):
+                self.queue.put((self.stops, part))
 
     def wait(self) -> None:
-        if self.enabled:
-            self.queue.join()
+        self.queue.join()
 
     def stop(self) -> None:
         """Silence current speech and drop anything queued."""
-        while True:
-            try:
-                self.queue.get_nowait()
-            except queue.Empty:
-                break
-            self.queue.task_done()
-        if self._process and self._process.poll() is None:
-            self._process.terminate()
+        with self._starting:                # a voice that is just being started is stopped as well
+            self.stops += 1
+            if self._process:
+                self._process.terminate()
 
     def _run(self) -> None:
         warned = False
         while True:
-            text = self.queue.get()
+            stops, text = self.queue.get()
             try:
-                self._speak(text)
+                self._speak(text, stops)
             except Exception as error:          # no voice installed, such as Linux without eSpeak: go on in writing
                 if not warned:
                     print(f"\nThis computer can't read the answers aloud ({error}). They are still printed here.", file=sys.stderr)
@@ -102,9 +114,13 @@ class Speaker:
             finally:
                 self.queue.task_done()
 
-    def _speak(self, text: str) -> None:
-        if self._say:       # in a session of its own, so Ctrl-C reaches the app first and stop() can drop the whole queue
-            self._process = subprocess.Popen([self._say, "-r", str(self.rate), text], start_new_session=True)
+    def _speak(self, text: str, stops: int) -> None:
+        with self._starting:
+            if stops < self.stops:
+                return
+            if self._say:       # in a session of its own, so Ctrl-C reaches the app first and stop() can drop the whole queue
+                self._process = subprocess.Popen([self._say, "-r", str(self.rate), "--", text], start_new_session=True)
+        if self._process:
             self._process.wait()
             return
         if not self._engine:
@@ -119,8 +135,19 @@ class MicrophoneError(RuntimeError):
     """No microphone can be used."""
 
 
+def play_tone(sd, hertz: int) -> None:
+    """A short, soft sound."""
+    import numpy as np
+    rate = 44_100
+    time = np.arange(int(0.15 * rate)) / rate
+    try:
+        sd.play((0.3 * np.hanning(time.size) * np.sin(2 * np.pi * hertz * time)).astype("float32"), rate, blocking=True)
+    except sd.PortAudioError:       # nothing to play it on
+        pass
+
+
 class Listener:
-    """Push-to-talk speech recognition: press Enter to start and again to stop, then transcribe locally."""
+    """Records a question from the microphone and turns it into text on this computer."""
 
     SAMPLE_RATE = 16_000
     # Words to expect. With them it understood 52 of 54 spoken commands instead of 40 (six synthetic voices), and OSCCR.
@@ -133,7 +160,8 @@ class Listener:
         self.model = from_disk_first(WhisperModel, model, device="cpu", compute_type="int8")
 
     def listen(self) -> str:
-        """What was said, or an empty text if nothing was understood (a muted microphone sounds like silence)."""
+        """What is said until Enter is pressed, or an empty text if nothing was understood (a muted microphone sounds like
+        silence). A high tone says that the microphone is on, a low one that it is off again."""
         import numpy as np
         try:
             import sounddevice as sd
@@ -141,13 +169,15 @@ class Listener:
             raise MicrophoneError(str(error)) from error
 
         frames = []
-        input("Press Enter, then speak your question. Press Enter again when you are done.")
         try:
             with sd.InputStream(samplerate=self.SAMPLE_RATE, channels=1, dtype="float32",
                                 callback=lambda data, *_: frames.append(data.copy())):
-                input("Listening...")
+                play_tone(sd, 880)
+                frames.clear()              # the tone is not part of the question
+                input("Listening... Press Enter when you are done.")
         except sd.PortAudioError as error:
             raise MicrophoneError(str(error)) from error
+        play_tone(sd, 440)
         if not frames:
             return ""
         return self.transcribe(np.concatenate(frames)[:, 0])

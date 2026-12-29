@@ -1,5 +1,6 @@
 """Settings for retrieval and the LLM backend. Every LLM setting can be overridden from .env."""
 
+import logging
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -12,6 +13,7 @@ load_dotenv(ROOT / ".env")
 for _name, _value in (("HF_HUB_DISABLE_PROGRESS_BARS", "1"), ("HF_HUB_VERBOSITY", "error"),
                       ("TRANSFORMERS_VERBOSITY", "error"), ("TOKENIZERS_PARALLELISM", "false")):
     os.environ.setdefault(_name, _value)
+logging.getLogger("torch.distributed.elastic.multiprocessing.redirects").setLevel(logging.ERROR)      # a note at every start
 
 PDF_PATH = Path(os.getenv("ECHO_PDF", ROOT / "data" / "code-student-conduct.pdf"))
 INDEX_DIR = Path(os.getenv("ECHO_INDEX_DIR", ROOT / "index"))
@@ -39,9 +41,6 @@ class RetrievalConfig:
     # (echosight/rag.py). The agent modes choose their own search words instead.
     rewrite: bool = True
     top_k: int = 8                     # passages given to the LLM (the agents' search tool returns 4)
-    # Optional: refuse without calling the LLM below this rerank score. Off by default because
-    # rerank scores of paraphrased questions overlap with out-of-scope ones (see EVALUATION.md).
-    min_score: float | None = None
     # STAIR-style table-of-contents routing (echosight/toc.py), as "provider:model", e.g.
     # "groq:openai/gpt-oss-20b". toc_fusion: "none" uses routing only for the scope gate below,
     # "candidates" adds it to the pre-rerank fusion, "final" fuses it with the reranked list,
@@ -100,6 +99,10 @@ PROVIDERS = {
         "model": "gemini-3.8-flash",
     },
 }
+
+# Groq's list prices for openai/gpt-oss-120b (console.groq.com/docs/models, read 2026-12-17), USD per token. The free tier
+# costs nothing; these give what the same calls would cost without it.
+PRICE_PER_TOKEN = {"prompt": 0.33 / 1e6, "completion": 0.71 / 1e6}
 
 
 @dataclass(frozen=True)

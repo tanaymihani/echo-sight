@@ -21,15 +21,12 @@ from typing import Literal, TypedDict
 from langgraph.graph import END, START, StateGraph
 
 from echosight.agent import Agent, toc_text
+from echosight.config import PRICE_PER_TOKEN
 from echosight.llm import LLM
 from echosight.polish import polished
 from echosight.prompts import PASSAGE_TEMPLATE, REFUSAL, SYSTEM_PROMPT, USER_TEMPLATE
 from echosight.rag import Answer, cited_numbers, condense, is_refusal, is_standard_refusal
 from echosight.retrieval import Hit, Retriever
-
-# Groq list prices for openai/gpt-oss-120b (console.groq.com/docs/models, read 2026-12-17), USD per token.
-# The free tier costs nothing; these give the pay-as-you-go equivalent.
-PRICE_PER_TOKEN = {"prompt": 0.33 / 1e6, "completion": 0.71 / 1e6}
 
 PLANNER_PROMPT = """You plan lookups for Echo-Sight, which answers questions about Northeastern \
 University's Code of Student Conduct using only the Code.
@@ -299,10 +296,12 @@ class GraphAgent:
         return graph.compile()
 
     # ---- public API, same shape as EchoSight.ask and Agent.ask ---------------------------------
-    def ask(self, question: str, on_text: Callable[[str], None] | None = None,
-            history: list[tuple[str, str]] | None = None) -> Answer:
+    def ask(self, question: str, on_text: Callable[[str], None] | None = None, history: list[tuple[str, str]] | None = None,
+            on_question: Callable[[str], None] | None = None) -> Answer:
         start = time.perf_counter()
         query = condense(self.llm, question, history) if history else question
+        if on_question:
+            on_question(query)
         state = self.graph.invoke({"question": query, "iteration": 0, "trace": [], "passages": []},
                                   {"recursion_limit": 4 * self.caps.max_steps})
         text = state.get("final") or REFUSAL
@@ -313,9 +312,8 @@ class GraphAgent:
         total = time.perf_counter() - start
         answer = Answer(question, text, passages, cited, refused=is_refusal(text), tokens=state.get("tokens", 0),
                         prompt_tokens=state.get("prompt_tokens", 0),
-                        completion_tokens=state.get("completion_tokens", 0),
+                        completion_tokens=state.get("completion_tokens", 0), tool_calls=state.get("tool_log", []),
                         timings={"retrieval_s": None, "ttft_s": None, "total_s": total})
-        answer.tool_calls = state.get("tool_log", [])
         answer.graph = {
             "nodes": [e["node"] for e in state.get("trace", [])],
             "plans": [e.get("plan") for e in state.get("trace", []) if e["node"] == "planner"],

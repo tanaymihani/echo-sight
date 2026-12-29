@@ -9,14 +9,16 @@
     python app.py --graph                LangGraph planner / tools / answerer / verifier with retries
 
 Say or type "repeat that" to hear the last answer again, "slower" or "faster" to change the voice, "read me that
-section" to hear the rule itself, word for word, "help" to hear all this, and "goodbye" to quit. Press Ctrl-C to stop
-whatever is being read out. With a screen reader, use --mute: everything that is spoken is also printed.
+section" to hear the rule itself, word for word, "help" to hear all this, and "goodbye" to quit. Press Enter to interrupt
+the voice, and Ctrl-C to drop a question that takes too long. With a screen reader, use --mute: everything that is spoken is
+also printed.
 """
 
 import argparse
-import re
 import sys
 import threading
+from contextlib import contextmanager
+from typing import NoReturn
 from urllib.parse import urlsplit
 
 from openai import (APIConnectionError, AuthenticationError, NotFoundError, OpenAIError, PermissionDeniedError,
@@ -26,44 +28,23 @@ from echosight.config import RERANKER, LLMConfig, RetrievalConfig
 from echosight.agent import Agent
 from echosight.graph_agent import GraphAgent
 from echosight.llm import LLM, LOCAL_REFRESH_EVERY, ConfigError
+from echosight.phrases import DANGER, IN_DANGER, command
 from echosight.rag import Answer, EchoSight
 from echosight.retrieval import Retriever
-from echosight.voice import Listener, MicrophoneError, SentenceStream, Speaker, spoken_passage
+from echosight.voice import Listener, MicrophoneError, SentenceStream, Speaker, forget_early_keys, spoken_passage
 
-WAIT_CUE_S = 4.0       # no word of the answer after this long: say so, because silence leaves a listener guessing
-LOADING_CUE_S = 20.0   # the same while the app starts
-RETRIES = 2            # when the answer service is busy: somebody is waiting, so give up sooner than an evaluation does
+# Seconds until the app says that an answer, or its own start, takes longer, and until it says so again.
+WAIT_CUE_S, LOADING_CUE_S, CUE_AGAIN_S = 4.0, 20.0, 15.0
+# Somebody is waiting for the answer service, so give up sooner than an evaluation does.
+RETRIES, HOSTED_TIMEOUT_S = 2, 20
 
-WELCOME = ("Echo-Sight is ready. {how} Answers can be wrong, so before you act on one, say read me that section to hear the "
-           "rule itself. Say help to hear what else you can say.")
+WELCOME = ("Echo-Sight is ready. {how} {where}Answers can be wrong, so before you act on one, say read me that section to hear "
+           "the rule itself. Say help to hear what else you can say.")
 TYPED = "Ask a question about the Code of Student Conduct."
-SPOKEN = "Press Enter, ask a question about the Code of Student Conduct, and press Enter again when you are done."
+SPOKEN = ("Press Enter and, after the tone, ask a question about the Code of Student Conduct. Press Enter again when you are "
+          "done.")
 HELP = ("Ask any question about the Code of Student Conduct. After an answer you can say: repeat that, slower, faster, or read "
-        "me that section. Say goodbye to quit. Press Control C to stop me while I'm speaking.")
-
-# What can be said instead of a question, in the ways people say it. Everything else goes to the model.
-_BEFORE = r"(?:(?:please|sorry|okay|ok|now|(?:can|could|would) you) )*"
-_AFTER = r"(?: (?:again|aloud|out|loud|to me|for me|please|now|once more|one more time))*"
-COMMANDS = {name: re.compile(_BEFORE + f"(?:{words})" + _AFTER) for name, words in {
-    "repeat": r"repeat(?: (?:that|it|this|yourself|(?:the|your) (?:last )?answer))?|(?:say|read) (?:that|it)|what(?: was that| did you say)?|"
-              r"(?:once|one) more(?: time)?|again|pardon(?: me)?|sorry",
-    "source": r"read (?:me |us )?(?:out )?(?:that|the|this|its|your) (?:exact |whole |original )?(?:section|sources?|passages?|rule|text)",
-    "slower": r"(?:(?:speak|talk|read|go) )?(?:a (?:bit|little) |much )?(?:slower|more slowly)|slow down",
-    "faster": r"(?:(?:speak|talk|read|go) )?(?:a (?:bit|little) |much )?(?:faster|more quickly)|speed up",
-    "help": r"help(?: me)?|what (?:else )?can i (?:say|ask)|what can you do",
-    "thanks": r"thank you(?: (?:so|very) much)?|thanks(?: a lot)?",
-    "quit": r"quit|exit|stop|(?:good ?)?bye(?: bye)?|(?:that's|that is) all|i'm done",
-}.items()}
-
-# The Code has no number to call, and its rules alone don't help somebody who is in danger. The police number was checked
-# on https://nupd.northeastern.edu/ on 29 December 2026.
-IN_DANGER = ("If anyone is in danger now, call 911 or your local emergency number. "
-             "Northeastern University Police in Boston: 617-373-3333.")
-DANGER = re.compile(
-    r"\b(?:threat\w*|attack\w*|assault\w*|raped?|stalk\w*|suicid\w*|self[- ]harm\w*|overdos\w*|alcohol poisoning|passed out|unconscious|"
-    r"not breathing|(?:(?:won|can|isn|doesn)['\u2019]t|cannot|not) wak(?:e|ing)|dangerously|in danger|unsafe|(?:not|feel) safe|"
-    r"(?:scared|afraid) of (?:him|her|them)|"
-    r"(?:hurt\w*|hit\w*|beat\w*|kill\w*|chok\w*|following) (?:me|us|him|her|them|some(?:one|body)|\w+sel(?:f|ves)))\b", re.I)
+        "me that section. Say goodbye to quit. Press Enter to interrupt me while I'm speaking.")
 
 
 def explain_error(error: OpenAIError, llm: LLM) -> str:
@@ -95,16 +76,36 @@ def report_problem(speaker: Speaker, message: str) -> None:
     speaker.say(message)
 
 
+def give_up(speaker: Speaker, message: str) -> NoReturn:
+    report_problem(speaker, message)
+    wait_for_speech(speaker)
+    raise SystemExit(1)
+
+
 def tell(speaker: Speaker, message: str) -> None:
     """Print and say it: a screen-reader user may have turned the app's own voice off."""
     print(f"\n{message}")
     speaker.say(message)
 
 
-def command(text: str) -> str | None:
-    """Which of COMMANDS this is. "Read me that section" is one, "Read me the section on guests" is a new question."""
-    said = " ".join(re.sub(r"[^a-z' ]", " ", text.lower().replace("\u2019", "'")).split())
-    return next((name for name, words in COMMANDS.items() if words.fullmatch(said)), None)
+@contextmanager
+def company(speaker: Speaker, seconds: float, first: str, again: str):
+    """Say that something takes long, again and again until it is done: silence leaves a listener guessing.
+
+    Gives the event to set when it is done before the block ends."""
+    done = threading.Event()
+
+    def speak():
+        if not done.wait(seconds):
+            tell(speaker, first)
+            while not done.wait(CUE_AGAIN_S):
+                tell(speaker, again)
+
+    threading.Thread(target=speak, daemon=True).start()
+    try:
+        yield done
+    finally:
+        done.set()
 
 
 def obey(name: str, speaker: Speaker, last: Answer | None) -> None:
@@ -113,11 +114,13 @@ def obey(name: str, speaker: Speaker, last: Answer | None) -> None:
         tell(speaker, HELP)
     elif name == "thanks":
         tell(speaker, "You're welcome.")
+    elif name == "stop":                    # any line interrupts the voice, so it is silent already
+        tell(speaker, "Okay. Ask another question, or say goodbye to quit.")
     elif name in ("slower", "faster"):
         speaker.rate = round(speaker.rate * (0.8 if name == "slower" else 1.25))
         tell(speaker, last.spoken if last else f"I'm speaking {name} now.")
     elif not last:
-        tell(speaker, "There is no answer yet. Ask a question first.")
+        tell(speaker, "There is no answer to go back to. Ask a question first.")
     elif name == "repeat":
         tell(speaker, last.spoken)
     else:
@@ -136,29 +139,31 @@ def read_source(speaker: Speaker, answer: Answer) -> None:
         speaker.say(f"From {hit.citation}. {spoken_passage(hit.chunk.text)}")
 
 
-def answer_aloud(assistant: EchoSight, speaker: Speaker, question: str, history, verbose: bool):
+def answer_aloud(assistant: EchoSight, speaker: Speaker, question: str, history, verbose: bool, heard: bool = False) -> Answer:
+    """Ask, and print and speak the answer while it is written. `heard`: the question came from the microphone."""
     stream = SentenceStream(speaker.say)
-    cue = threading.Timer(WAIT_CUE_S, tell, [speaker, "One moment, I'm looking that up."])
-    cue.daemon = True
+
+    def on_question(understood: str):       # a misheard or misread question gets a confident answer to something else
+        if heard or understood != question:
+            tell(speaker, f"I understood: {understood}")
 
     def on_text(delta: str):
-        cue.cancel()
-        print(delta, end="", flush=True)
+        arrived.set()                       # a screen reader reads whole sentences better than single words
+        print(delta, end="", flush=speaker.enabled or delta.rstrip().endswith((".", "!", "?")))
         stream.feed(delta)
 
     if DANGER.search(question):
         tell(speaker, IN_DANGER)            # first, and while the answer is on its way
     print()
-    cue.start()
-    try:
-        answer = assistant.ask(question, on_text=on_text, history=history)
-    finally:
-        cue.cancel()
+    with company(speaker, WAIT_CUE_S, "One moment, I'm looking that up.", "Still waiting for the answer.") as arrived:
+        answer = assistant.ask(question, on_text=on_text, history=history, on_question=on_question)
     stream.flush()
     print()
     if answer.cited:
         print("Sources: " + "; ".join(f"[{answer.hits.index(h) + 1}] {h.citation}" for h in answer.cited))
         speaker.say(answer.source_line)
+    elif not answer.refused:
+        tell(speaker, "This answer names no section of the Code, so don't rely on it alone.")
     if verbose:
         t, parts = answer.timings, []
         if answer.rule:
@@ -168,8 +173,7 @@ def answer_aloud(assistant: EchoSight, speaker: Speaker, question: str, history,
                 parts.append(f"{label} {t[key]:.2f}s")
         if answer.gated:
             parts.append("gated")
-        graph = getattr(answer, "graph", None)
-        if graph:
+        if graph := answer.graph:
             parts.append(f"graph: {' > '.join(graph['nodes'])}, {graph['iterations']} retries, "
                          f"{graph['tokens']} tokens" + (f", cap {graph['cap']}" if graph["cap"] else ""))
         print(f"({', '.join(parts)})")
@@ -223,71 +227,91 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 
 def build_assistant(args: argparse.Namespace):
-    # The STAIR gate asks its router only when the reranker's best score is low.
+    cfg = LLMConfig.from_env(args.provider, args.model)
+    local = cfg.provider == "ollama"
+    if args.stair and local:
+        raise ConfigError("--stair sends every question to Groq, so it does not work with Ollama, which keeps them on this computer.")
+    # The scope gate asks its router about every question, but only waits for it when the reranker's best score is low.
     retrieval = RetrievalConfig(toc_router="groq:openai/gpt-oss-20b", reranker=RERANKER) if args.stair else RetrievalConfig()
-    llm = LLM(LLMConfig.from_env(args.provider, args.model), retries=RETRIES)
+    llm = LLM(cfg, retries=RETRIES) if local else LLM(cfg, retries=RETRIES, timeout=HOSTED_TIMEOUT_S)
     mode = GraphAgent if args.graph else Agent if args.agent else EchoSight
     return mode(Retriever(retrieval), llm)
 
 
-def main(argv: list[str] | None = None) -> None:
-    args = parse_args(argv)
-    speaker = Speaker(rate=args.rate, enabled=not args.mute)
+def load(args: argparse.Namespace, speaker: Speaker):
+    """The assistant, and with --voice the listener. If that fails, one sentence says why."""
     print("Loading Echo-Sight...")
-    cue = threading.Timer(LOADING_CUE_S, tell, [speaker, "Still loading. The first start downloads about 450 megabytes, "
-                                                         "which can take a few minutes."])
-    cue.daemon = True
-    cue.start()
     try:
-        assistant = build_assistant(args)
-        listener = Listener() if args.voice else None
-    except ConfigError as error:                   # no API key, or an unknown provider
-        report_problem(speaker, str(error))
-        wait_for_speech(speaker)
-        raise SystemExit(1) from None
-    finally:
-        cue.cancel()
+        with company(speaker, LOADING_CUE_S, "Still loading. The first start downloads about 450 megabytes, which can take a few "
+                                             "minutes.", "Still loading."):
+            return build_assistant(args), Listener() if args.voice else None
+    except KeyboardInterrupt:
+        speaker.stop()
+        raise SystemExit(130) from None
+    except ConfigError as error:                   # no API key, an unknown provider, or settings that do not go together
+        give_up(speaker, str(error))
+    except Exception as error:                     # most often the first start without internet
+        if args.verbose:
+            raise
+        print(f"\n({type(error).__name__}: {error})", file=sys.stderr)
+        give_up(speaker, "Echo-Sight could not start. If this is its first start, check the internet connection: it has to "
+                         "download its search models.")
 
-    if args.question:
-        try:
-            answer_aloud(assistant, speaker, args.question, None, args.verbose)
-        except KeyboardInterrupt:
-            speaker.stop()
-            raise SystemExit(130) from None
-        except OpenAIError as error:
-            report_problem(speaker, explain_error(error, assistant.llm))
-            wait_for_speech(speaker)
-            raise SystemExit(1) from None
-        wait_for_speech(speaker)
-        return
 
-    if not args.stair:      # the first search takes about a second longer; --stair would spend a Groq call on it
-        assistant.retriever.search("warm up the search models")
+def answer_once(assistant, speaker: Speaker, question: str, verbose: bool) -> None:
+    try:
+        answer_aloud(assistant, speaker, question, None, verbose)
+    except KeyboardInterrupt:
+        speaker.stop()
+        raise SystemExit(130) from None
+    except OpenAIError as error:
+        give_up(speaker, explain_error(error, assistant.llm))
+    wait_for_speech(speaker)
+
+
+def converse(assistant, speaker: Speaker, listener: Listener | None, verbose: bool) -> None:
+    """Answer questions until somebody says goodbye. Any line and any Enter interrupts the voice."""
+    history, last, not_heard, leaving = [], None, 0, False
     background = Background(assistant)
     background.start(free_memory=False)
-    cfg = assistant.llm.cfg
-    if cfg.provider != "ollama":
-        print(f"Your questions are sent to {urlsplit(cfg.base_url).netloc} to be answered. With --provider ollama they stay on this computer.")
-    tell(speaker, WELCOME.format(how=SPOKEN if listener else TYPED))
-    history, last, not_heard = [], None, 0
     while True:
-        wait_for_speech(speaker)
+        if sys.stdin.isatty():
+            forget_early_keys()
+        else:                                      # lines from a file: nobody is there to interrupt an answer
+            wait_for_speech(speaker)
         try:
-            question = listener.listen() if listener else input("\nQuestion (Enter to quit): ").strip()
-        except (EOFError, KeyboardInterrupt):
+            question = input("\nPress Enter, then speak. " if listener else "\nQuestion: ").strip()
+            interrupted, heard = speaker.busy, bool(listener and not question)      # a question can be typed in voice mode, too
+            speaker.stop()
+            if heard:
+                speaker.wait()                     # the microphone must not hear the app
+                question = listener.listen()
+        except EOFError:
             break
+        except KeyboardInterrupt:
+            if leaving:
+                break
+            if speaker.busy:
+                speaker.stop()
+            else:                                  # perhaps meant for a voice that has just stopped by itself
+                leaving = True
+                tell(speaker, "Press Control C once more to quit.")
+            continue
         except MicrophoneError as error:
             print(f"\n({error})", file=sys.stderr)
             report_problem(speaker, "I can't use a microphone on this computer. Please type your questions instead.")
             listener = None
             continue
-        if not question and not listener:
-            break
+        leaving = False
+        if not question and not heard:
+            if not interrupted:
+                tell(speaker, "Type a question, or type goodbye to quit.")
+            continue
         if not question:                           # nothing said, or Enter pressed twice: never a reason to quit
             not_heard += 1
             tell(speaker, "I didn't catch that. Press Enter and try again." if not_heard == 1 else
                           "I still can't hear you. Please check that the microphone is on, and that this program may use it. "
-                          "Then press Enter and try again, or press Control C to quit.")
+                          "Then press Enter and try again, or type goodbye to quit.")
             continue
         not_heard = 0
         said = command(question)
@@ -296,23 +320,40 @@ def main(argv: list[str] | None = None) -> None:
         if said:
             obey(said, speaker, last)
             continue
-        if listener:
-            tell(speaker, f"You asked: {question}")      # a misheard question gets a confident answer to something else
         background.question_came.set()
+        last = None                                # if this one is stopped or fails, "repeat that" must not go back to the one before
         try:
-            last = answer_aloud(assistant, speaker, question, history, args.verbose)
-        except KeyboardInterrupt:                  # drop this answer and go back to the prompt
+            last = answer_aloud(assistant, speaker, question, history, verbose, heard)
+        except KeyboardInterrupt:
             speaker.stop()
+            tell(speaker, "Stopped.")
             continue
         except OpenAIError as error:
             report_problem(speaker, explain_error(error, assistant.llm))
             continue
-        if not last.refused:
-            history.append((question, last.text))
+        history.append((question, last.text))      # also if it was declined: "and for visitors?" may be about that
         if assistant.llm.calls >= LOCAL_REFRESH_EVERY:
             background.start(free_memory=True)
+    speaker.stop()
     tell(speaker, "Goodbye.")
     wait_for_speech(speaker)
+
+
+def main(argv: list[str] | None = None) -> None:
+    args = parse_args(argv)
+    speaker = Speaker(rate=args.rate, enabled=not args.mute)
+    assistant, listener = load(args, speaker)
+    if args.question:
+        answer_once(assistant, speaker, args.question, args.verbose)
+        return
+    if not args.stair:      # the first search takes about a second longer; --stair would spend a Groq call on it
+        assistant.retriever.search("warm up the search models")
+    cfg, where = assistant.llm.cfg, ""
+    if cfg.provider != "ollama":
+        where = f"Your questions are sent to {urlsplit(cfg.base_url).netloc} to be answered. "
+        print("(With --provider ollama, your questions stay on this computer.)")
+    tell(speaker, WELCOME.format(how=SPOKEN if listener else TYPED, where=where))
+    converse(assistant, speaker, listener, args.verbose)
 
 
 if __name__ == "__main__":

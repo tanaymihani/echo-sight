@@ -1,4 +1,4 @@
-"""The command line: voice mode, spoken commands, conflicting flags, plain-language errors, and quitting without a traceback."""
+"""The command line: voice mode, spoken commands, waiting, conflicting flags, plain-language errors, and quitting only on purpose."""
 
 import threading
 import time
@@ -23,50 +23,73 @@ def status_error(kind, status):
 
 
 class FakeSpeaker:
+    """Notes what is said. With `lasting`, the voice goes on until somebody stops it."""
+    lasting = False
+
     def __init__(self, rate=190, enabled=True):
-        self.said, self.stopped, self.rate = [], 0, rate
+        self.said, self.stopped, self.busy, self.rate, self.enabled = [], 0, False, rate, enabled
         FakeSpeaker.last = self
 
     def say(self, text):
         self.said.append(text)
+        self.busy = self.lasting
 
     def wait(self):
         pass
 
     def stop(self):
-        self.stopped += 1
+        self.stopped += self.busy
+        self.busy = False
+
+
+@pytest.fixture
+def lasting_voice(monkeypatch):
+    monkeypatch.setattr(FakeSpeaker, "lasting", True)
+
+
+def hit(section, text, page=8):
+    return Hit(Chunk(id=section, section=section, path=(section,), page=page, text=text), 0.9)
+
+
+RULE = hit("APPEALS", "A student may appeal.")
 
 
 class FakeAssistant:
-    """Replays a script: a string is an answer, an exception is raised."""
+    """Replays a script: a string is an answer that names its section, an exception is raised."""
 
-    def __init__(self, script, provider="groq", calls_per_question=1):
+    def __init__(self, script, provider="groq", calls_per_question=1, understood=()):
         self.script, self.histories, self.calls_per_question = list(script), [], calls_per_question
+        self.understood = dict(understood)
         cfg = SimpleNamespace(provider=provider, model="some-model", base_url="https://api.example.com/v1")
         self.llm = SimpleNamespace(cfg=cfg, calls=0, free_prompt_cache=lambda: None)
         self.retriever, self.asked = SimpleNamespace(search=lambda query: []), []
 
-    def ask(self, question, on_text=None, history=None):
+    def ask(self, question, on_text=None, history=None, on_question=None):
         self.asked.append(question)
         self.histories.append(list(history or []))
         self.llm.calls += self.calls_per_question
+        on_question(self.understood.get(question, question))
         step = self.script.pop(0)
         if isinstance(step, BaseException):
             raise step
+        if isinstance(step, Answer):
+            return step
         on_text(step)
-        return Answer(question, step, hits=[])
+        return Answer(question, step, hits=[RULE], cited=[RULE])
 
 
 class AtOnce(threading.Thread):
-    """A background thread that does its work before start() returns."""
+    """The work for the local model is done before start() returns."""
 
-    def start(self):
-        self.run()
+    def __init__(self, target, **options):
+        super().__init__(target=target, **options)
+        if target.__name__ == "work":
+            self.start = self.run
 
 
 def replay(script):
-    """A stand-in for input() or the microphone: each call returns the next line, or raises it if it is an exception."""
-    lines = iter(script)
+    """A stand-in for input() or the microphone: each call returns the next line, or raises it if it is an exception. Then Ctrl-D."""
+    lines = iter([*script, EOFError()])
 
     def next_line(_prompt=""):
         line = next(lines)
@@ -78,11 +101,11 @@ def replay(script):
 
 
 def run_app(monkeypatch, assistant, typed=(), argv=(), heard=()):
-    """Run the app with typed lines, or with --voice and what the speech recognition heard."""
+    """Run the app with typed lines, or with --voice, Enter, and what the speech recognition heard."""
     monkeypatch.setattr(app, "Speaker", FakeSpeaker)
     monkeypatch.setattr(app, "Listener", lambda: SimpleNamespace(listen=replay(heard)))
     monkeypatch.setattr(app, "build_assistant", lambda args: assistant)
-    monkeypatch.setattr("builtins.input", replay(typed))
+    monkeypatch.setattr("builtins.input", replay(typed or [""] * len(heard)))
     app.main(["--voice", *argv] if heard else list(argv))
     return FakeSpeaker.last
 
@@ -94,16 +117,31 @@ def test_modes_that_do_not_combine_are_rejected(argv, capsys):
     assert stop.value.code == 2 and "usage:" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("argv", [[], ["--agent"], ["--stair"]])
-def test_only_the_scope_gate_loads_a_reranker(argv, monkeypatch):
+@pytest.fixture
+def no_search(monkeypatch):
     monkeypatch.setattr(app, "Retriever", lambda cfg: SimpleNamespace(cfg=cfg))
-    cfg = app.build_assistant(app.parse_args(["--provider", "ollama", *argv])).retriever.cfg
+    monkeypatch.setenv("GROQ_API_KEY", "k")
+
+
+@pytest.mark.parametrize("argv", [[], ["--agent"], ["--stair"]])
+def test_only_the_scope_gate_loads_a_reranker(argv, no_search):
+    cfg = app.build_assistant(app.parse_args(["--provider", "groq", *argv])).retriever.cfg
     assert bool(cfg.reranker) == bool(cfg.toc_router) == ("--stair" in argv)
+
+
+def test_questions_that_stay_on_the_computer_are_not_sent_to_the_scope_gates_router(no_search):
+    with pytest.raises(ConfigError, match="sends every question to Groq"):
+        app.build_assistant(app.parse_args(["--provider", "ollama", "--stair"]))
+
+
+def test_a_stuck_answer_service_is_given_up_sooner_than_a_slow_local_model(no_search):
+    timeout = {name: app.build_assistant(app.parse_args(["--provider", name])).llm.client.timeout for name in ("groq", "ollama")}
+    assert timeout == {"groq": 20, "ollama": 120}
 
 
 def test_a_failed_call_is_explained_and_the_app_carries_on(monkeypatch):
     assistant = FakeAssistant([status_error(RateLimitError, 429), "You can appeal."])
-    speaker = run_app(monkeypatch, assistant, ["Can I appeal?", "Can I appeal?", ""])
+    speaker = run_app(monkeypatch, assistant, ["Can I appeal?", "Can I appeal?"])
     assert any("free limit" in s for s in speaker.said) and "You can appeal." in speaker.said
     assert speaker.said[-1] == "Goodbye."
     assert assistant.histories[1] == []                     # the failed question is not part of the conversation
@@ -134,26 +172,62 @@ def test_a_missing_api_key_is_a_sentence_not_a_traceback(monkeypatch, capsys):
     assert stop.value.code == 1 and "No API key for groq" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("ending", [EOFError(), KeyboardInterrupt()])
-def test_ctrl_d_and_ctrl_c_at_the_prompt_quit(monkeypatch, ending):
-    assert run_app(monkeypatch, FakeAssistant([]), [ending]).said[-1] == "Goodbye."
+@pytest.mark.parametrize("problem, code, says", [(ConnectionError("no route"), 1, "check the internet connection"), (KeyboardInterrupt(), 130, "")])
+def test_a_start_that_fails_or_is_stopped_ends_without_a_traceback(monkeypatch, capsys, problem, code, says):
+    def fail(_args):
+        raise problem
+
+    monkeypatch.setattr(app, "Speaker", FakeSpeaker)
+    monkeypatch.setattr(app, "build_assistant", fail)
+    with pytest.raises(SystemExit) as stop:
+        app.main([])
+    said = " ".join(FakeSpeaker.last.said)
+    assert stop.value.code == code and says in said and "no route" not in said
+    assert ("no route" in capsys.readouterr().err) == (code == 1)          # for whoever helps to repair it
 
 
-def test_ctrl_c_during_an_answer_stops_speech_and_returns_to_the_prompt(monkeypatch):
-    speaker = run_app(monkeypatch, FakeAssistant([KeyboardInterrupt(), "You can appeal."]), ["one", "two", ""])
-    assert speaker.stopped == 1 and "You can appeal." in speaker.said
+def test_ctrl_c_quits_only_when_it_is_pressed_twice(monkeypatch):
+    stop, once_more = KeyboardInterrupt(), "Press Control C once more to quit."
+    assistant = FakeAssistant(["You can appeal."])
+    said = run_app(monkeypatch, assistant, [stop, "Can I appeal?", stop, stop, "never asked"]).said
+    assert assistant.asked == ["Can I appeal?"] and said.count(once_more) == 2 and said[-2:] == [once_more, "Goodbye."]
 
 
-def test_a_long_wait_is_announced_and_a_short_one_is_not(monkeypatch):
+def test_ctrl_c_drops_an_answer_or_silences_the_voice(monkeypatch, lasting_voice):
+    stop = KeyboardInterrupt()
+    speaker = run_app(monkeypatch, FakeAssistant([stop, "You can appeal."]), ["one", stop, "two", stop])
+    assert "Stopped." in speaker.said and "You can appeal." in speaker.said
+    assert "Press Control C once more to quit." not in speaker.said          # there was a voice to silence each time
+
+
+def test_enter_interrupts_the_voice_and_never_quits(monkeypatch, lasting_voice):
+    speaker = run_app(monkeypatch, FakeAssistant(["You can appeal."]), ["", "", "Can I appeal?", "", "repeat"])
+    welcome, *said = speaker.said
+    assert said == ["Type a question, or type goodbye to quit.",         # the second Enter: there was nothing left to interrupt
+                    "You can appeal.", "Source: Appeals, page 8.", "You can appeal. Source: Appeals, page 8.", "Goodbye."]
+    assert speaker.stopped == 4                                          # the welcome, the hint, the answer, the repeated answer
+
+
+def test_keys_pressed_before_the_prompt_do_not_count(monkeypatch):
+    dropped = []
+    monkeypatch.setattr(app.sys, "stdin", SimpleNamespace(isatty=lambda: True))
+    monkeypatch.setattr(app, "forget_early_keys", lambda: dropped.append(len(FakeSpeaker.last.said)))
+    run_app(monkeypatch, FakeAssistant(["You can appeal."]), ["Can I appeal?"])
+    assert len(dropped) == 2 and dropped[0] < dropped[1]            # before each prompt, the second time after the answer
+
+
+def test_a_long_wait_is_announced_again_and_again_and_a_short_one_is_not(monkeypatch):
     class Slow(FakeAssistant):
-        def ask(self, question, on_text=None, history=None):
-            time.sleep(0.2 if question == "slow" else 0)
-            return super().ask(question, on_text, history)
+        def ask(self, question, *args, **kwargs):
+            time.sleep(0.3 if question == "slow" else 0)
+            return super().ask(question, *args, **kwargs)
 
     monkeypatch.setattr(app, "WAIT_CUE_S", 0.05)
-    said = run_app(monkeypatch, Slow(["You can appeal."]), ["slow", ""]).said
-    assert said.index("One moment, I'm looking that up.") < said.index("You can appeal.")
-    assert "One moment, I'm looking that up." not in run_app(monkeypatch, Slow(["You can appeal."]), ["quick", ""]).said
+    monkeypatch.setattr(app, "CUE_AGAIN_S", 0.05)
+    said = run_app(monkeypatch, Slow(["You can appeal."]), ["slow"]).said
+    before = said[:said.index("You can appeal.")]
+    assert before.count("One moment, I'm looking that up.") == 1 and before.count("Still waiting for the answer.") >= 2
+    assert not any("One moment" in s for s in run_app(monkeypatch, Slow(["You can appeal."]), ["quick"]).said)
 
 
 @pytest.mark.parametrize("questions, calls, reloads", [(2, 2, 0), (3, 2, 1), (6, 4, 3)])     # 2 calls: rewrite and answer; 4: graph mode
@@ -166,7 +240,7 @@ def test_long_offline_sessions_free_the_local_models_memory(monkeypatch, questio
 
     assistant.llm.free_prompt_cache = free
     monkeypatch.setattr(app.threading, "Thread", AtOnce)
-    run_app(monkeypatch, assistant, ["A question?"] * questions + [""])
+    run_app(monkeypatch, assistant, ["A question?"] * questions)
     assert len(freed) == reloads
 
 
@@ -181,59 +255,55 @@ def test_the_local_model_reads_ahead_until_a_question_comes(monkeypatch, provide
 
     assistant.read_ahead = read_ahead
     monkeypatch.setattr(app.threading, "Thread", AtOnce)
-    speaker = run_app(monkeypatch, assistant, ["A question?", ""])
+    speaker = run_app(monkeypatch, assistant, ["A question?"])
     assert "Yes." in speaker.said and len(seen) == times and all(question_came() for question_came in seen)
-
-
-def hit(section, text, page=8):
-    return Hit(Chunk(id=section, section=section, path=(section,), page=page, text=text), 0.9)
 
 
 def test_read_me_that_section_reads_the_cited_passages_word_for_word(monkeypatch):
     guest, noise = hit("UNIVERSITY GUEST POLICY", "Failure to control guests (https://example.edu/a)."), hit("NOISE", "Loud sound.")
-    assistant = FakeAssistant([])
-    assistant.ask = lambda question, on_text=None, history=None: Answer(question, "Yes [1].", hits=[guest, noise], cited=[guest])
-    speaker = run_app(monkeypatch, assistant, ["Am I responsible for my guest?", "Read me that section.", ""])
+    answer = Answer("", "Yes [1].", hits=[guest, noise], cited=[guest])
+    speaker = run_app(monkeypatch, FakeAssistant([answer]), ["Am I responsible for my guest?", "Read me that section."])
     assert "From University Guest Policy, page 8. Failure to control guests." in speaker.said
     assert not any("Loud sound" in s for s in speaker.said)          # found but not cited
 
 
 def test_read_me_that_section_after_a_refusal_says_there_is_none(monkeypatch):
-    assistant = FakeAssistant([])
-    assistant.ask = lambda question, on_text=None, history=None: Answer(question, "I couldn't find that.", [hit("NOISE", "Loud sound.")],
-                                                                        refused=True)
-    speaker = run_app(monkeypatch, assistant, ["How is the food?", "read the source", ""])
+    declined = Answer("", "I couldn't find that.", [hit("NOISE", "Loud sound.")], refused=True)
+    speaker = run_app(monkeypatch, FakeAssistant([declined]), ["How is the food?", "read the source"])
     assert any("nothing to read" in s for s in speaker.said) and not any("Loud sound" in s for s in speaker.said)
+    assert not any("names no section" in s for s in speaker.said)
 
 
-def test_read_me_that_section_after_an_answer_without_citation_reads_the_best_passage_and_says_so(monkeypatch):
+def test_an_answer_without_a_section_says_so_and_the_best_passage_can_be_read(monkeypatch):
     vaping, noise = hit("SMOKING", "Vaping is prohibited."), hit("NOISE", "Loud sound.")
-    assistant = FakeAssistant([])
-    assistant.ask = lambda question, on_text=None, history=None: Answer(question, "No, you can't.", hits=[vaping, noise])
-    speaker = run_app(monkeypatch, assistant, ["Can I vape inside?", "read the source", ""])
-    assert any("did not name its section" in s for s in speaker.said)
+    speaker = run_app(monkeypatch, FakeAssistant([Answer("", "No, you can't.", hits=[vaping, noise])]), ["Can I vape inside?", "read the source"])
+    assert any("names no section" in s for s in speaker.said) and any("did not name its section" in s for s in speaker.said)
     assert "From Smoking, page 8. Vaping is prohibited." in speaker.said and not any("Loud sound" in s for s in speaker.said)
 
 
 @pytest.mark.parametrize("name, texts", {
-    "source": ["Read me that section", "read the source, please.", "Can you read me the rule?", "could you please read that passage out loud"],
-    "repeat": ["repeat", "Say that again.", "Can you repeat that?", "Sorry, what was that?", "Say it again, please."],
-    "slower": ["Slower, please.", "Can you speak more slowly?"],
+    "source": ["Read me that section", "read the source, please.", "Can you read me the rule?", "could you please read that passage out loud",
+               "Can I hear that section?", "Read me that part.", "What's the source?"],
+    "repeat": ["repeat", "Say that again.", "Can you repeat that?", "Sorry, what was that?", "Say it again, please.", "Say again?",
+               "Repeat that answer.", "Tell me again.", "Let me hear that again."],
+    "slower": ["Slower, please.", "Can you speak more slowly?", "Slower please, thank you."],
     "faster": ["Faster."],
     "help": ["Help.", "What can I say?"],
-    "thanks": ["Thank you."],
-    "quit": ["Goodbye.", "Good-bye", "stop", "That\u2019s all."],
+    "thanks": ["Thank you.", "Okay, thanks.", "Okay."],
+    "stop": ["Stop.", "Never mind.", "Stop talking, please."],
+    "quit": ["Goodbye.", "Good-bye", "That\u2019s all.", "That's all, thanks.", "Thank you, goodbye.", "No, that's all for now.", "Okay thanks, bye."],
     None: ["Read me the section on guests", "What does the rule say?", "read", "What can I do?", "What if I say it again in class?",
-           "What was that rule about guests?", "Do I have to repeat the course?", "How do I exit the housing contract?"]}.items())
+           "What was that rule about guests?", "Do I have to repeat the course?", "How do I exit the housing contract?", "Can I quit?",
+           "What is the source of the noise rule?", "What if they tell me to stop?"]}.items())
 def test_plain_requests_are_commands_and_everything_else_is_a_question(name, texts):
     assert {text: app.command(text) for text in texts} == dict.fromkeys(texts, name)
 
 
 def test_voice_mode_survives_silence_and_says_what_it_heard(monkeypatch):
     assistant = FakeAssistant(["You can appeal."])
-    said = run_app(monkeypatch, assistant, heard=["", "", "Can I appeal?", "", "Goodbye."]).said
+    said = run_app(monkeypatch, assistant, heard=["", "", "Can I appeal?", "", "Goodbye.", "never heard"]).said
     assert assistant.asked == ["Can I appeal?"] and said[-1] == "Goodbye."
-    assert said.index("You asked: Can I appeal?") < said.index("You can appeal.")
+    assert said.index("I understood: Can I appeal?") < said.index("You can appeal.")
     assert sum("I didn't catch that" in s for s in said) == 2           # after the first silence, and again after the question
     assert sum("check that the microphone is on" in s for s in said) == 1       # twice in a row
 
@@ -242,29 +312,61 @@ def test_spoken_commands_are_not_sent_to_the_model(monkeypatch):
     assistant = FakeAssistant(["You can appeal."])
     speaker = run_app(monkeypatch, assistant, heard=["Repeat that.", "Can I appeal?", "Can you repeat that?", "Slower, please.", "Help.", "Thanks.", "Stop."])
     assert assistant.asked == ["Can I appeal?"] and speaker.rate == 152
-    assert "There is no answer yet. Ask a question first." in speaker.said and app.HELP in speaker.said
-    assert speaker.said.count("You can appeal.") == 3                    # the answer, repeated, and again more slowly
+    assert "There is no answer to go back to. Ask a question first." in speaker.said and app.HELP in speaker.said
+    assert speaker.said.count("You can appeal. Source: Appeals, page 8.") == 2                    # repeated, and again more slowly
+
+
+def test_a_question_can_be_typed_in_voice_mode(monkeypatch):
+    assistant = FakeAssistant(["You can appeal."])
+    said = run_app(monkeypatch, assistant, typed=["Can I appeal?", "goodbye"], heard=["not needed"]).said
+    assert assistant.asked == ["Can I appeal?"] and not any("I understood" in s for s in said)
+
+
+def test_the_question_that_a_follow_up_was_taken_for_is_said_before_the_answer(monkeypatch):
+    assistant = FakeAssistant(["You can appeal.", "In five days."], understood={"how long do i have": "How long do I have to appeal?"})
+    said = run_app(monkeypatch, assistant, ["Can I appeal?", "how long do i have"]).said
+    assert [s for s in said if s.startswith("I understood")] == ["I understood: How long do I have to appeal?"]
+    assert said.index("I understood: How long do I have to appeal?") < said.index("In five days.")
+
+
+def test_a_declined_question_is_part_of_the_conversation_and_a_stopped_one_leaves_nothing_to_repeat(monkeypatch):
+    declined = Answer("", "I couldn't find that.", [], refused=True)
+    assistant = FakeAssistant(["You can appeal.", declined, KeyboardInterrupt(), "In five days."])
+    said = run_app(monkeypatch, assistant, ["Can I appeal?", "How much is parking?", "and for visitors?", "repeat that", "how long do i have"]).said
+    assert assistant.histories[-1] == [("Can I appeal?", "You can appeal."), ("How much is parking?", "I couldn't find that.")]
+    assert "There is no answer to go back to. Ask a question first." in said
 
 
 def test_without_a_microphone_the_app_goes_on_with_typed_questions(monkeypatch, capsys):
     assistant = FakeAssistant(["You can appeal."])
-    said = run_app(monkeypatch, assistant, typed=["Can I appeal?", ""], heard=[MicrophoneError("Error querying device -1")]).said
+    said = run_app(monkeypatch, assistant, typed=["", "Can I appeal?"], heard=[MicrophoneError("Error querying device -1")]).said
     assert any("can't use a microphone" in s for s in said) and "You can appeal." in said
     assert not any("querying device" in s for s in said) and "querying device" in capsys.readouterr().err
 
 
 def test_everything_the_app_says_is_also_printed(monkeypatch, capsys):
-    said = run_app(monkeypatch, FakeAssistant(["You can appeal."]), ["Can I appeal?", "repeat", "help", ""]).said
+    said = run_app(monkeypatch, FakeAssistant(["You can appeal."]), ["Can I appeal?", "repeat", "help"]).said
     printed = capsys.readouterr().out
-    assert [s for s in said if s not in printed] == []
+    assert [s for s in said if s not in printed and not s.startswith("Source: ")] == [] and "Sources: [1] Appeals, page 8" in printed
 
 
 def test_somebody_in_danger_hears_whom_to_call_before_the_answer(monkeypatch):
-    questions = ["Can he be moved? He threatened to hurt me", "Will this hurt my chances?", ""]
+    questions = ["Can he be moved? He threatened to hurt me", "Will this hurt my chances?"]
     said = run_app(monkeypatch, FakeAssistant(["Yes, he can.", "It may."]), questions).said
     assert said.count(app.IN_DANGER) == 1 and said.index(app.IN_DANGER) < said.index("Yes, he can.")
-    assert app.DANGER.search("My friend is dangerously drunk") and app.DANGER.search("she won\u2019t wake up")
-    assert not app.DANGER.search("Is a candle dangerous?")
+
+
+@pytest.mark.parametrize("danger, texts", [(True, """
+    someone has a gun in my dorm | there's a guy with a knife outside my room | there is an active shooter | he punched me last night
+    my roommate slapped me | he grabbed me and won't let me leave | he shoved my roommate | he forced himself on me | someone drugged my drink
+    my friend isn't breathing | he stopped breathing | i can't breathe | my friend wont wake up | she won\u2019t wake up | she took too many pills
+    my friend is dangerously drunk | i want to die | i'm thinking about ending my life | i keep cutting myself"""), (False, """
+    can i keep a pocket knife in my room | is a gun allowed on campus | can i carry a weapon with a permit | is a candle dangerous?
+    my professor is pushing the deadline | can they kick me out of the dorm | can they kick us both out | they kicked him off the team
+    can i skip the hearing | i didn't wake up in time for my hearing | my friend hit my car""")])
+def test_plain_emergencies_are_noticed_and_plain_questions_are_not(danger, texts):
+    texts = [text.strip() for line in texts.strip().split("\n") for text in line.split("|")]
+    assert [text for text in texts if bool(app.DANGER.search(text)) != danger] == []
 
 
 def test_a_slow_start_is_announced(monkeypatch):
@@ -275,6 +377,6 @@ def test_a_slow_start_is_announced(monkeypatch):
     monkeypatch.setattr(app, "LOADING_CUE_S", 0.05)
     monkeypatch.setattr(app, "Speaker", FakeSpeaker)
     monkeypatch.setattr(app, "build_assistant", slow)
-    monkeypatch.setattr("builtins.input", replay([""]))
+    monkeypatch.setattr("builtins.input", replay([]))
     app.main([])
     assert "Still loading" in FakeSpeaker.last.said[0]

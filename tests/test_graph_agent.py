@@ -156,8 +156,9 @@ def test_a_refusal_gets_one_more_look_and_no_extra_answer_when_nothing_new_is_fo
 
 
 def test_follow_ups_are_rewritten_with_the_conversation():
-    agent = GraphAgent(FakeRetriever(), FakeLLM(["Is a second graffiti offense worse?", PLAN, "Yes [1].", OK]))
-    answer = agent.ask("What about a second offense?", history=[("Is graffiti a violation?", "Yes, it is [1].")])
+    agent, understood = GraphAgent(FakeRetriever(), FakeLLM(["Is a second graffiti offense worse?", PLAN, "Yes [1].", OK])), []
+    answer = agent.ask("What about a second offense?", history=[("Is graffiti a violation?", "Yes, it is [1].")], on_question=understood.append)
+    assert understood == ["Is a second graffiti offense worse?"]
     rewrite, planner = agent.llm.calls[0], agent.llm.calls[1]
     assert "Is graffiti a violation?" in rewrite[0]["content"]
     assert planner[-1]["content"] == "Is a second graffiti offense worse?"

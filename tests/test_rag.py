@@ -70,8 +70,7 @@ def test_prompt_numbers_passages_with_location():
 
 class FakeRetriever:
     def __init__(self, score):
-        self.cfg = SimpleNamespace(min_score=0.1)
-        self.reranker = object()
+        self.cfg, self.reranker = SimpleNamespace(), object()
         self.last_timing = {"retrieval_s": 0.01}
         self.score = score
 
@@ -95,13 +94,19 @@ def test_the_answer_is_corrected_for_listening_also_while_it_streams():
     assert assistant.ask("What counts as vandalism?", on_text=heard.append).text == "Graffiti is vandalism [1]." == "".join(heard)
 
 
+def test_an_empty_reply_is_not_silence():
+    heard = []
+    answer = EchoSight(FakeRetriever(score=0.9), FakeLLM("")).ask("What is doxing?", on_text=heard.append)
+    assert answer.refused and answer.text == REFUSAL == "".join(heard)
+
+
 def test_a_follow_up_is_rewritten_before_the_search():
-    searched = []
+    searched, understood = [], []
     retriever = FakeRetriever(score=0.9)
     retriever.search = lambda query, also=None: searched.append(query) or [Hit(chunk(0), 0.9)]
     EchoSight(retriever, FakeLLM("What happens after a second alcohol offense?")).ask(
-        "What about a second one?", history=[("What happens after an alcohol offense?", "You get a warning [1].")])
-    assert searched == ["What happens after a second alcohol offense?"]
+        "What about a second one?", history=[("What happens after an alcohol offense?", "You get a warning [1].")], on_question=understood.append)
+    assert searched == understood == ["What happens after a second alcohol offense?"]
 
 
 def test_an_empty_rewrite_falls_back_to_the_question_as_asked():
@@ -176,13 +181,6 @@ def test_reading_ahead_sends_the_fixed_start_of_the_rewriting_prompt_twice_and_o
     assert prompts("groq") == prompts("ollama", rewrite=False) == prompts("ollama", wanted=lambda: True) == []
 
 
-def test_low_confidence_retrieval_refuses_without_calling_llm():
-    llm = FakeLLM("should not be used")
-    answer = EchoSight(FakeRetriever(score=0.01), llm).ask("What is the Wi-Fi password?")
-    assert answer.refused and answer.gated and answer.text == REFUSAL
-    assert llm.calls == 0
-
-
 def test_answer_maps_citations_to_sources():
     llm = FakeLLM("Doxing is publishing someone's personal information [1].")
     answer = EchoSight(FakeRetriever(score=0.9), llm).ask("What is doxing?")
@@ -202,14 +200,15 @@ class Done:
 
 def gated_retriever(score, routed):
     retriever = FakeRetriever(score)
-    retriever.cfg = SimpleNamespace(min_score=None, toc_gate_score=0.05)
+    retriever.cfg = SimpleNamespace(toc_gate_score=0.05)
     retriever.last_routing = routed
     return retriever
 
 
 def test_toc_gate_needs_both_empty_route_and_low_score():
     llm = FakeLLM("Doxing is defined [1].")
-    assert EchoSight(gated_retriever(0.001, Done([])), llm).ask("Wi-Fi password?").gated
+    declined = EchoSight(gated_retriever(0.001, Done([])), llm).ask("Wi-Fi password?")
+    assert declined.gated and declined.refused and declined.text == REFUSAL and llm.calls == 0
     assert not EchoSight(gated_retriever(0.001, Done([4])), llm).ask("Doxing?").gated
     assert not EchoSight(gated_retriever(0.9, Done([])), llm).ask("Doxing?").gated
 

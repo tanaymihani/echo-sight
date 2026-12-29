@@ -19,13 +19,12 @@ from itertools import combinations
 import numpy as np
 from common import RESULTS, is_relevant, load_questions, mean
 
+from echosight.config import PRICE_PER_TOKEN
 from echosight.rag import build_messages, cited_numbers, is_refusal
 
 E2E = RESULTS / "e2e"
 ARMS = [("onestep-groq", "One-step"), ("v2-groq", "v2 pipeline"), ("agent-groq", "Tool-calling agent"),
         ("graph-groq", "LangGraph graph")]      # simplest first
-# Groq list prices for openai/gpt-oss-120b (console.groq.com/docs/models, read 2026-12-17), USD per token.
-PRICE = {"prompt": 0.33 / 1e6, "completion": 0.71 / 1e6}
 RESAMPLES, SEED, ALPHA = 10_000, 0, 0.05
 
 
@@ -71,7 +70,7 @@ def summarize(run, items):
             estimated = True
         else:
             prompt, completion = r.get("prompt_tokens") or 0, r.get("completion_tokens") or 0
-        costs.append(prompt * PRICE["prompt"] + completion * PRICE["completion"])
+        costs.append(prompt * PRICE_PER_TOKEN["prompt"] + completion * PRICE_PER_TOKEN["completion"])
     row["cost_mean_usd"], row["cost_estimated"] = mean(costs), estimated
 
     answerable = [q for q in answered if q["type"] != "out_of_scope"]

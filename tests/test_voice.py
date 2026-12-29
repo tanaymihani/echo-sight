@@ -1,7 +1,9 @@
 import sys
 import threading
+import time
 from types import SimpleNamespace
 
+import numpy as np
 import pytest
 
 from echosight.voice import Listener, MicrophoneError, SentenceStream, Speaker, spoken_passage
@@ -48,13 +50,56 @@ def test_only_the_site_of_a_web_address_is_read_out():
     assert stream(["Write to osccr@northeastern.edu and/or call."]) == ["Write to osccr@northeastern.edu and/or call."]
 
 
-def test_stop_drops_everything_still_queued():
-    speaker = Speaker(enabled=False)      # no speech thread, so the queue only changes here
-    for sentence in ("One.", "Two."):
-        speaker.queue.put(sentence)
+def test_stop_ends_the_voice_and_drops_the_queue_also_while_a_voice_is_starting(monkeypatch):
+    starting, go_on, ended = threading.Event(), threading.Event(), []
+
+    class Voice:
+        def __init__(self, command, **_):
+            self.text, self.done = command[-1], threading.Event()
+            starting.set()
+            go_on.wait(5)
+
+        def wait(self):
+            self.done.wait(5)
+
+        def terminate(self):
+            ended.append(self.text)
+            self.done.set()
+
+    monkeypatch.setattr("echosight.voice.shutil.which", lambda _name: "/usr/bin/say")
+    monkeypatch.setattr("echosight.voice.subprocess.Popen", Voice)
+    speaker = Speaker()
+    speaker.say("One.")
+    speaker.say("Two.")
+    starting.wait(5)
+    threading.Timer(0.05, go_on.set).start()
+    speaker.stop()                        # comes while the first voice is being started
+    speaker.wait()
+    assert ended == ["One."] and not speaker.busy
+    speaker.say("Three.")                 # what comes after a stop is spoken
+    while speaker._process.text != "Three.":
+        time.sleep(0.01)
     speaker.stop()
-    assert speaker.queue.empty()
-    speaker.queue.join()                  # returns at once: nothing is left unfinished
+    speaker.wait()
+    assert ended[-1] == "Three."
+
+
+@pytest.mark.parametrize("program, parts", [("/usr/bin/say", ["One. Two!"]), (None, ["One.", "Two!"])])
+def test_only_a_voice_that_can_be_stopped_gets_several_sentences_at_once(monkeypatch, program, parts):
+    monkeypatch.setattr("echosight.voice.shutil.which", lambda _name: program)
+    monkeypatch.setattr(Speaker, "_run", lambda self: None)            # nobody takes them out of the queue
+    speaker = Speaker()
+    assert not speaker.busy
+    speaker.say("One. Two!")
+    assert [part for _, part in speaker.queue.queue] == parts and speaker.busy
+
+
+def test_a_text_that_starts_with_a_dash_is_not_an_option(monkeypatch):
+    started = []
+    monkeypatch.setattr("echosight.voice.shutil.which", lambda _name: "/usr/bin/say")
+    monkeypatch.setattr("echosight.voice.subprocess.Popen", lambda command, **_: started.append(command) or SimpleNamespace(wait=lambda: 0))
+    Speaker(enabled=False)._speak("- Pay a fine.", stops=0)
+    assert started == [["/usr/bin/say", "-r", "190", "--", "- Pay a fine."]]
 
 
 def test_a_passage_is_read_without_links_and_with_pauses_between_list_items():
@@ -78,10 +123,45 @@ def test_a_computer_without_a_voice_goes_on_in_writing(monkeypatch, capsys):
     assert capsys.readouterr().err.count("eSpeak is not installed") == 1
 
 
-def test_a_missing_microphone_is_an_error_the_app_can_explain(monkeypatch):
-    class PortAudioError(Exception):
-        pass
+class PortAudioError(Exception):
+    pass
 
+
+@pytest.mark.parametrize("loudspeaker", [True, False])
+def test_tones_say_when_the_microphone_is_on_and_are_not_part_of_the_question(monkeypatch, loudspeaker):
+    events = []
+
+    class Microphone:
+        def __init__(self, callback, **_):
+            self.hear = callback
+
+        def __enter__(self):
+            events.append("on")
+            Microphone.open = self
+
+        def __exit__(self, *_):
+            events.append("off")
+
+    def play(tone, rate, blocking):
+        if not loudspeaker:
+            raise PortAudioError("no output device")
+        events.append(round(np.argmax(np.abs(np.fft.rfft(tone, rate)))))           # its pitch
+        if "off" not in events:
+            Microphone.open.hear(np.full((4, 1), 0.9))
+
+    def enter(_prompt):
+        Microphone.open.hear(np.full((4, 1), 0.1))
+        return ""
+
+    monkeypatch.setitem(sys.modules, "sounddevice", SimpleNamespace(PortAudioError=PortAudioError, InputStream=Microphone, play=play))
+    monkeypatch.setattr("builtins.input", enter)
+    listener = Listener.__new__(Listener)                  # without loading the speech model
+    listener.transcribe = lambda audio: audio.tolist()
+    assert listener.listen() == [0.1] * 4
+    assert events == (["on", 880, "off", 440] if loudspeaker else ["on", "off"])
+
+
+def test_a_missing_microphone_is_an_error_the_app_can_explain(monkeypatch):
     def no_device(**_):
         raise PortAudioError("Error querying device -1")
 

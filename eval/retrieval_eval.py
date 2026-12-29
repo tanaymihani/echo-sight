@@ -21,7 +21,7 @@ from eval.v1_baseline import V1Retriever
 
 MINILM = "sentence-transformers/all-MiniLM-L6-v2"
 START = RetrievalConfig(embed_model=MINILM, chunk_size=800, section_headers=False, mode="dense",
-                        reranker=None, min_score=None, passage_questions=False, rerank_votes=False, rewrite=False, top_k=4)
+                        reranker=None, passage_questions=False, rerank_votes=False, rewrite=False, top_k=4)
 HEADERS = replace(START, section_headers=True)
 BGE_BASE = replace(HEADERS, embed_model="BAAI/bge-base-en-v1.5")
 HYBRID = replace(BGE_BASE, mode="hybrid")

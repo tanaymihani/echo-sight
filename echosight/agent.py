@@ -88,10 +88,12 @@ class Agent:
             notes = ["nothing found"]
         return json.dumps({"passages": results, "note": "; ".join(notes)} if notes else {"passages": results})
 
-    def ask(self, question: str, on_text: Callable[[str], None] | None = None,
-            history: list[tuple[str, str]] | None = None) -> Answer:
+    def ask(self, question: str, on_text: Callable[[str], None] | None = None, history: list[tuple[str, str]] | None = None,
+            on_question: Callable[[str], None] | None = None) -> Answer:
         start = time.perf_counter()
         query = condense(self.llm, question, history) if history else question
+        if on_question:
+            on_question(query)
         messages = [{"role": "system", "content": self.system}, {"role": "user", "content": query}]
         passages: list[Hit] = []
         tokens, tool_s, calls, prompt_tokens, completion_tokens = 0, 0.0, [], 0, 0
@@ -124,8 +126,6 @@ class Agent:
             on_text(text)
         cited = [passages[n - 1] for n in cited_numbers(text) if 0 < n <= len(passages)]
         total = time.perf_counter() - start
-        answer = Answer(question, text, passages, cited, refused=is_refusal(text), tokens=tokens,
-                        prompt_tokens=prompt_tokens, completion_tokens=completion_tokens,
-                        timings={"retrieval_s": tool_s, "llm_s": total - tool_s, "ttft_s": None, "total_s": total})
-        answer.tool_calls = calls
-        return answer
+        return Answer(question, text, passages, cited, refused=is_refusal(text), tokens=tokens,
+                      prompt_tokens=prompt_tokens, completion_tokens=completion_tokens, tool_calls=calls,
+                      timings={"retrieval_s": tool_s, "llm_s": total - tool_s, "ttft_s": None, "total_s": total})

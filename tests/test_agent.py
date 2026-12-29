@@ -85,9 +85,9 @@ def test_model_must_answer_after_the_last_tool_round():
 
 
 def test_follow_ups_are_rewritten_with_the_conversation():
-    agent = agent_with([("Yes [1].", None)])
-    answer = agent.ask("What about a second offense?", history=[("Is graffiti a violation?", "Yes, it is [1].")])
-    assert "Is graffiti a violation?" in agent.llm.rewrite_prompt
+    agent, understood = agent_with([("Yes [1].", None)]), []
+    answer = agent.ask("What about a second offense?", history=[("Is graffiti a violation?", "Yes, it is [1].")], on_question=understood.append)
+    assert "Is graffiti a violation?" in agent.llm.rewrite_prompt and understood == ["Is a second graffiti offense worse?"]
     assert agent.llm.seen[0][0][-1] == {"role": "user", "content": "Is a second graffiti offense worse?"}
     assert answer.question == "What about a second offense?"
 

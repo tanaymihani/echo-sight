@@ -112,6 +112,8 @@ class Answer:
     prompt_tokens: int = 0
     completion_tokens: int = 0
     rule: str | None = None       # the second wording the search used (see as_rule)
+    tool_calls: list[dict] | None = None      # what the agent modes looked up
+    graph: dict | None = None     # the steps of the graph mode
 
     @property
     def source_line(self) -> str:
@@ -149,8 +151,6 @@ class EchoSight:
         cfg, top = self.retriever.cfg, max((hit.score for hit in hits), default=0.0)
         if not self.retriever.reranker:
             return False
-        if cfg.min_score is not None and top < cfg.min_score:
-            return True
         routing, gate = getattr(self.retriever, "last_routing", None), getattr(cfg, "toc_gate_score", None)
         if routing is not None and gate is not None and top < gate:
             wait = time.perf_counter()
@@ -163,10 +163,13 @@ class EchoSight:
             return not routed
         return False
 
-    def ask(self, question: str, on_text: Callable[[str], None] | None = None,
-            history: list[tuple[str, str]] | None = None) -> Answer:
+    def ask(self, question: str, on_text: Callable[[str], None] | None = None, history: list[tuple[str, str]] | None = None,
+            on_question: Callable[[str], None] | None = None) -> Answer:
+        """`on_text` gets the answer as it is written, `on_question` the question that is answered, before that (see condense)."""
         start = time.perf_counter()
         query = condense(self.llm, question, history) if history else question
+        if on_question:
+            on_question(query)
         timings, rule = {}, None
         if self.rewriter:
             rewriting = time.perf_counter()
@@ -185,6 +188,10 @@ class EchoSight:
         if polish:
             polish.flush()
         text = polished(completion.text, query)
+        if not text:                    # an empty reply must not be silence
+            text = REFUSAL
+            if on_text:
+                on_text(text)
         cited = [hits[n - 1] for n in cited_numbers(text) if 0 < n <= len(hits)]
         timings.update(ttft_s=completion.ttft_s, llm_s=completion.total_s,
                        total_s=time.perf_counter() - start)
