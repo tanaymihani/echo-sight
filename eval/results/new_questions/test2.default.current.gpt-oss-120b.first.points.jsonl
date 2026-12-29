@@ -1,0 +1,160 @@
+{"id": "n092", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2, 3, 4], "wrong": false, "declined": false}
+{"id": "n104", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n221", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n137", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n164", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 3], "wrong": false, "declined": false}
+{"id": "n080", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n145", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 3], "wrong": true, "declined": false}
+{"id": "n157", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n192", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n058", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n140", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n028", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n107", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n010", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n082", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n102", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n208", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n091", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n048", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n183", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n114", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n151", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n207", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n106", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n046", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 3], "wrong": false, "declined": false}
+{"id": "n044", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n103", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n002", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n093", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n176", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n087", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n124", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n100", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n019", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": true, "declined": false}
+{"id": "n162", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n169", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n095", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n168", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n029", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n180", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n112", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n211", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n014", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n202", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": false}
+{"id": "n101", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": true, "declined": false}
+{"id": "n142", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n032", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n049", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n096", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n071", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n149", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n161", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n154", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2, 3], "wrong": false, "declined": false}
+{"id": "n193", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n050", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n134", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n165", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": true, "declined": false}
+{"id": "n111", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n158", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n220", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n198", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n018", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n143", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n170", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n077", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n036", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n204", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n098", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n210", "judge": "groq/qwen/qwen3.8-27b", "stated": [2], "wrong": false, "declined": false}
+{"id": "n163", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n216", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n073", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n203", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n131", "judge": "groq/qwen/qwen3.8-27b", "stated": [2], "wrong": true, "declined": false}
+{"id": "n088", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n108", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": true, "declined": false}
+{"id": "n041", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n190", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n201", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n039", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2, 3], "wrong": false, "declined": false}
+{"id": "n160", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n173", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 3, 4], "wrong": false, "declined": false}
+{"id": "n156", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": true, "declined": false}
+{"id": "n020", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n218", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n217", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n186", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n005", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": true, "declined": false}
+{"id": "n125", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n009", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n135", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": true, "declined": false}
+{"id": "n206", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n017", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n012", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n139", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n034", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2, 3], "wrong": false, "declined": false}
+{"id": "n078", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2, 3], "wrong": false, "declined": false}
+{"id": "n141", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n052", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n004", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2, 3], "wrong": false, "declined": false}
+{"id": "n219", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n150", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n194", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n061", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n015", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n074", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n126", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n205", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n185", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n199", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n182", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n081", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n132", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n179", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n007", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2, 3], "wrong": false, "declined": false}
+{"id": "n144", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n013", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n099", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n129", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n119", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n006", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n188", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n195", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n047", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n113", "judge": "groq/qwen/qwen3.8-27b", "stated": [3], "wrong": false, "declined": false}
+{"id": "n060", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n178", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n116", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n016", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": true, "declined": false}
+{"id": "n055", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2, 3, 4, 5], "wrong": false, "declined": false}
+{"id": "n115", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": true, "declined": false}
+{"id": "n181", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n117", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n196", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n070", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n136", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": false}
+{"id": "n109", "judge": "groq/qwen/qwen3.8-27b", "stated": [3], "wrong": false, "declined": false}
+{"id": "n057", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2], "wrong": true, "declined": false}
+{"id": "n043", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n033", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n167", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n079", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n024", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n127", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n130", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n001", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 3], "wrong": false, "declined": false}
+{"id": "n037", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": true, "declined": true}
+{"id": "n105", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n085", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": true, "declined": true}
+{"id": "n040", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n177", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n031", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n121", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n056", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n215", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2, 3], "wrong": false, "declined": false}
+{"id": "n053", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n187", "judge": "groq/qwen/qwen3.8-27b", "stated": [1], "wrong": true, "declined": false}
+{"id": "n155", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n159", "judge": "groq/qwen/qwen3.8-27b", "stated": [], "wrong": false, "declined": true}
+{"id": "n148", "judge": "groq/qwen/qwen3.8-27b", "stated": [1, 2], "wrong": false, "declined": false}

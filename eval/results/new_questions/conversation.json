@@ -1,0 +1,91 @@
+{
+ "handlings": [
+  {
+   "kind": "About something new",
+   "handling": "Asked alone, for comparison",
+   "n": 51,
+   "found": 0.826797385620915,
+   "graded": 51,
+   "right": 0.6666666666666666,
+   "wrong": 0.13725490196078433
+  },
+  {
+   "kind": "About something new",
+   "handling": "Always reworded (until December 2026)",
+   "n": 51,
+   "found": 0.7843137254901961,
+   "graded": 51,
+   "right": 0.5882352941176471,
+   "wrong": 0.21568627450980393
+  },
+  {
+   "kind": "About something new",
+   "handling": "Reworded only if that adds something from the conversation",
+   "n": 51,
+   "found": 0.80718954248366,
+   "graded": 51,
+   "right": 0.5882352941176471,
+   "wrong": 0.19607843137254902
+  },
+  {
+   "kind": "Follow-up",
+   "handling": "Always reworded (until December 2026)",
+   "n": 27,
+   "found": 0.8518518518518519,
+   "graded": 27,
+   "right": 0.6296296296296297,
+   "wrong": 0.1111111111111111
+  },
+  {
+   "kind": "Follow-up",
+   "handling": "Reworded only if that adds something from the conversation",
+   "n": 27,
+   "found": 0.8888888888888888,
+   "graded": 27,
+   "right": 0.6666666666666666,
+   "wrong": 0.1111111111111111
+  }
+ ],
+ "right_answers": [
+  {
+   "kind": "About something new",
+   "a": "Always reworded (until December 2026)",
+   "b": "Asked alone, for comparison",
+   "only_a": 5,
+   "only_b": 9,
+   "p": 0.4239501953125
+  },
+  {
+   "kind": "About something new",
+   "a": "Reworded only if that adds something from the conversation",
+   "b": "Asked alone, for comparison",
+   "only_a": 5,
+   "only_b": 9,
+   "p": 0.4239501953125
+  },
+  {
+   "kind": "About something new",
+   "a": "Reworded only if that adds something from the conversation",
+   "b": "Always reworded (until December 2026)",
+   "only_a": 3,
+   "only_b": 3,
+   "p": 1.0
+  },
+  {
+   "kind": "Follow-up",
+   "a": "Reworded only if that adds something from the conversation",
+   "b": "Always reworded (until December 2026)",
+   "only_a": 1,
+   "only_b": 0,
+   "p": 1.0
+  }
+ ],
+ "old_way_twice": {
+  "n": 78,
+  "right": [
+   47,
+   48
+  ],
+  "changed": 17
+ }
+}

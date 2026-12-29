@@ -1,0 +1,347 @@
+{
+  "model": "groq/openai/gpt-oss-120b",
+  "modes": {
+    "onestep-groq": {
+      "questions": 8,
+      "total_p50_s": 0.4681510830002935,
+      "first_sentence_p50_s": 0.4543044375000136
+    },
+    "v2-groq": {
+      "questions": 8,
+      "total_p50_s": 0.7348663534999105,
+      "first_sentence_p50_s": 0.7348887914997704
+    },
+    "agent-groq": {
+      "questions": 8,
+      "total_p50_s": 1.2710547080000651,
+      "first_sentence_p50_s": 1.2709797704999346
+    },
+    "graph-groq": {
+      "questions": 8,
+      "total_p50_s": 2.062873104499886,
+      "first_sentence_p50_s": 2.0629020414999104
+    }
+  },
+  "rows": [
+    {
+      "mode": "onestep-groq",
+      "id": "a155",
+      "type": "multi",
+      "total_s": 0.6235500839998167,
+      "first_sentence_s": 0.5670671249999941,
+      "search_s": 0.035155167000084475,
+      "tokens": 696,
+      "rate_limit_wait_s": 0.0
+    },
+    {
+      "mode": "v2-groq",
+      "id": "a155",
+      "type": "multi",
+      "total_s": 0.9087626669997917,
+      "first_sentence_s": 0.884113083000102,
+      "search_s": 0.23771599999963655,
+      "tokens": 699,
+      "rate_limit_wait_s": 0.0
+    },
+    {
+      "mode": "agent-groq",
+      "id": "a155",
+      "type": "multi",
+      "total_s": 1.322523750000073,
+      "first_sentence_s": 1.3223528749999787,
+      "search_s": 0.24224533400001746,
+      "tokens": 3881,
+      "rate_limit_wait_s": 0.0
+    },
+    {
+      "mode": "graph-groq",
+      "id": "a155",
+      "type": "multi",
+      "total_s": 2.368174624999938,
+      "first_sentence_s": 2.368035790999784,
+      "search_s": null,
+      "tokens": 3097,
+      "rate_limit_wait_s": 0.0
+    },
+    {
+      "mode": "v2-groq",
+      "id": "a065",
+      "type": "direct",
+      "total_s": 0.8431224999999358,
+      "first_sentence_s": 0.7468037919998096,
+      "search_s": 0.20812662499974977,
+      "tokens": 1109,
+      "rate_limit_wait_s": 0.0
+    },
+    {
+      "mode": "agent-groq",
+      "id": "a065",
+      "type": "direct",
+      "total_s": 1.5810082499997407,
+      "first_sentence_s": 1.5807680419998178,
+      "search_s": 0.23079479200032438,
+      "tokens": 4186,
+      "rate_limit_wait_s": 0.0
+    },
+    {
+      "mode": "graph-groq",
+      "id": "a065",
+      "type": "direct",
+      "total_s": 1.590831334000086,
+      "first_sentence_s": 1.5907023340000706,
+      "search_s": null,
+      "tokens": 2869,
+      "rate_limit_wait_s": 0.0
+    },
+    {
+      "mode": "onestep-groq",
+      "id": "a065",
+      "type": "direct",
+      "total_s": 0.9948965419998785,
+      "first_sentence_s": 0.880956083000001,
+      "search_s": 0.03832833400019808,
+      "tokens": 1100,
+      "rate_limit_wait_s": 0.0
+    },
+    {
+      "mode": "agent-groq",
+      "id": "a101",
+      "type": "scenario",
+      "total_s": 1.2195856660000572,
+      "first_sentence_s": 1.2196066659998905,
+      "search_s": 0.23903787500012186,
+      "tokens": 4161,
+      "rate_limit_wait_s": 0.0
+    },
+    {
+      "mode": "graph-groq",
+      "id": "a101",
+      "type": "scenario",
+      "total_s": 1.4551610840003377,
+      "first_sentence_s": 1.4550618749999558,
+      "search_s": null,
+      "tokens": 2039,
+      "rate_limit_wait_s": 0.0
+    },
+    {
+      "mode": "onestep-groq",
+      "id": "a101",
+      "type": "scenario",
+      "total_s": 0.38987170900009005,
+      "first_sentence_s": 0.3684044999999969,
+      "search_s": 0.03472599999986414,
+      "tokens": 975,
+      "rate_limit_wait_s": 0.0
+    },
+    {
+      "mode": "v2-groq",
+      "id": "a101",
+      "type": "scenario",
+      "total_s": 0.7557357499999853,
+      "first_sentence_s": 0.7514221669998733,
+      "search_s": 0.21460670800024673,
+      "tokens": 995,
+      "rate_limit_wait_s": 0.0
+    },
+    {
+      "mode": "graph-groq",
+      "id": "a141",
+      "type": "detail",
+      "total_s": 1.5596850839997387,
+      "first_sentence_s": 1.5597201249997852,
+      "search_s": null,
+      "tokens": 2800,
+      "rate_limit_wait_s": 0.0
+    },
+    {
+      "mode": "onestep-groq",
+      "id": "a141",
+      "type": "detail",
+      "total_s": 0.34153479199994763,
+      "first_sentence_s": 0.34156620899966583,
+      "search_s": 0.03643779200001518,
+      "tokens": 989,
+      "rate_limit_wait_s": 0.0
+    },
+    {
+      "mode": "v2-groq",
+      "id": "a141",
+      "type": "detail",
+      "total_s": 0.7441111660000388,
+      "first_sentence_s": 0.7441343749997031,
+      "search_s": 0.1977879999999459,
+      "tokens": 990,
+      "rate_limit_wait_s": 0.0
+    },
+    {
+      "mode": "agent-groq",
+      "id": "a141",
+      "type": "detail",
+      "total_s": 1.1222024170001532,
+      "first_sentence_s": 1.1220878750000338,
+      "search_s": 0.2190487910002048,
+      "tokens": 4177,
+      "rate_limit_wait_s": 0.0
+    },
+    {
+      "mode": "onestep-groq",
+      "id": "o014",
+      "type": "out_of_scope",
+      "total_s": 0.2914597499998308,
+      "first_sentence_s": 0.29146883399971557,
+      "search_s": 0.03907508300017071,
+      "tokens": 847,
+      "rate_limit_wait_s": 0.0
+    },
+    {
+      "mode": "v2-groq",
+      "id": "o014",
+      "type": "out_of_scope",
+      "total_s": 0.5431317500001569,
+      "first_sentence_s": 0.5431442919998517,
+      "search_s": 0.21211895799979175,
+      "tokens": 840,
+      "rate_limit_wait_s": 0.0
+    },
+    {
+      "mode": "agent-groq",
+      "id": "o014",
+      "type": "out_of_scope",
+      "total_s": 1.495630749999691,
+      "first_sentence_s": 1.4956439170000522,
+      "search_s": 0.23226341700001285,
+      "tokens": 4069,
+      "rate_limit_wait_s": 0.0
+    },
+    {
+      "mode": "graph-groq",
+      "id": "o014",
+      "type": "out_of_scope",
+      "total_s": 2.251139666999734,
+      "first_sentence_s": 2.2511578329999793,
+      "search_s": null,
+      "tokens": 4105,
+      "rate_limit_wait_s": 0.0
+    },
+    {
+      "mode": "v2-groq",
+      "id": "a072",
+      "type": "detail",
+      "total_s": 0.7256215409997822,
+      "first_sentence_s": 0.7256432079998376,
+      "search_s": 0.23686300000008487,
+      "tokens": 1019,
+      "rate_limit_wait_s": 0.0
+    },
+    {
+      "mode": "agent-groq",
+      "id": "a072",
+      "type": "detail",
+      "total_s": 1.5371445830000994,
+      "first_sentence_s": 1.5370088750000832,
+      "search_s": 0.25452229199981957,
+      "tokens": 4238,
+      "rate_limit_wait_s": 0.0
+    },
+    {
+      "mode": "graph-groq",
+      "id": "a072",
+      "type": "detail",
+      "total_s": 1.8746065420000377,
+      "first_sentence_s": 1.8746462499998415,
+      "search_s": null,
+      "tokens": 3125,
+      "rate_limit_wait_s": 0.0
+    },
+    {
+      "mode": "onestep-groq",
+      "id": "a072",
+      "type": "detail",
+      "total_s": 0.4629075000002558,
+      "first_sentence_s": 0.46293100000002596,
+      "search_s": 0.03188799999998082,
+      "tokens": 1021,
+      "rate_limit_wait_s": 0.0
+    },
+    {
+      "mode": "agent-groq",
+      "id": "a034",
+      "type": "scenario",
+      "total_s": 1.0239934999999605,
+      "first_sentence_s": 1.0236653749998368,
+      "search_s": 0.2798312090003492,
+      "tokens": 4179,
+      "rate_limit_wait_s": 0.0
+    },
+    {
+      "mode": "graph-groq",
+      "id": "a034",
+      "type": "scenario",
+      "total_s": 3.987043915999948,
+      "first_sentence_s": 3.987050290999832,
+      "search_s": null,
+      "tokens": 6500,
+      "rate_limit_wait_s": 0.0
+    },
+    {
+      "mode": "onestep-groq",
+      "id": "a034",
+      "type": "scenario",
+      "total_s": 0.47361399999999776,
+      "first_sentence_s": 0.4456778750000012,
+      "search_s": 0.03482820899989747,
+      "tokens": 814,
+      "rate_limit_wait_s": 0.0
+    },
+    {
+      "mode": "v2-groq",
+      "id": "a034",
+      "type": "scenario",
+      "total_s": 0.6537633329999153,
+      "first_sentence_s": 0.643271915999776,
+      "search_s": 0.21549216700032048,
+      "tokens": 903,
+      "rate_limit_wait_s": 0.0
+    },
+    {
+      "mode": "graph-groq",
+      "id": "a075",
+      "type": "scenario",
+      "total_s": 4.115727750000133,
+      "first_sentence_s": 4.115608790999886,
+      "search_s": null,
+      "tokens": 6487,
+      "rate_limit_wait_s": 0.0
+    },
+    {
+      "mode": "onestep-groq",
+      "id": "a075",
+      "type": "scenario",
+      "total_s": 0.4733946660003312,
+      "first_sentence_s": 0.47341091600037544,
+      "search_s": 0.03293200000007346,
+      "tokens": 876,
+      "rate_limit_wait_s": 0.0
+    },
+    {
+      "mode": "v2-groq",
+      "id": "a075",
+      "type": "scenario",
+      "total_s": 0.68894733299976,
+      "first_sentence_s": 0.5769150419996549,
+      "search_s": 0.22297375000016473,
+      "tokens": 956,
+      "rate_limit_wait_s": 0.0
+    },
+    {
+      "mode": "agent-groq",
+      "id": "a075",
+      "type": "scenario",
+      "total_s": 0.806050167000194,
+      "first_sentence_s": 0.8059397090000857,
+      "search_s": 0.2119326249999176,
+      "tokens": 4152,
+      "rate_limit_wait_s": 0.0
+    }
+  ]
+}

@@ -17,16 +17,39 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 DATA = Path(__file__).parent / "data" / "questions.jsonl"
+# Written later by AI helpers that never saw the Code, to test changes that came from studying the first set's failures.
+NEW_DATA = Path(__file__).parent / "data" / "questions_2.jsonl"
+FOLLOW_UPS = Path(__file__).parent / "data" / "follow_ups.jsonl"
 RESULTS = Path(__file__).parent / "results"
+NEW_RESULTS = RESULTS / "new_questions"
 KS = (1, 3, 5, 10)
 
 
 def load_questions(split: str | None = None, answerable: bool | None = None) -> list[dict]:
-    items = [json.loads(line) for line in DATA.read_text().splitlines() if line.strip()]
+    """The first question set by default. Splits "dev2" and "test2" are in the second one, "follow_ups" builds on dev2."""
+    if split == "follow_ups":
+        return follow_ups()
+    data = NEW_DATA if split in ("dev2", "test2") else DATA
+    items = [json.loads(line) for line in data.read_text().splitlines() if line.strip()]
     if split and split != "all":
         items = [q for q in items if q["split"] == split]
     if answerable is not None:
         items = [q for q in items if (q["type"] != "out_of_scope") == answerable]
+    return items
+
+
+def follow_ups() -> list[dict]:
+    """Questions that only make sense after another one. Each asks what a practice question asks and has its labels, or some of
+    its `parts` when it asks for less. `asked` is what the student says, `question` also names the one before, for the judge."""
+    practice, items = {q["id"]: q for q in load_questions("dev2")}, []
+    for f in (json.loads(line) for line in FOLLOW_UPS.read_text().splitlines()):
+        q = practice[f["same_as"]]
+        parts = f.get("parts", range(len(q["evidence"])))
+        required = [p for p in q["points"] if p["must"]]
+        kept = [required[i] for i in parts] if "parts" in f else required
+        items.append({**q, "id": f["id"], "split": "follow_ups", "first": f["first"], "asked": f["question"],
+                      "question": f"(asked before: {f['first']}) {f['question']}", "evidence": [q["evidence"][i] for i in parts],
+                      "points": [{**p, "must": p in kept} for p in q["points"]]})
     return items
 
 

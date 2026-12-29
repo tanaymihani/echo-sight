@@ -1,10 +1,15 @@
-"""Hybrid retrieval: BM25 + dense vectors fused with reciprocal rank fusion, then cross-encoder reranking."""
 
+"""Hybrid retrieval: word search (BM25), vectors and saved everyday questions, fused by rank. A cross-encoder can vote too."""
+
+import hashlib
+import json
 import re
 import time
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from functools import lru_cache
+from pathlib import Path
 
 import snowballstemmer
 import torch
@@ -13,7 +18,7 @@ from rank_bm25 import BM25Okapi
 from echosight.chunking import Chunk
 from echosight.config import DEVICE, RetrievalConfig
 from echosight.document import normalize, spoken_title
-from echosight.index import VectorIndex, load_chunks
+from echosight.index import QuestionIndex, VectorIndex, from_disk_first, load_chunks, quiet_model_loading
 
 STOPWORDS = set("""
 a about above after again against all am an and any are as at be because been before being below between both
@@ -24,11 +29,36 @@ themselves then there these they this those through to too under until up very w
 while who whom why will with would you your yours yourself yourselves
 """.split())
 _stemmer = snowballstemmer.stemmer("english")
+# Everyday questions and words for each passage, written once by eval/passage_questions.py.
+PASSAGE_QUESTIONS = Path(__file__).parent / "passage_questions.json"
+
+
+def text_key(chunk: Chunk) -> str:
+    """Identifies a passage by its text, so saved questions never attach to a passage that has changed."""
+    return hashlib.sha1(chunk.indexed_text().encode()).hexdigest()[:12]
+
+
+def saved_questions(chunks: tuple[Chunk, ...]) -> list[dict]:
+    """{"questions": [...], "words": [...]} for each passage, empty for one whose text has changed since."""
+    saved = json.loads(PASSAGE_QUESTIONS.read_text(encoding="utf-8"))["passages"]
+    return [saved.get(text_key(c), {"questions": [], "words": []}) for c in chunks]
 
 
 def tokenize(text: str) -> list[str]:
     words = re.findall(r"[a-z0-9]+", normalize(text).lower())
     return _stemmer.stemWords([w for w in words if w not in STOPWORDS])
+
+
+# The Code's own main topics. They are all over it, but in a question they still say what it is about.
+MAIN_TOPICS = frozenset(tokenize("hearing sanction board policy OSCCR"))
+
+
+@lru_cache(maxsize=1)
+def common_words() -> frozenset[str]:
+    """Words in more than a fifth of the passages, such as "student" and "hearing": they don't tell one passage from another."""
+    chunks = load_chunks(RetrievalConfig().chunk_size)
+    counts = Counter(word for c in chunks for word in set(tokenize(c.text)))
+    return frozenset(word for word, n in counts.items() if n > len(chunks) / 5)
 
 
 def rrf(rankings: list[list[int]], k: int = 60) -> list[tuple[int, float]]:
@@ -41,8 +71,10 @@ def rrf(rankings: list[list[int]], k: int = 60) -> list[tuple[int, float]]:
 
 
 class BM25Index:
-    def __init__(self, chunks: tuple[Chunk, ...], headers: bool = True):
-        self.bm25 = BM25Okapi([tokenize(c.indexed_text(headers)) for c in chunks])
+    def __init__(self, chunks: tuple[Chunk, ...], headers: bool = True, saved: list[dict] | None = None):
+        """With saved questions, a passage is also found by the everyday words in them."""
+        extra = [" ".join([*s["questions"], *s["words"]]) for s in saved] if saved else [""] * len(chunks)
+        self.bm25 = BM25Okapi([tokenize(f"{c.indexed_text(headers)} {more}") for c, more in zip(chunks, extra)])
 
     def search(self, query: str, n: int) -> list[tuple[int, float]]:
         scores = self.bm25.get_scores(tokenize(query))
@@ -53,13 +85,15 @@ class BM25Index:
 @lru_cache(maxsize=2)
 def cross_encoder(model_name: str):
     from sentence_transformers import CrossEncoder
-    return CrossEncoder(model_name, device=DEVICE)
+    quiet_model_loading()
+    return from_disk_first(CrossEncoder, model_name, device=DEVICE)
 
 
 @dataclass
 class Hit:
     chunk: Chunk
-    score: float      # reranker probability when a reranker is used, otherwise the fused/raw score
+    score: float      # reranker probability when a reranker is used, otherwise the fused/raw score (hits are not
+                      # always in this order: the reranker is one vote among the searches)
 
     @property
     def citation(self) -> str:
@@ -81,8 +115,11 @@ class Retriever:
     def __init__(self, cfg: RetrievalConfig = RetrievalConfig(), router=None):
         self.cfg = cfg
         self.chunks = load_chunks(cfg.chunk_size)
+        saved = saved_questions(self.chunks) if cfg.passage_questions else None
         self.dense = VectorIndex(cfg) if cfg.mode in ("dense", "hybrid") else None
-        self.bm25 = BM25Index(self.chunks, cfg.section_headers) if cfg.mode in ("bm25", "hybrid") else None
+        self.bm25 = BM25Index(self.chunks, cfg.section_headers, saved) if cfg.mode in ("bm25", "hybrid") else None
+        questions = [s["questions"] for s in saved or []]
+        self.questions = QuestionIndex(cfg, questions) if self.dense and any(questions) else None
         self.reranker = cross_encoder(cfg.reranker) if cfg.reranker else None
         self.router = router or (make_router(cfg) if cfg.toc_router else None)
         self._pool = ThreadPoolExecutor(max_workers=1) if self.router else None
@@ -100,17 +137,17 @@ class Retriever:
             ranking += sorted(members, key=lambda i: position.get(i, len(order) + i))
         return ranking
 
-    def search(self, query: str, k: int | None = None) -> list[Hit]:
+    def search(self, query: str, k: int | None = None, also: str | None = None) -> list[Hit]:
+        """The k passages most likely to answer the query. `also` is a second wording to search with, for example the
+        question in policy words (echosight/rag.py): it adds its own rankings, it never replaces the query."""
         k = k or self.cfg.top_k
         start = time.perf_counter()
         routing = None
         if self.router:   # the LLM call overlaps with local retrieval
             routing = self._pool.submit(self.router.route, query)
-        rankings = []
-        if self.dense:
-            rankings.append(self.dense.search(query, self.cfg.candidates))
-        if self.bm25:
-            rankings.append(self.bm25.search(query, self.cfg.candidates))
+        wordings = [query, also] if also else [query]
+        searches = [index for index in (self.dense, self.bm25, self.questions) if index]
+        rankings = [index.search(wording, self.cfg.candidates) for wording in wordings for index in searches]
         orders = [[i for i, _ in r] for r in rankings]
         fused = rankings[0] if len(rankings) == 1 else rrf(orders)
         toc = []
@@ -125,12 +162,19 @@ class Retriever:
         if fusion == "restrict":
             candidates = [(i, 0.0) for i in toc[: self.cfg.candidates]]
         if self.reranker:
-            texts = [self.chunks[i].indexed_text(self.cfg.section_headers) for i, _ in candidates]
-            scores = self.reranker.predict([(query, t) for t in texts], activation_fn=torch.nn.Sigmoid())
-            candidates = sorted(((i, float(s)) for (i, _), s in zip(candidates, scores)),
-                                key=lambda pair: pair[1], reverse=True)
+            pool = [i for i, _ in candidates]
+            candidates, *others = [self._rerank(wording, pool) for wording in wordings]
+            if self.cfg.rerank_votes:
+                score, votes = dict(candidates), [[i for i, _ in ranked] for ranked in (candidates, *others)]
+                candidates = [(i, score[i]) for i, _ in rrf(orders + votes) if i in score]
         if fusion == "final":
             score = dict(candidates)
             candidates = [(i, score.get(i, 0.0)) for i, _ in rrf([[i for i, _ in candidates], toc])]
         self.last_timing = {"retrieval_s": time.perf_counter() - start}
         return [Hit(self.chunks[i], score) for i, score in candidates[:k]]
+
+    def _rerank(self, query: str, pool: list[int]) -> list[tuple[int, float]]:
+        """The pool with the reranker's probability that each passage answers the query, best first."""
+        texts = [self.chunks[i].indexed_text(self.cfg.section_headers) for i in pool]
+        scores = self.reranker.predict([(query, t) for t in texts], activation_fn=torch.nn.Sigmoid())
+        return sorted(((i, float(s)) for i, s in zip(pool, scores)), key=lambda pair: pair[1], reverse=True)

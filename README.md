@@ -1,357 +1,261 @@
 # Echo-Sight
 
-A voice-first question-answering assistant for blind and low-vision students. Ask Northeastern University's
-Code of Student Conduct a question out loud and hear a short answer grounded in the document, with the
-section and page it came from.
+A voice assistant for blind and low-vision students. Ask Northeastern University's Code of Student Conduct a question out
+loud, and hear a short answer with the section and page it comes from.
 
-It runs for free: on Groq's free API tier by default, or fully offline on a laptop with Ollama.
+It runs for free: on Groq's free API by default, or fully offline on a laptop with Ollama.
+
+**Try it in the browser: [echo-sight-seven.vercel.app](https://echo-sight-seven.vercel.app).** Type a question or ask by voice, and
+choose the tool-calling agent or the multi-agent mode, which shows each step it takes. The web version still has an older and
+simpler search (keywords and a re-ranker), so the results below are not about it.
+
+## Why
+
+The Code is a 16-page PDF with 11,500 words. A screen-reader user who listens from the top reaches a typical answer after about
+30 minutes. An expert who jumps between headings at double speed needs 27 to 49 seconds, if they recognise the right heading at
+once.
+
+With Echo-Sight you say your question, and it repeats what it understood, so that a mistake is noticed. With Groq the answer
+starts right after that: about 9 seconds after you began to speak, or 17 for a long question. Offline it takes about 18 to 23
+seconds. [How this was measured](EVALUATION.md#the-time-a-screen-reader-user-saves)
 
 ## Results
 
-All numbers come from a held-out test split of a 186-question labelled set. Settings were chosen on a
-separate dev split. See [Evaluation](#evaluation) for how each metric is computed.
+The main test has 160 questions in everyday words, written by AI helpers who never saw the Code. It compares the app before and
+after its December 2026 update, which changed how it searches and gives the model eight passages to read instead of four. The
+questions were locked before any experiment and used once to compare answers. In the default mode gpt-oss-120b answers on Groq,
+offline a much smaller model (qwen3.5:4b) on a laptop.
 
-<!-- RESULTS:START -->
-**Retrieval**: 77 answerable test questions, no LLM involved.
+<!-- SUMMARY:START -->
+**Everyday questions**: 160 test questions (132 answerable, 28 out of scope).
 
-| Metric | v1 | Echo-Sight |
-|---|---|---|
-| Top-ranked passage contains the answer (Hit@1) | 51.9% | **76.6%** |
-| Answer in the top 5 passages (Hit@5) | 75.3% | **89.6%** |
-| Required evidence among the 4 passages the LLM sees | 72.7% | **89.0%** |
-| Mean reciprocal rank (MRR@10) | 0.619 | **0.827** |
+| Metric | Default mode, before | Default mode, now | Offline, before | Offline, now |
+|---|---|---|---|---|
+| Right answer or right refusal | 63.1% | **77.5%** | 51.9% | **67.5%** |
+| Answerable questions fully correct | 55.3% | **75.0%** | 45.5% | **66.7%** |
+| The same, if the question asks one thing (89) | 69.7% | **89.9%** | 57.3% | **85.4%** |
+| The same, if the question asks several things (43) | 25.6% | 44.2% | 20.9% | 27.9% |
+| Answers that contradict the Code | 9.8% | 8.3% | 29.5% | **16.7%** |
+| Answerable questions wrongly declined | 22.7% | **2.3%** | 4.5% | **0.0%** |
+| Out-of-scope questions declined | 100.0% | 89.3% | 82.1% | 71.4% |
+| Needed text among the passages the model gets | 48.0% | **86.0%** | 48.0% | **85.4%** |
 
-**Answers**: 92 test questions (77 answerable, 15 out of scope).
+**Bold**: clearly better than the other version (p < 0.05, each row on its own). Where nothing is bold, the difference can be chance.
+<!-- SUMMARY:END -->
 
-| Metric | v1 pipeline<br>(local qwen3.5:4b) | Echo-Sight offline<br>(local qwen3.5:4b) | Echo-Sight default<br>(Groq gpt-oss-120b) |
-|---|---|---|---|
-| Overall accuracy (correct answer or correct refusal) | 64.1% | 73.9% | 80.4% |
-| Answer accuracy (fully correct, LLM-judged) | 58.4% | 71.4% | 76.6% |
-| Partly or fully correct | 85.7% | 94.8% | 92.2% |
-| Faithful to the retrieved passages (LLM-judged) | — | — | 94.4% |
-| Citations point to the evidence | — | 85.7% | 94.4% |
-| Out-of-scope questions declined | 93.3% | 86.7% | 100.0% |
-| Answerable questions wrongly declined | 10.4% | 0.0% | 6.5% |
-| Required evidence in the LLM's context | 77.3% | 89.0% | 89.0% |
-| Tokens per question (prompt + answer) | 997 | 815 | 867 |
-| First spoken sentence, median | 6.9 s | 6.2 s | 0.9 s |
-| Full answer, median | 10.2 s | 8.0 s | 0.9 s |
-| Full answer, 95th percentile | 12.6 s | 10.9 s | 2.8 s |
+"Now" is the version of 26 December 2026. Since then the re-ranker was removed from the search, which finds about as much without it:
+84.6% of the needed text instead of 86.0% in the default mode, 84.7% instead of 85.4% offline. The answers without it were only
+compared offline, on 61 practice questions: 41 were right instead of 43, which is no clear difference.
+[What else changed](EVALUATION.md#changes-since-this-test)
 
-Judge: groq/qwen/qwen3.8-27b. Citation accuracy is computed without a judge. The v1 pipeline does not cite.
+- **Many more answers are right, in both modes.** In the default mode 35 questions went from wrong to right and 12 the other way
+  (p = 0.001), offline 34 and 9 (p < 0.001).
+- **The model now usually gets the text it needs.** Before, it got none of it for 45% of the answerable questions, now for 8% in the
+  default mode and 9% offline. So the default mode rarely gives up any more: it said "I couldn't find that" to 30 of the 132
+  answerable questions before, and to 3 now.
+- **Questions that ask several things are still weak.** The default mode answers 44% of them fully and the offline mode 28%. That is
+  more than before, but the gain is not clear in either mode (p = 0.10 and 0.51).
+- **A right answer can still mislead.** AI readers went through every right answer to an answerable question, without knowing that
+  there were two versions. They found [something misleading](EVALUATION.md#what-the-grading-cannot-see) in one of nine in the default
+  mode and in one of four offline. So in the default mode two thirds of the answerable questions now get an answer that is right and
+  does not mislead (48% before), and offline half (30% before).
+- **Two things got worse.** Offline, the first sentence starts after 13.5 seconds instead of 9.8. The default mode has not been timed
+  again yet. And both modes now answer more of the 28 out-of-scope questions, which they should decline: the default mode 3 instead
+  of none, the offline mode 8 instead of 5. Neither is a clear difference (p = 0.25 and 0.38), but both go the wrong way.
 
-**Time until a screen-reader user hears the answer** (median over test questions)
-
-| Approach | Median | 90th percentile |
-|---|---|---|
-| Listen from the top of the PDF at 180 words/min | 30 min | 52 min |
-| Expert heading navigation at 360 words/min | 50 s | 99 s |
-| Echo-Sight offline (local qwen3.5:4b): first spoken sentence | 6.2 s | — |
-| Echo-Sight default (Groq gpt-oss-120b): first spoken sentence | 0.9 s | — |
-<!-- RESULTS:END -->
-
-What the end-to-end numbers show:
-
-- **The pipeline matters as much as the model.** With the same local 4B model, v2 answers 71.4% of questions
-  fully correctly against v1's 58.4%, and stops wrongly declining answerable ones (10.4% → 0%).
-- **Groq's errors are honest.** All 5 answerable questions it declined had no evidence in the 4 retrieved
-  passages, and it said so rather than guessing (faithfulness 94.4%). The local model
-  guesses more and gets more partial credit (94.8% partly or fully correct vs 92.2%). Retrieval on
-  everyday-language "scenario" questions is the main remaining weakness: Groq gets 64.3% of them fully
-  correct, against 92.6% of detail questions.
-- **Voice latency.** With Groq the first sentence is spoken in under a second (p50 0.9 s), more than 50× faster
-  than an expert navigating by headings.
+AI models graded every answer. No person has checked the grades yet. [EVALUATION.md](EVALUATION.md) explains how the questions were
+made and how the grading was checked. It also has the other tests: what each part of the search adds, four answer modes
+compared, questions in a conversation, and where the tests are weak.
 
 ### Example
 
-A real answer from the offline-mode test run (local qwen3.5:4b), shown in the app's output format. Answers
-vary slightly between runs because sampling temperature is 0.2. All three citations point to passages from
-the Medical Amnesty subsection.
+A real answer from the default mode. The wording varies a little from run to run.
 
 ```
-$ python app.py --provider ollama -q "My friend is dangerously drunk. Will I get in trouble if I call for help?"
+$ python app.py -q "My friend is dangerously drunk. Will I get in trouble if I call for help?"
 
-No, you will not get in trouble for calling for medical assistance [1]. You must stay with your friend
-until emergency help arrives to be protected by this policy [2]. However, the university can still take
-disciplinary action if they find out you violated the rules repeatedly [4].
-Sources: [1] Medical Amnesty, page 8; [2] Medical Amnesty, page 8; [4] Medical Amnesty, page 8
+If anyone is in danger now, call 911 or your local emergency number. Northeastern University Police in Boston:
+617-373-3333.
 
-Spoken: "No, you will not get in trouble for calling for medical assistance. ... Source: Medical Amnesty, page 8."
+No, you will not be subject to university disciplinary action for calling for help for a dangerously drunk
+friend. The policy states that neither the caller nor the student needing assistance will be disciplined for
+possession or consumption when emergency help is sought, and the caller must stay with the student until help
+arrives [1].
+Sources: [1] Medical Amnesty, page 8
 ```
 
-## The problem
-
-The Code of Student Conduct is a 16-page, 11,500-word PDF. A screen-reader user who listens from the top
-reaches a typical answer after **30 minutes** at a default speech rate of 180 words per minute. Even an
-expert who jumps straight from heading to heading at 360 words per minute needs about **50 seconds**,
-and that assumes they recognise the right heading immediately. Echo-Sight answers the question directly.
+All of it is read out as well. The `[1]` is left out, and the last words are "Source: Medical Amnesty, page 8."
 
 ## How it works
 
-```
-PDF ──► heading parser ──► heading-aware chunks ──┬──► BM25 (stemmed) ──────┐
-        (font styles →        (≤800 chars, never  │                         ├─► RRF fusion ─► cross-encoder ─► top 4
-         78-heading tree)      cross a heading,   └──► bge-base embeddings ─┘   (top 20)       reranker      passages
-                               heading path kept)       (Chroma)                                                │
-                                                                                                                ▼
-     spoken answer ◄── sentence-by-sentence TTS ◄── answer with [n] citations ◄── LLM (Groq gpt-oss-120b, or local qwen3.5:4b)
-```
-
-1. **Parsing** ([echosight/document.py](echosight/document.py)). Headings are detected from font size and
-   weight with PyMuPDF. The result is the document's real outline: 9 parts, 50 sections and 18 subsections,
-   matching the PDF's own H2/H3/H4 accessibility tags. Running headers are dropped, paragraphs split by page
-   breaks are rejoined, and typographic ligatures (the single character "ﬁ" in "ﬁle") become plain letters so
-   keyword search can match them.
-2. **Chunking** ([echosight/chunking.py](echosight/chunking.py)). Paragraphs are packed into chunks of at
-   most 800 characters that never cross a heading. Each chunk is indexed with its heading path, for example
-   `Standards of Conduct > DOXING`, which gives short policy definitions the context they lack.
-3. **Retrieval** ([echosight/retrieval.py](echosight/retrieval.py)). BM25 and dense search
-   (bge-base-en-v1.5 in Chroma) each return 20 candidates. They are fused with reciprocal rank fusion and
-   reranked by a cross-encoder (ms-marco-MiniLM-L-6-v2). The top 4 passages go to the LLM.
-4. **Generation** ([echosight/rag.py](echosight/rag.py), [echosight/prompts.py](echosight/prompts.py)).
-   The LLM answers in two to four spoken-style sentences, cites passages as `[n]`, and replies with a fixed
-   sentence when the passages don't contain the answer. Any OpenAI-compatible endpoint works: Groq, Ollama,
-   Gemini or others.
-5. **Voice** ([echosight/voice.py](echosight/voice.py)). The answer streams into the speech engine one
-   sentence at a time, so speech starts before generation finishes. Citation markers are removed for
-   speech and replaced by a spoken source line ("Source: Doxing, page 9"). `--voice` adds push-to-talk
-   input with a local Whisper model (faster-whisper base.en), which transcribes a 4.5-second question in
-   about 0.1 s on CPU.
-
-### What went wrong in v1
-
-The first version used a regex for all-caps headings. It never indexed the first 8.5% of the document
-(scope, off-campus jurisdiction, student expectations), and it missed every heading containing a comma,
-slash or hyphen, plus all title-case headings. As a result, one "section" held a quarter of the document:
-sanctions, interim suspension, no-contact orders and record keeping were all labelled
-`VIOLATION OF UNIVERSITY POLICIES`. The v1 pipeline is reproduced exactly in
-[eval/v1_baseline.py](eval/v1_baseline.py) and serves as the baseline throughout.
-
-The missing text changes answers, not just scores. Here are both pipelines with the same local LLM, on a
-test question:
-
-> **Can I get disciplined for something I did off campus?**
->
-> **v1:** "Yes, you can be disciplined for actions taken off campus *if your violation involves possession or
-> consumption of drugs, alcohol, or marijuana* as outlined in the Sanction Guidelines section..." This is
-> wrong: the jurisdiction section was never indexed, so the model reasoned from the drug sanctions.
->
-> **v2:** "Yes, you can be disciplined for behavior that occurs off campus if it negatively affects the
-> university's educational mission or its relationship with the community [1]..." This is correct, and it
-> cites *Applicability of the Code On and Off Campus*.
-
-## Evaluation
-
-### Question set
-
-[eval/data/questions.jsonl](eval/data/questions.jsonl) holds 186 questions, split 50/50 into dev and test,
-stratified by type:
-
-| Type | Count | Example |
-|---|---|---|
-| Direct | 34 | "How does the Code define bullying?" |
-| Detail | 55 | "How many days do I have to file an appeal?" |
-| Scenario (everyday wording, no policy terms) | 57 | "My friend is dangerously drunk. Will I get in trouble if I call for help?" |
-| Multi-section | 10 | "If I'm caught with alcohol a second time, what sanctions should I expect, and could my parents be notified?" |
-| Out of scope (24 near-misses, 6 unrelated) | 30 | "How do I appeal a campus parking ticket?" |
-
-Each answerable question has a reference answer and one or more **evidence quotes**, copied verbatim from
-the PDF. A test checks that every quote really appears in the document. A retrieved passage counts as
-relevant only if it contains an evidence quote. Because this doesn't depend on how a pipeline splits the
-text, v1 and every v2 variant are scored the same way. When a long quote is cut by a chunk boundary, a
-chunk holding at least half of it at the cut (the chunk ends with the quote's beginning or starts with its
-end) still gets credit, which avoids penalising v1's character-based chunks.
-
-Before the final scoring, a separate model instance independently audited every label against the PDF.
-It found 14 items to fix, including 4 reference answers that overstated the Code and quotes that were too
-generic, and it showed that the original partial-credit rule credited unrelated passages. All of it was
-corrected and every number re-computed. The audit found all 30 out-of-scope labels correct.
-
-The questions were written for this project with AI assistance. Every label is checked programmatically,
-but the set has not been reviewed by OSCCR staff.
-
-### Metrics
-
-- **Hit@k / MRR@10**: whether an evidence passage ranks in the top k, and how high.
-- **Evidence recall@4**: the share of required evidence present in the 4 passages the LLM actually sees.
-- **Answer accuracy**: an LLM judge (a different model family from the answering model) compares each
-  answer with the reference answer and grades it fully correct, partly correct or wrong. The headline
-  number counts only fully correct answers.
-- **Faithfulness**: the judge checks every claim in the answer against the passages the model was given.
-- **Citation accuracy**: for answers that cite, whether a cited passage contains the evidence. This is
-  computed deterministically, with no judge.
-- **Refusals**: the share of out-of-scope questions the system declines (higher is better), and the share
-  of answerable questions it wrongly declines (lower is better).
-- **Latency**: time to the first complete spoken sentence and to the full answer, measured on an 8 GB
-  Apple M2 laptop with retrieval models on CPU and other apps open. Local-model numbers include running the
-  4B LLM on the same machine.
-
-### Retrieval ablation
-
-Each row adds one change to the row above it. The "alt" rows swap one component of the final
-configuration instead. These are test-split numbers, computed once after the settings were fixed on dev
-([dev table](eval/results/retrieval_dev.md)). Latency covers query embedding, BM25, fusion and reranking on
-an M2 CPU.
-
-<!-- ABLATION:START -->
-| Configuration | Hit@1 | Hit@5 | MRR@10 | Evidence recall@4 | Latency p50 |
-|---|---|---|---|---|---|
-| **v1 baseline** (regex sections, 500/80 chunks, MiniLM, dense) | 51.9% | 75.3% | 0.619 | 72.7% | 8 ms |
-| v2 parsing + heading-aware chunks | 59.7% | 84.4% | 0.703 | 80.5% | 6 ms |
-| + heading path prepended to chunks | 64.9% | 84.4% | 0.740 | 82.5% | 7 ms |
-| bge-small-en-v1.5 embeddings | 68.8% | 87.0% | 0.763 | 83.1% | 12 ms |
-| bge-base-en-v1.5 embeddings | 74.0% | 85.7% | 0.796 | 84.4% | 32 ms |
-| BM25 only | 62.3% | 85.7% | 0.717 | 81.8% | <1 ms |
-| hybrid: bge-base + BM25 (RRF) | 71.4% | 89.6% | 0.797 | 87.0% | 37 ms |
-| **+ ms-marco-MiniLM-L-6 reranker (final)** | **76.6%** | **89.6%** | **0.827** | **89.0%** | 322 ms |
-| alt: bge-reranker-base instead | 79.2% | 92.2% | 0.845 | 90.3% | 1181 ms |
-| alt: final with 400-char chunks | 67.5% | 87.0% | 0.761 | 85.1% | 155 ms |
-| alt: final with 1200-char chunks | 75.3% | 90.9% | 0.825 | 89.0% | 311 ms |
-<!-- ABLATION:END -->
-
-What the ablation shows:
-
-- **Consistent overall gain.** Hit@1 improves by +24.7 points on test and +19.0 on dev. Individual steps vary
-  more between the splits: parsing alone gives +7.8 points on test but only +1.3 on dev. Read the per-step
-  numbers as directional.
-- **BM25 matters on policy text.** Students and the Code share many exact terms ("appeal", "hazing",
-  "Husky Card"), so BM25 alone is competitive and costs under a millisecond. Fusing it with dense
-  retrieval gives the best candidate pool.
-- **Reranker choice is a latency tradeoff.** bge-reranker-base scores 2–3 points higher but takes about
-  1.1 s per query on CPU. For a voice interface the 0.2–0.3 s MiniLM model is the better default; switch with
-  `RetrievalConfig.reranker`.
-- **Chunk size.** 400-character chunks separate definitions from the context they need. 1200 is within
-  noise of 800 (−1.3 points Hit@1 on test, +3.8 on dev) but sends the LLM 50% more text.
-
-### STAIR: table-of-contents routing
-
-[STAIR](https://arxiv.org/abs/2609.03874) (Kumar et al., IBM, 2026) retrieves by giving an LLM the
-document's table of contents with the query and generating the section that answers it. Generation is
-constrained to valid ToC entries. Echo-Sight already recovers a clean 78-entry ToC, so
-[echosight/toc.py](echosight/toc.py) implements the zero-shot version. Groq's gpt-oss-20b picks up to 3
-section numbers, and a strict JSON schema whose enum lists every ToC number rejects anything that isn't a real
-section. The paper fine-tunes Mistral-7B with LoRA, which isn't practical on an 8 GB laptop.
-[eval/stair_eval.py](eval/stair_eval.py) has the evaluation.
-
-**As a retriever, zero-shot routing loses to the existing pipeline.** Section-level Recall@k, the paper's
-metric, on the test split:
-
-<!-- STAIR:START -->
-| Method | Recall@1 | Recall@3 |
-|---|---|---|
-| BM25 | 70.1% | 84.4% |
-| Dense (bge-base) | 77.9% | 85.7% |
-| Hybrid (RRF) | 76.6% | 89.6% |
-| v2 (hybrid + reranker) | **83.1%** | **90.9%** |
-| STAIR ToC router, zero-shot gpt-oss-20b | 59.7% | 71.4% |
-<!-- STAIR:END -->
-
-This matches the paper, where out-of-the-box LLMs also trail BM25 (Claude Haiku 45.6% Recall@1). STAIR's
-82.6% comes from fine-tuning on synthetic queries. Fusing the routes into retrieval didn't help on dev
-either. Adding them before reranking left results unchanged. Fusing them after reranking or restricting
-reranking to routed sections cost 14–15 points of Hit@1. Using the route only as a fallback when the
-reranker is unsure cost 2.5–5 points. None of these were adopted. Only 1 of 92 router outputs was rejected
-as an invalid section.
-
-**As a scope check, it works.** When the router finds no relevant section *and* the top rerank score is
-below 0.05, `--stair` refuses without calling the LLM. Both conditions and the threshold were chosen on
-dev. On the test split the gate:
-
-- refused 9 of 15 out-of-scope questions before generation, and **0 of 77 answerable questions**;
-- raised the offline model's correct refusals from 86.7% to 93.3% (overall accuracy 73.9% → 75.0%). Groq's
-  model already declines every out-of-scope question, so with Groq the gate only saves those 9 LLM calls;
-- costs nothing on confident queries, because the app waits for the router (p50 0.64 s, running alongside
-  retrieval) only when the rerank score is low.
-
-These end-to-end gate numbers are computed from the cached test answers by
-[eval/stair_gate.py](eval/stair_gate.py). The gate runs before generation and changes nothing else, so the
-result is exact, not an estimate.
-
-### Reproduce
-
-`bash eval/run_all.sh` runs everything below in order. Then `python eval/update_readme.py` rewrites the
-Results section from `eval/results/`.
-
-```bash
-python eval/check_dataset.py                       # validate every evidence quote against the PDF
-python eval/retrieval_eval.py --split test         # retrieval ablation (no API calls)
-python eval/listening_baseline.py --split test     # screen-reader listening-time baseline
-python eval/e2e_eval.py generate --system v2 --provider groq      # default mode
-python eval/e2e_eval.py generate --system v2 --provider ollama    # offline mode
-python eval/e2e_eval.py generate --system v1 --provider ollama    # original pipeline, same local LLM
-python eval/e2e_eval.py judge --run v2-groq --faithfulness
-python eval/e2e_eval.py judge --run v2-ollama
-python eval/e2e_eval.py judge --run v1-ollama
-python eval/stair_eval.py --split test             # STAIR ToC routing (section + chunk level)
-python eval/stair_gate.py                          # end-to-end effect of the STAIR scope gate
-python eval/e2e_eval.py report
-python -m pytest                                   # 34 unit tests, no network needed
+```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 320}}}%%
+flowchart TB
+    accTitle: From a question to a spoken answer
+    accDescr: The PDF is cut into 154 passages along its headings. A question is searched for as it was asked and also as the rule that would settle it, which a small model writes. Three searches run with both wordings, by keywords, by meaning and among saved everyday questions. Their rankings are merged, and the best eight passages go to the language model. It writes a short answer with citations, which is spoken sentence by sentence and ends with the source.
+    question(["Question, typed or spoken"]) --> rule["A small model writes the rule<br>that would settle it"]
+    pdf[("The Code, a PDF")] --> parts["154 passages,<br>cut along the headings"]
+    question --> search["Three searches with both wordings:<br>keywords, meaning,<br>saved everyday questions"]
+    rule --> search
+    parts --> search
+    search -- "best 8 passages" --> model["The language model writes<br>a short answer with citations"]
+    model --> spoken(["Spoken sentence by sentence,<br>then the source"])
 ```
 
-Answers and judgements are cached in `eval/results/e2e/`, so reruns cost no API calls. The evaluator
-throttles itself to stay within Groq's free-tier limit of 8,000 tokens per minute.
+1. **Parsing** ([document.py](echosight/document.py)). Headings are found by their font size and weight. The result is the Code's
+   real outline: 9 parts, 50 sections and 18 subsections, the same as in the PDF's own accessibility tags.
+2. **Chunking** ([chunking.py](echosight/chunking.py)). The text is cut into 154 passages of at most 800 characters that never
+   cross a heading. Each one is indexed with its place in the outline, like `Standards of Conduct > DOXING`.
+3. **Search** ([retrieval.py](echosight/retrieval.py)). Students say "my roommate hit me", the Code says "physical abuse". Three
+   steps close that gap ([what each one adds](EVALUATION.md#what-each-part-of-the-search-adds)):
+   - *The question is also asked as a rule.* A short model call writes the rule that would settle it, in policy words ("Students
+     who experience physical abuse may request ..."). The guess can be wrong, so it is only used to search, and the answering
+     model never sees it.
+   - *Three searches run with both wordings:* keywords (BM25), meaning (bge-base-en-v1.5 vectors in Chroma), and the closest of
+     923 [everyday questions](echosight/passage_questions.json) that were written once for the passages.
+   - *Every ranking gets one vote* (reciprocal rank fusion), and the top 8 passages go to the model.
+4. **Answer** ([rag.py](echosight/rag.py), [prompts.py](echosight/prompts.py)). The model answers in two to four short sentences and
+   cites passages as `[n]`. When the passages don't hold the answer, it says so in a fixed sentence. Code puts a few slips right
+   before anybody hears them, like a "Yes" in front of a "not" ([polish.py](echosight/polish.py)), and the app warns when an answer
+   names no section. In a conversation, a question like "how long does it take?" is first completed with what came before it, and
+   the app says which question it understood.
+5. **Voice** ([voice.py](echosight/voice.py)). Each sentence is spoken as soon as it is written, and the citation becomes a spoken
+   source: "Source: Doxing, page 9". With `--voice` you ask by speaking: a tone says that the microphone is on, and a local
+   Whisper model turns your words into text.
+
+### Tool-calling agent
+
+With `--agent` ([agent.py](echosight/agent.py)) the model looks things up itself. It has two tools: `search_code` runs the search
+above with words the model chooses, and `read_section` opens a section by its number in the table of contents. It can look again
+if the first search misses. This mode scored highest on the first question set, though not by a clear margin, and it uses almost
+five times the tokens.
+
+### Multi-agent mode (LangGraph)
+
+With `--graph` ([graph_agent.py](echosight/graph_agent.py)) four roles share the work in a LangGraph `StateGraph`:
+
+```mermaid
+flowchart LR
+    accTitle: The multi-agent mode
+    accDescr: The question goes to the planner, then to the tools, the answerer and the verifier. If the verifier passes the draft, it becomes the cited answer. If not, its notes go back to the planner, at most twice. If the draft fails again or a limit is hit, the answer is that it could not be found.
+    question([Question]) --> planner[Planner] --> tools[Tools] --> answerer[Answerer] --> verifier{Verifier}
+    verifier -- passes --> answer([Cited answer])
+    verifier -- "fails, at most twice" --> planner
+    verifier -- "fails again" --> none(["I couldn't find that"])
+```
+
+The planner chooses what to look up, the tools fetch it, the answerer writes, and the verifier checks. Code checks first that every
+cited number is a passage that was really retrieved. Then a short model call checks each sentence against the passage it cites. If the
+draft fails, the planner gets the verifier's notes and tries again, at most twice. Limits on steps (14), tool calls (9) and tokens
+(20,000) stop a question that goes round in circles, and every question leaves a trace of what happened.
+
+**It did not beat the simpler modes.** On 92 test questions of the first set, the graph got 75.0% right, the standard mode 77.2% and
+the tool-calling agent 83.7%. None of these differences is clear, so the simplest and fastest of the three stays the default.
+[The full comparison](EVALUATION.md#four-answer-modes-compared)
 
 ## Getting started
+
+You need Python 3.11 to 3.14, on a Mac with Apple silicon (macOS 14 or newer) or on Linux. Echo-Sight was built and used on a Mac.
+On Linux only the unit tests have been run. Speech needs eSpeak there, and the microphone needs PortAudio
+(`sudo apt install espeak-ng libespeak1 libportaudio2`).
 
 ```bash
 git clone https://github.com/tanaymihani/echo-sight.git
 cd echo-sight
-python -m venv .venv && source .venv/bin/activate
+python3.11 -m venv .venv && source .venv/bin/activate      # or python3.12, python3.13, python3.14
 pip install -r requirements.txt
 cp .env.example .env        # add a free Groq key from https://console.groq.com/keys
-python app.py               # first run downloads the embedding and reranking models (~550 MB)
+python app.py               # the first start downloads the search models (about 450 MB)
 ```
 
 | Command | What it does |
 |---|---|
 | `python app.py` | Type questions and hear answers (Groq `openai/gpt-oss-120b`) |
-| `python app.py --voice` | Push-to-talk: press Enter, speak, press Enter again |
-| `python app.py --provider ollama` | Fully offline: `brew install ollama && ollama pull qwen3.5:4b` first |
+| `python app.py --voice` | Ask by speaking: press Enter, speak after the tone, press Enter again |
+| `python app.py --mute` | Only print, for use with a screen reader |
+| `python app.py --provider ollama` | Fully offline. First install and start [Ollama](https://ollama.com/download), then run `ollama pull qwen3.5:4b` |
 | `python app.py -q "Can I appeal?"` | Answer one question and exit |
-| `python app.py --mute -v` | Text only, with retrieval and generation timings |
-| `python app.py --stair` | Add the STAIR table-of-contents scope gate (see [STAIR](#stair-table-of-contents-routing)) |
+| `python app.py --agent` | The model searches and opens sections itself |
+| `python app.py --graph` | Planner, tools, answerer and verifier, with retries |
+| `python app.py --stair` | Experiment, only with Groq: decline questions that fit no section of the [table of contents](EVALUATION.md#stair-table-of-contents-routing) |
+| `python app.py -v` | Also show the second wording the search used, and the timings |
 
-Inside the app, say or type "repeat" to hear the last answer again. Follow-up questions such as "what about
-a second offense?" are rewritten into standalone questions using the conversation so far. `ingest.py`
-rebuilds the index manually, but the app also rebuilds it automatically whenever the PDF or chunking
-settings change.
+**After an answer** you can say or type "repeat that", "read me that section" or "tell me more" (the rule itself, word for word),
+"slower", "faster", "help" or "goodbye". Enter interrupts the voice, and Ctrl-C drops a question that takes too long.
+
+**With a screen reader,** start with `--mute`, or you will hear two voices at once. Everything the app says is also printed.
+
+**Where your questions go.** By default they are sent to Groq, which [does not keep them](https://console.groq.com/docs/your-data) except
+for logs of up to 30 days when it looks into errors or abuse. The app says so when it starts. With `--provider ollama` they stay on
+your computer. Your voice is turned into text on your computer either way.
+
+**In danger.** When a question sounds like somebody is in danger, the app first says to call 911 and gives the number of Northeastern's
+police in Boston. It goes by a list of words, so it will not notice every time.
+
+### Search tools for other AI apps (MCP)
+
+`python -m echosight.mcp_server` ([mcp_server.py](echosight/mcp_server.py)) gives the agents' two tools to any MCP client, such as Claude
+Desktop or Claude Code, with the table of contents as a resource. It only searches, so it needs no API key. Add it to the client's
+MCP config with your own path:
+
+```json
+{
+  "mcpServers": {
+    "echo-sight": {
+      "command": "/path/to/echo-sight/.venv/bin/python",
+      "args": ["-m", "echosight.mcp_server"],
+      "env": {"PYTHONPATH": "/path/to/echo-sight"}
+    }
+  }
+}
+```
+
+## Limitations
+
+- **Answers can be wrong.** In the default mode more than one in five everyday questions does not get a right answer, one answer in
+  twelve contradicts the Code, and one in nine of the right ones misleads somewhere. Offline it is one in three, one in six and one in
+  four. Say "read me that section" before you act on an answer.
+- **It has not been tested with people.** No blind or low-vision student has tried it yet, no person has graded its answers, and the test
+  questions do not come from real students.
+- **Several questions at once** often get only a part of the answer. Ask them one at a time.
+- **Conversations are barely tested.** The main test asks every question on its own. There is only
+  [a small practice test](EVALUATION.md#questions-in-a-conversation) with earlier questions.
+- **Offline it is slow.** On an 8 GB laptop the first sentence takes 10 to 20 seconds. Ollama 0.40 keeps every prompt in memory, so the
+  app reloads the model after about every second question. That takes 12 seconds, mostly while the answer is read out.
+- **Offline, use the standard mode.** The 4B model is too strict as a verifier: in a small check, `--graph` declined all three questions
+  it could have answered. `--agent` answered both of its test questions, but left out the citations.
+- **Groq's free limits** are 8,000 tokens per minute and 100 requests per day for each model (December 2026). A question takes one request
+  to the large model, a later question in a conversation two, and `--agent` and `--graph` take several.
+- **One document.** The parser relies on this PDF's font styles. Another handbook would need its heading styles mapped.
+- **Not legal advice.** Echo-Sight explains policy. Confirm anything important with the Office of Student Conduct and Conflict
+  Resolution (OSCCR).
 
 ## Project structure
 
 ```
 echosight/
-  config.py       retrieval settings and LLM provider presets (all overridable from .env)
-  document.py     PDF → heading tree (font-based), text normalisation
-  chunking.py     heading-aware chunks with heading paths
-  index.py        sentence-transformers embeddings in a persistent Chroma collection
-  retrieval.py    BM25 + dense, reciprocal rank fusion, cross-encoder reranking
-  toc.py          STAIR-style table-of-contents router (schema-constrained section choice)
-  llm.py          streaming client for any OpenAI-compatible API (Groq, Ollama, Gemini)
-  prompts.py      grounded-answer and follow-up prompts
-  rag.py          retrieve → generate → citations, refusals and spoken output
-  voice.py        sentence-streaming text-to-speech, push-to-talk speech recognition
-app.py            command-line assistant
-ingest.py         build the index
-eval/             question set, v1 reproduction, retrieval/end-to-end/listening evaluations, results
-tests/            unit tests (parser, chunker, retrieval, RAG logic, streaming speech, eval metrics)
+  config.py       search settings and model providers (the providers can be changed in .env)
+  document.py     PDF to heading tree
+  chunking.py     passages that never cross a heading
+  index.py        vectors in a Chroma collection on disk
+  retrieval.py    keyword, vector and saved-question search, and the vote
+  passage_questions.json   923 everyday questions for the 154 passages
+  toc.py          table-of-contents router, after the STAIR paper (--stair)
+  llm.py          streaming client for any OpenAI-compatible API
+  prompts.py      all prompts
+  rag.py          standard mode: reword, search, answer, cite
+  polish.py       small corrections to an answer, for somebody who only hears it
+  agent.py        tool-calling agent
+  graph_agent.py  multi-agent mode (LangGraph)
+  mcp_server.py   the two tools as an MCP server
+  phrases.py      spoken commands like "repeat that", and the words that sound like an emergency
+  voice.py        speech output and speech recognition
+app.py            the assistant on the command line
+ingest.py         builds the index (the app also does this by itself when the PDF changes)
+eval/             question sets, experiments, graders and all results
+tests/            unit tests, no network needed
+EVALUATION.md     how it is tested, all results, and how to run them again
 ```
-
-## Limitations
-
-- **One document.** The parser relies on this PDF's font styles. A different handbook would need its
-  heading styles mapped, or the PDF's structure tags read instead.
-- **Small test set.** With 77 answerable test questions, differences of 2 to 3 points between
-  configurations are within noise. The ablation shows which changes matter, not exact gains.
-- **Automated judging.** Answer accuracy and faithfulness come from an LLM judge, not human graders.
-- **A rerank-score gate alone doesn't work.** The cross-encoder gives very low scores to everyday-language
-  questions even when the right passage ranks first. On dev, any threshold that refused meaningful
-  out-of-scope traffic also refused about 1 in 16 answerable questions. Combined with the STAIR router
-  (`--stair`) it refused none. That gate is opt-in because it needs a network call to Groq.
-- **Scenario questions** are the weakest category (64.3% fully correct with Groq), mostly because the
-  evidence isn't retrieved. Zero-shot ToC routing didn't fix this. A fine-tuned router, as in the STAIR
-  paper, is the natural next step.
-- Echo-Sight explains policy. It is not legal advice, and students should confirm anything important with
-  OSCCR.
 
 ## License
 

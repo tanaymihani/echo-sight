@@ -17,7 +17,7 @@ from dataclasses import replace
 
 from common import RESULTS, covers, load_questions, markdown_table, mean, percentile, ranking_metrics
 
-from echosight.config import LLMConfig, RetrievalConfig
+from echosight.config import FIRST_SEARCH, LLMConfig
 from echosight.index import load_sections
 from echosight.llm import LLM
 from echosight.retrieval import Retriever
@@ -78,7 +78,7 @@ def main():
             print(f"  routed {i}/{len(items)}", flush=True)
 
     # 2. Section-level comparison (STAIR's metric).
-    base = RetrievalConfig()
+    base = FIRST_SEARCH
     variants = {"BM25": replace(base, mode="bm25", reranker=None),
                 "dense (bge-base)": replace(base, mode="dense", reranker=None),
                 "hybrid (RRF)": replace(base, reranker=None),

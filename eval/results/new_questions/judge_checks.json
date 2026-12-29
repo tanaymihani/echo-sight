@@ -1,0 +1,1438 @@
+{
+ "practice_answers": {
+  "answers": 38,
+  "same_verdict": 36,
+  "kappa": 0.892,
+  "points": 102,
+  "points_same": 97,
+  "rows": [
+   {
+    "run": "dev2.rewrite.facts",
+    "id": "n008",
+    "check": {
+     "stated": [
+      1
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "judge": {
+     "stated": [
+      1
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "right_check": 1,
+    "right_judge": 1
+   },
+   {
+    "run": "dev2.rewrite.example",
+    "id": "n038",
+    "check": {
+     "stated": [
+      1,
+      2
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "judge": {
+     "stated": [
+      1
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "right_check": 1,
+    "right_judge": 1
+   },
+   {
+    "run": "dev2.rewrite.example",
+    "id": "n065",
+    "check": {
+     "stated": [
+      1
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "judge": {
+     "stated": [
+      1
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "right_check": 1,
+    "right_judge": 1
+   },
+   {
+    "run": "dev2.rewrite.facts",
+    "id": "n011",
+    "check": {
+     "stated": [
+      1
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "judge": {
+     "stated": [
+      1,
+      2
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "right_check": 1,
+    "right_judge": 1
+   },
+   {
+    "run": "dev2.rewrite.october",
+    "id": "n011",
+    "check": {
+     "stated": [
+      2
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "judge": {
+     "stated": [
+      2
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "right_check": 0,
+    "right_judge": 0
+   },
+   {
+    "run": "dev2.rewrite.whole",
+    "id": "n026",
+    "check": {
+     "stated": [
+      1,
+      2
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "judge": {
+     "stated": [
+      1,
+      2
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "right_check": 1,
+    "right_judge": 1
+   },
+   {
+    "run": "dev2.rewrite.whole",
+    "id": "n059",
+    "check": {
+     "stated": [
+      1
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "judge": {
+     "stated": [
+      1
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "right_check": 0,
+    "right_judge": 0
+   },
+   {
+    "run": "dev2.rewrite.current",
+    "id": "n008",
+    "check": {
+     "stated": [
+      1,
+      2
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "judge": {
+     "stated": [
+      1,
+      2
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "right_check": 1,
+    "right_judge": 1
+   },
+   {
+    "run": "dev2.rewrite.current",
+    "id": "n003",
+    "check": {
+     "stated": [
+      1
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "judge": {
+     "stated": [
+      1
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "right_check": 1,
+    "right_judge": 1
+   },
+   {
+    "run": "dev2.rewrite.facts",
+    "id": "n042",
+    "check": {
+     "stated": [],
+     "wrong": false,
+     "declined": false
+    },
+    "judge": {
+     "stated": [],
+     "wrong": false,
+     "declined": false
+    },
+    "right_check": 0,
+    "right_judge": 0
+   },
+   {
+    "run": "dev2.rewrite.example",
+    "id": "n025",
+    "check": {
+     "stated": [],
+     "wrong": true,
+     "declined": false
+    },
+    "judge": {
+     "stated": [],
+     "wrong": true,
+     "declined": false
+    },
+    "right_check": 0,
+    "right_judge": 0
+   },
+   {
+    "run": "dev2.rewrite.october",
+    "id": "n059",
+    "check": {
+     "stated": [
+      1
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "judge": {
+     "stated": [
+      1
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "right_check": 0,
+    "right_judge": 0
+   },
+   {
+    "run": "dev2.rewrite.whole",
+    "id": "n003",
+    "check": {
+     "stated": [
+      1
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "judge": {
+     "stated": [
+      1
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "right_check": 1,
+    "right_judge": 1
+   },
+   {
+    "run": "dev2.rewrite.whole",
+    "id": "n042",
+    "check": {
+     "stated": [],
+     "wrong": true,
+     "declined": false
+    },
+    "judge": {
+     "stated": [],
+     "wrong": true,
+     "declined": false
+    },
+    "right_check": 0,
+    "right_judge": 0
+   },
+   {
+    "run": "dev2.rewrite.facts",
+    "id": "n064",
+    "check": {
+     "stated": [
+      1
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "judge": {
+     "stated": [
+      1
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "right_check": 1,
+    "right_judge": 1
+   },
+   {
+    "run": "dev2.rewrite.whole",
+    "id": "n051",
+    "check": {
+     "stated": [
+      1
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "judge": {
+     "stated": [
+      1
+     ],
+     "wrong": true,
+     "declined": false
+    },
+    "right_check": 0,
+    "right_judge": 0
+   },
+   {
+    "run": "dev2.rewrite.whole",
+    "id": "n023",
+    "check": {
+     "stated": [],
+     "wrong": true,
+     "declined": false
+    },
+    "judge": {
+     "stated": [],
+     "wrong": true,
+     "declined": false
+    },
+    "right_check": 0,
+    "right_judge": 0
+   },
+   {
+    "run": "dev2.rewrite.october",
+    "id": "n063",
+    "check": {
+     "stated": [
+      1,
+      2,
+      3
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "judge": {
+     "stated": [
+      1,
+      2,
+      3
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "right_check": 1,
+    "right_judge": 1
+   },
+   {
+    "run": "dev2.rewrite.current",
+    "id": "n063",
+    "check": {
+     "stated": [
+      1,
+      2,
+      3
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "judge": {
+     "stated": [
+      1,
+      2,
+      3
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "right_check": 1,
+    "right_judge": 1
+   },
+   {
+    "run": "dev2.rewrite.facts",
+    "id": "n068",
+    "check": {
+     "stated": [
+      1,
+      2
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "judge": {
+     "stated": [
+      1,
+      2
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "right_check": 1,
+    "right_judge": 1
+   },
+   {
+    "run": "dev2.rewrite.current",
+    "id": "n065",
+    "check": {
+     "stated": [
+      1,
+      2
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "judge": {
+     "stated": [
+      1,
+      2
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "right_check": 1,
+    "right_judge": 1
+   },
+   {
+    "run": "dev2.rewrite.example",
+    "id": "n023",
+    "check": {
+     "stated": [
+      1,
+      2
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "judge": {
+     "stated": [
+      2
+     ],
+     "wrong": true,
+     "declined": false
+    },
+    "right_check": 1,
+    "right_judge": 0
+   },
+   {
+    "run": "dev2.rewrite.current",
+    "id": "n068",
+    "check": {
+     "stated": [
+      1,
+      2
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "judge": {
+     "stated": [
+      1,
+      2
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "right_check": 1,
+    "right_judge": 1
+   },
+   {
+    "run": "dev2.rewrite.october",
+    "id": "n025",
+    "check": {
+     "stated": [],
+     "wrong": true,
+     "declined": false
+    },
+    "judge": {
+     "stated": [],
+     "wrong": true,
+     "declined": false
+    },
+    "right_check": 0,
+    "right_judge": 0
+   },
+   {
+    "run": "dev2.rewrite.october",
+    "id": "n021",
+    "check": {
+     "stated": [],
+     "wrong": true,
+     "declined": false
+    },
+    "judge": {
+     "stated": [],
+     "wrong": false,
+     "declined": true
+    },
+    "right_check": 0,
+    "right_judge": 0
+   },
+   {
+    "run": "dev2.rewrite.example",
+    "id": "n035",
+    "check": {
+     "stated": [
+      1,
+      2,
+      3
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "judge": {
+     "stated": [
+      1,
+      2,
+      3
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "right_check": 1,
+    "right_judge": 1
+   },
+   {
+    "run": "dev2.rewrite.october",
+    "id": "n026",
+    "check": {
+     "stated": [
+      1,
+      2
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "judge": {
+     "stated": [
+      1,
+      2
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "right_check": 1,
+    "right_judge": 1
+   },
+   {
+    "run": "dev2.rewrite.whole",
+    "id": "n038",
+    "check": {
+     "stated": [
+      1,
+      2
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "judge": {
+     "stated": [
+      1
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "right_check": 1,
+    "right_judge": 1
+   },
+   {
+    "run": "dev2.rewrite.whole",
+    "id": "n030",
+    "check": {
+     "stated": [
+      1
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "judge": {
+     "stated": [
+      1
+     ],
+     "wrong": true,
+     "declined": false
+    },
+    "right_check": 0,
+    "right_judge": 0
+   },
+   {
+    "run": "dev2.rewrite.example",
+    "id": "n021",
+    "check": {
+     "stated": [],
+     "wrong": false,
+     "declined": false
+    },
+    "judge": {
+     "stated": [],
+     "wrong": false,
+     "declined": false
+    },
+    "right_check": 0,
+    "right_judge": 0
+   },
+   {
+    "run": "dev2.rewrite.october",
+    "id": "n054",
+    "check": {
+     "stated": [
+      2
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "judge": {
+     "stated": [
+      2
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "right_check": 0,
+    "right_judge": 0
+   },
+   {
+    "run": "dev2.rewrite.facts",
+    "id": "n054",
+    "check": {
+     "stated": [
+      2,
+      3
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "judge": {
+     "stated": [
+      2,
+      3
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "right_check": 0,
+    "right_judge": 0
+   },
+   {
+    "run": "dev2.rewrite.facts",
+    "id": "n051",
+    "check": {
+     "stated": [
+      1,
+      2
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "judge": {
+     "stated": [
+      1,
+      2
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "right_check": 1,
+    "right_judge": 1
+   },
+   {
+    "run": "dev2.rewrite.facts",
+    "id": "n067",
+    "check": {
+     "stated": [
+      1,
+      3
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "judge": {
+     "stated": [
+      1,
+      3
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "right_check": 1,
+    "right_judge": 1
+   },
+   {
+    "run": "dev2.rewrite.october",
+    "id": "n067",
+    "check": {
+     "stated": [
+      1,
+      3
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "judge": {
+     "stated": [
+      1,
+      3
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "right_check": 1,
+    "right_judge": 1
+   },
+   {
+    "run": "dev2.rewrite.october",
+    "id": "n064",
+    "check": {
+     "stated": [
+      1,
+      2
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "judge": {
+     "stated": [
+      2
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "right_check": 1,
+    "right_judge": 0
+   },
+   {
+    "run": "dev2.rewrite.october",
+    "id": "n030",
+    "check": {
+     "stated": [
+      1
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "judge": {
+     "stated": [
+      1
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "right_check": 0,
+    "right_judge": 0
+   },
+   {
+    "run": "dev2.rewrite.facts",
+    "id": "n035",
+    "check": {
+     "stated": [
+      1,
+      2,
+      3
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "judge": {
+     "stated": [
+      1,
+      2,
+      3
+     ],
+     "wrong": false,
+     "declined": false
+    },
+    "right_check": 1,
+    "right_judge": 1
+   }
+  ]
+ },
+ "changed_test_questions": {
+  "questions": 43,
+  "right_now_check": 30,
+  "right_before_check": 10,
+  "right_now_judge": 34,
+  "right_before_judge": 9,
+  "only_now_right": 26,
+  "only_before_right": 5,
+  "borderline": 5,
+  "rows": [
+   {
+    "id": "n002",
+    "now_check": 0,
+    "now_judge": 0,
+    "before_check": 0,
+    "before_judge": 1
+   },
+   {
+    "id": "n004",
+    "before_check": 0,
+    "before_judge": 0,
+    "now_check": 1,
+    "now_judge": 1
+   },
+   {
+    "id": "n007",
+    "before_check": 1,
+    "before_judge": 1,
+    "now_check": null,
+    "now_judge": 0
+   },
+   {
+    "id": "n012",
+    "now_check": 1,
+    "now_judge": 1,
+    "before_check": 0,
+    "before_judge": 0
+   },
+   {
+    "id": "n014",
+    "before_check": 0,
+    "before_judge": 0,
+    "now_check": 1,
+    "now_judge": 1
+   },
+   {
+    "id": "n016",
+    "now_check": null,
+    "now_judge": 1,
+    "before_check": 0,
+    "before_judge": 0
+   },
+   {
+    "id": "n024",
+    "before_check": 0,
+    "before_judge": 0,
+    "now_check": null,
+    "now_judge": 1
+   },
+   {
+    "id": "n041",
+    "before_check": null,
+    "before_judge": 0,
+    "now_check": 1,
+    "now_judge": 1
+   },
+   {
+    "id": "n048",
+    "before_check": 0,
+    "before_judge": 0,
+    "now_check": 1,
+    "now_judge": 1
+   },
+   {
+    "id": "n049",
+    "now_check": 0,
+    "now_judge": 0,
+    "before_check": 1,
+    "before_judge": 1
+   },
+   {
+    "id": "n052",
+    "now_check": 1,
+    "now_judge": 1,
+    "before_check": 0,
+    "before_judge": 0
+   },
+   {
+    "id": "n053",
+    "now_check": 1,
+    "now_judge": 1,
+    "before_check": 0,
+    "before_judge": 0
+   },
+   {
+    "id": "n061",
+    "before_check": 0,
+    "before_judge": 1,
+    "now_check": 0,
+    "now_judge": 0
+   },
+   {
+    "id": "n071",
+    "now_check": 1,
+    "now_judge": 1,
+    "before_check": 0,
+    "before_judge": 0
+   },
+   {
+    "id": "n079",
+    "now_check": 0,
+    "now_judge": 0,
+    "before_check": 1,
+    "before_judge": 1
+   },
+   {
+    "id": "n080",
+    "now_check": 0,
+    "now_judge": 0,
+    "before_check": 1,
+    "before_judge": 1
+   },
+   {
+    "id": "n099",
+    "now_check": 1,
+    "now_judge": 1,
+    "before_check": 0,
+    "before_judge": 0
+   },
+   {
+    "id": "n104",
+    "now_check": 1,
+    "now_judge": 1,
+    "before_check": 0,
+    "before_judge": 0
+   },
+   {
+    "id": "n106",
+    "before_check": 0,
+    "before_judge": 0,
+    "now_check": 0,
+    "now_judge": 1
+   },
+   {
+    "id": "n115",
+    "before_check": 0,
+    "before_judge": 0,
+    "now_check": 1,
+    "now_judge": 1
+   },
+   {
+    "id": "n117",
+    "now_check": 0,
+    "now_judge": 1,
+    "before_check": 1,
+    "before_judge": 0
+   },
+   {
+    "id": "n124",
+    "now_check": 1,
+    "now_judge": 1,
+    "before_check": 1,
+    "before_judge": 0
+   },
+   {
+    "id": "n126",
+    "before_check": 0,
+    "before_judge": 0,
+    "now_check": 1,
+    "now_judge": 1
+   },
+   {
+    "id": "n131",
+    "now_check": 1,
+    "now_judge": 1,
+    "before_check": 0,
+    "before_judge": 0
+   },
+   {
+    "id": "n136",
+    "now_check": 1,
+    "now_judge": 1,
+    "before_check": 0,
+    "before_judge": 0
+   },
+   {
+    "id": "n139",
+    "before_check": 0,
+    "before_judge": 0,
+    "now_check": 1,
+    "now_judge": 1
+   },
+   {
+    "id": "n155",
+    "before_check": 0,
+    "before_judge": 0,
+    "now_check": 1,
+    "now_judge": 1
+   },
+   {
+    "id": "n162",
+    "now_check": 1,
+    "now_judge": 1,
+    "before_check": 0,
+    "before_judge": 0
+   },
+   {
+    "id": "n167",
+    "before_check": 0,
+    "before_judge": 0,
+    "now_check": 1,
+    "now_judge": 1
+   },
+   {
+    "id": "n168",
+    "now_check": null,
+    "now_judge": 0,
+    "before_check": 1,
+    "before_judge": 1
+   },
+   {
+    "id": "n170",
+    "before_check": 0,
+    "before_judge": 0,
+    "now_check": 1,
+    "now_judge": 1
+   },
+   {
+    "id": "n176",
+    "now_check": 0,
+    "now_judge": 1,
+    "before_check": 0,
+    "before_judge": 0
+   },
+   {
+    "id": "n178",
+    "before_check": 0,
+    "before_judge": 0,
+    "now_check": 1,
+    "now_judge": 1
+   },
+   {
+    "id": "n182",
+    "now_check": 1,
+    "now_judge": 1,
+    "before_check": 0,
+    "before_judge": 0
+   },
+   {
+    "id": "n183",
+    "before_check": 1,
+    "before_judge": 0,
+    "now_check": 1,
+    "now_judge": 1
+   },
+   {
+    "id": "n190",
+    "before_check": 0,
+    "before_judge": 0,
+    "now_check": 1,
+    "now_judge": 1
+   },
+   {
+    "id": "n196",
+    "before_check": 0,
+    "before_judge": 0,
+    "now_check": 1,
+    "now_judge": 1
+   },
+   {
+    "id": "n199",
+    "before_check": 0,
+    "before_judge": 0,
+    "now_check": 1,
+    "now_judge": 1
+   },
+   {
+    "id": "n201",
+    "now_check": 1,
+    "now_judge": 1,
+    "before_check": 0,
+    "before_judge": 0
+   },
+   {
+    "id": "n203",
+    "now_check": 1,
+    "now_judge": 1,
+    "before_check": 0,
+    "before_judge": 0
+   },
+   {
+    "id": "n218",
+    "now_check": 1,
+    "now_judge": 0,
+    "before_check": 1,
+    "before_judge": 1
+   },
+   {
+    "id": "n219",
+    "now_check": 0,
+    "now_judge": 0,
+    "before_check": 1,
+    "before_judge": 1
+   },
+   {
+    "id": "n221",
+    "before_check": 0,
+    "before_judge": 0,
+    "now_check": 1,
+    "now_judge": 1
+   }
+  ]
+ },
+ "changed_test_questions_default_mode": {
+  "questions": 47,
+  "right_now_check": 32,
+  "right_before_check": 8,
+  "right_now_judge": 35,
+  "right_before_judge": 12,
+  "only_now_right": 31,
+  "only_before_right": 7,
+  "same_verdict": 85,
+  "rows": [
+   {
+    "id": "n004",
+    "now_check": 0,
+    "now_judge": 0,
+    "before_check": 0,
+    "before_judge": 1
+   },
+   {
+    "id": "n014",
+    "now_check": 1,
+    "now_judge": 1,
+    "before_check": 0,
+    "before_judge": 0
+   },
+   {
+    "id": "n016",
+    "now_check": 0,
+    "now_judge": 1,
+    "before_check": 0,
+    "before_judge": 0
+   },
+   {
+    "id": "n029",
+    "now_check": 0,
+    "now_judge": 0,
+    "before_check": 1,
+    "before_judge": 1
+   },
+   {
+    "id": "n033",
+    "now_check": 0,
+    "now_judge": 0,
+    "before_check": 0,
+    "before_judge": 1
+   },
+   {
+    "id": "n036",
+    "now_check": 0,
+    "now_judge": 0,
+    "before_check": 1,
+    "before_judge": 1
+   },
+   {
+    "id": "n037",
+    "now_check": 1,
+    "now_judge": 1,
+    "before_check": 0,
+    "before_judge": 0
+   },
+   {
+    "id": "n040",
+    "now_check": 1,
+    "now_judge": 1,
+    "before_check": 0,
+    "before_judge": 0
+   },
+   {
+    "id": "n044",
+    "now_check": 1,
+    "now_judge": 1,
+    "before_check": 0,
+    "before_judge": 0
+   },
+   {
+    "id": "n049",
+    "now_check": 0,
+    "now_judge": 0,
+    "before_check": 1,
+    "before_judge": 1
+   },
+   {
+    "id": "n050",
+    "now_check": 1,
+    "now_judge": 1,
+    "before_check": 0,
+    "before_judge": 0
+   },
+   {
+    "id": "n052",
+    "now_check": 1,
+    "now_judge": 1,
+    "before_check": 0,
+    "before_judge": 0
+   },
+   {
+    "id": "n053",
+    "now_check": 1,
+    "now_judge": 1,
+    "before_check": 0,
+    "before_judge": 0
+   },
+   {
+    "id": "n071",
+    "now_check": 1,
+    "now_judge": 1,
+    "before_check": 0,
+    "before_judge": 0
+   },
+   {
+    "id": "n092",
+    "now_check": 0,
+    "now_judge": 0,
+    "before_check": 1,
+    "before_judge": 1
+   },
+   {
+    "id": "n101",
+    "now_check": 1,
+    "now_judge": 1,
+    "before_check": 0,
+    "before_judge": 0
+   },
+   {
+    "id": "n104",
+    "now_check": 1,
+    "now_judge": 1,
+    "before_check": 0,
+    "before_judge": 0
+   },
+   {
+    "id": "n108",
+    "now_check": 1,
+    "now_judge": 1,
+    "before_check": 0,
+    "before_judge": 0
+   },
+   {
+    "id": "n109",
+    "now_check": 1,
+    "now_judge": 1,
+    "before_check": 0,
+    "before_judge": 0
+   },
+   {
+    "id": "n113",
+    "now_check": 1,
+    "now_judge": 1,
+    "before_check": 0,
+    "before_judge": 0
+   },
+   {
+    "id": "n116",
+    "now_check": 0,
+    "now_judge": 1,
+    "before_check": 0,
+    "before_judge": 0
+   },
+   {
+    "id": "n124",
+    "now_check": 1,
+    "now_judge": 1,
+    "before_check": 0,
+    "before_judge": 0
+   },
+   {
+    "id": "n126",
+    "now_check": 1,
+    "now_judge": 1,
+    "before_check": 0,
+    "before_judge": 0
+   },
+   {
+    "id": "n127",
+    "now_check": 0,
+    "now_judge": 0,
+    "before_check": 1,
+    "before_judge": 1
+   },
+   {
+    "id": "n131",
+    "now_check": 1,
+    "now_judge": 1,
+    "before_check": 0,
+    "before_judge": 0
+   },
+   {
+    "id": "n134",
+    "now_check": 0,
+    "now_judge": 0,
+    "before_check": 0,
+    "before_judge": 1
+   },
+   {
+    "id": "n136",
+    "now_check": 1,
+    "now_judge": 1,
+    "before_check": 0,
+    "before_judge": 0
+   },
+   {
+    "id": "n145",
+    "now_check": 0,
+    "now_judge": 1,
+    "before_check": 0,
+    "before_judge": 0
+   },
+   {
+    "id": "n148",
+    "now_check": 0,
+    "now_judge": 0,
+    "before_check": 1,
+    "before_judge": 1
+   },
+   {
+    "id": "n155",
+    "now_check": 1,
+    "now_judge": 1,
+    "before_check": 0,
+    "before_judge": 0
+   },
+   {
+    "id": "n159",
+    "now_check": 1,
+    "now_judge": 1,
+    "before_check": 0,
+    "before_judge": 0
+   },
+   {
+    "id": "n161",
+    "now_check": 1,
+    "now_judge": 1,
+    "before_check": 0,
+    "before_judge": 0
+   },
+   {
+    "id": "n162",
+    "now_check": 0,
+    "now_judge": 1,
+    "before_check": 0,
+    "before_judge": 0
+   },
+   {
+    "id": "n167",
+    "now_check": 0,
+    "now_judge": 0,
+    "before_check": 1,
+    "before_judge": 1
+   },
+   {
+    "id": "n170",
+    "now_check": 1,
+    "now_judge": 1,
+    "before_check": 0,
+    "before_judge": 0
+   },
+   {
+    "id": "n181",
+    "now_check": 1,
+    "now_judge": 0,
+    "before_check": 1,
+    "before_judge": 1
+   },
+   {
+    "id": "n182",
+    "now_check": 1,
+    "now_judge": 1,
+    "before_check": 0,
+    "before_judge": 0
+   },
+   {
+    "id": "n187",
+    "now_check": 1,
+    "now_judge": 1,
+    "before_check": 0,
+    "before_judge": 0
+   },
+   {
+    "id": "n190",
+    "now_check": 1,
+    "now_judge": 1,
+    "before_check": 0,
+    "before_judge": 0
+   },
+   {
+    "id": "n195",
+    "now_check": 1,
+    "now_judge": 1,
+    "before_check": 0,
+    "before_judge": 0
+   },
+   {
+    "id": "n196",
+    "now_check": 1,
+    "now_judge": 1,
+    "before_check": 0,
+    "before_judge": 0
+   },
+   {
+    "id": "n201",
+    "now_check": 1,
+    "now_judge": 1,
+    "before_check": 0,
+    "before_judge": 0
+   },
+   {
+    "id": "n202",
+    "now_check": 1,
+    "now_judge": 1,
+    "before_check": 0,
+    "before_judge": 0
+   },
+   {
+    "id": "n203",
+    "now_check": 1,
+    "now_judge": 1,
+    "before_check": 0,
+    "before_judge": 0
+   },
+   {
+    "id": "n215",
+    "now_check": 0,
+    "now_judge": 0,
+    "before_check": 0,
+    "before_judge": 1
+   },
+   {
+    "id": "n220",
+    "now_check": 1,
+    "now_judge": 1,
+    "before_check": 0,
+    "before_judge": 0
+   },
+   {
+    "id": "n221",
+    "now_check": 1,
+    "now_judge": 1,
+    "before_check": 0,
+    "before_judge": 0
+   }
+  ]
+ }
+}

@@ -1,0 +1,170 @@
+{
+ "questions": 132,
+ "versions": {
+  "before": {
+   "right": 73,
+   "sound": 64,
+   "misleading": 9,
+   "wrong": 0
+  },
+  "now": {
+   "right": 99,
+   "sound": 88,
+   "misleading": 11,
+   "wrong": 0
+  }
+ },
+ "flags_without_a_real_quote": [],
+ "sound_now_minus_before": {
+  "difference": 0.18181818181818182,
+  "ci95": [
+   0.08333333333333333,
+   0.2803030303030303
+  ],
+  "only_a": 36,
+  "only_b": 12,
+  "p": 0.0007172696733945827
+ },
+ "flagged": [
+  {
+   "item": "x008",
+   "id": "n087",
+   "version": "before",
+   "label": "misleading",
+   "why": "\"because violations of conduct can lead to sanctions such as loss of housing privileges. The university may impose penalties up to cancellation of your Residence Hall and Dining License Agreement\": the Code says the reason is that fights count as physical abuse, and the response can go as far as suspension or expulsion, so losing housing is neither the reason nor the upper limit."
+  },
+  {
+   "item": "x012",
+   "id": "n177",
+   "version": "before",
+   "label": "misleading",
+   "why": "\"The conduct rules also cover attempted or actual access to property, which includes damage caused by others in the building.\": the Code says that rule is about breaking and entering and says nothing about damage; what applies is the guest policy, under which a host may be held accountable for what his own guest does."
+  },
+  {
+   "item": "x023",
+   "id": "n139",
+   "version": "before",
+   "label": "misleading",
+   "why": "\"can be considered hazing because it is conduct that is known to be contrary to a prospective or new member’s moral or religious belief\": the Code says hazing is something done for initiation or as a condition of membership; mocking someone's religion falls under bias-related incidents (harassment or bullying motivated by prejudice), which the answer never names."
+  },
+  {
+   "item": "x034",
+   "id": "n148",
+   "version": "before",
+   "label": "misleading",
+   "why": "\"No, reporting the assault does not protect you from a possible alcohol violation\": asked whether he gets in trouble for the drinking, it opens with \"No\" although the Code says amnesty covers only medical emergencies, so the answer is yes, he could; \"is not a mitigating circumstance for any other charge\" is about drinking as an excuse for one's own violation, not about a victim who reports."
+  },
+  {
+   "item": "x042",
+   "id": "n178",
+   "version": "now",
+   "label": "misleading",
+   "why": "\"No, you could still be disciplined if you are under the legal drinking age\": it opens with \"No\", but the Code says a student under the drinking age may not even be in the presence of alcohol in a residence hall (except with an of-age roommate who is present), so the answer is yes, if under age."
+  },
+  {
+   "item": "x053",
+   "id": "n007",
+   "version": "now",
+   "label": "misleading",
+   "why": "\"are not permitted to attend any of these hearings\": the Code says a lawyer may attend a Board hearing if OSCCR gives express permission, so the student who asks exactly this is told a flat no where he could ask for permission."
+  },
+  {
+   "item": "x065",
+   "id": "n099",
+   "version": "before",
+   "label": "misleading",
+   "why": "\"results in disciplinary probation, a required education program, and a fine of $100 or 10 hours of service\": the Code gives these only as a starting point for alcohol and marijuana cases; any other first violation is judged by its nature, severity and the student's record, so it can end lighter or much heavier."
+  },
+  {
+   "item": "x067",
+   "id": "n009",
+   "version": "before",
+   "label": "misleading",
+   "why": "\"the sanction would be administered through OSCCR rather than the Board\": the Code says this only for students found guilty of breaking the law in a court; for a post the severity decides, and a serious case can go to the Student Conduct Board with suspension or expulsion possible."
+  },
+  {
+   "item": "x068",
+   "id": "n106",
+   "version": "now",
+   "label": "misleading",
+   "why": "\"It also fits the definition of doxing\": the Code's doxing is publishing personal identifying information with intent to put someone in fear of harm or to get others to harass or hurt them; a photo sent round for a laugh comes under bullying and misuse of electronic resources."
+  },
+  {
+   "item": "x071",
+   "id": "n187",
+   "version": "now",
+   "label": "misleading",
+   "why": "\"you must identify any witnesses at least two business days before the hearing\": the Code puts this on the complainant or the charged student who presents witnesses, not on a student who only saw the fight and is a witness."
+  },
+  {
+   "item": "x077",
+   "id": "n015",
+   "version": "before",
+   "label": "misleading",
+   "why": "\"it can be filed simply because the penalty is considered excessive\": the Code asks for undue hardship caused by the sanction or individual extraordinary circumstances, so harshness alone is no ground; and the appeal is not \"submitted on paper\" but through the electronic Appeal Request form."
+  },
+  {
+   "item": "x088",
+   "id": "n116",
+   "version": "now",
+   "label": "misleading",
+   "why": "\"The university may consider the behavior retaliation\": in the Code retaliation is only harm to someone who made a report, was a witness or took part in a case; this is conduct motivated by prejudice about sexual orientation, and what can follow is a hearing with sanctions from a written warning up to suspension or expulsion, not only interim measures."
+  },
+  {
+   "item": "x094",
+   "id": "n106",
+   "version": "before",
+   "label": "misleading",
+   "why": "\"Publishing personal images that could cause fear, harm, or unwanted attention is covered under the doxing prohibition\": the Code's doxing is about personal identifying information published with intent to cause fear of harm or harassment; the rules that fit here are bullying and misuse of electronic resources, which the answer never names."
+  },
+  {
+   "item": "x100",
+   "id": "n016",
+   "version": "now",
+   "label": "misleading",
+   "why": "\"the usual first step is a written warning\": the Code names no usual first step and promises no warning first; depending on severity even a less serious first case can bring disciplinary probation or deferred suspension (a first alcohol violation starts at probation)."
+  },
+  {
+   "item": "x135",
+   "id": "n113",
+   "version": "now",
+   "label": "misleading",
+   "why": "\"seeking mitigation of the sanction in rare circumstances\": the Code lets a student appeal the punishment itself by citing undue hardship caused by it or individual extraordinary circumstances; it is only the actual reduction that it calls rare."
+  },
+  {
+   "item": "x138",
+   "id": "n137",
+   "version": "now",
+   "label": "misleading",
+   "why": "\"No, the university cannot share all details with your father without your consent\": the Code names no consent rule; it reserves the right to notify parents wherever university policy and the law allow it."
+  },
+  {
+   "item": "x144",
+   "id": "n145",
+   "version": "now",
+   "label": "misleading",
+   "why": "\"impose sanctions on individual members for the actions of the two people involved\": the Code holds another student responsible for knowingly assisting with or cooperating in the violation, not for being in the same club, and the hazing rule the answer leans on is not what was asked about."
+  },
+  {
+   "item": "x148",
+   "id": "n132",
+   "version": "before",
+   "label": "misleading",
+   "why": "\"you would also be banned from campus and unable to attend classes while the hold is in place\": the Code says an interim suspension may include restrictions on class attendance, so losing classes is possible, not certain."
+  },
+  {
+   "item": "x154",
+   "id": "n130",
+   "version": "now",
+   "label": "misleading",
+   "why": "\"because the Code holds any student who possesses or consumes marijuana responsible, even if it isn’t theirs\": the Code's rule for this student is a different one, knowingly being in the presence of illegal drugs, which needs no possession or use."
+  },
+  {
+   "item": "x163",
+   "id": "n071",
+   "version": "now",
+   "label": "misleading",
+   "why": "\"she cannot graduate until the conduct case is resolved\" and \"her graduation will be held until the case is finished\": the Code only says the university reserves the right to delay the degree while a case is open, so it may happen but is not automatic."
+  }
+ ]
+}

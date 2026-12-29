@@ -1,0 +1,181 @@
+{
+  "arms": {
+    "onestep-groq": {
+      "run": "onestep-groq",
+      "answered": 92,
+      "judged": 92,
+      "n": 92,
+      "model": "groq/openai/gpt-oss-120b",
+      "latency_p50_s": 0.4681510830002935,
+      "tokens_mean": 885.804347826087,
+      "cost_mean_usd": 0.00032087326086956526,
+      "cost_estimated": false,
+      "citation_precision": 0.8404255319148937,
+      "accuracy": 0.7391304347826086,
+      "oos_declined": 15,
+      "oos_total": 15,
+      "wrongly_declined": 0.06493506493506493,
+      "wrong_answers": 0.025974025974025976,
+      "partly_correct": 0.22077922077922077,
+      "judge": "groq/qwen/qwen3.8-27b"
+    },
+    "v2-groq": {
+      "run": "v2-groq",
+      "answered": 92,
+      "judged": 92,
+      "n": 92,
+      "model": "groq/openai/gpt-oss-120b",
+      "latency_p50_s": 0.7348663534999105,
+      "tokens_mean": 895.5108695652174,
+      "cost_mean_usd": 0.00035039967391304347,
+      "cost_estimated": true,
+      "citation_precision": 0.7864077669902912,
+      "accuracy": 0.7717391304347826,
+      "oos_declined": 14,
+      "oos_total": 15,
+      "wrongly_declined": 0.03896103896103896,
+      "wrong_answers": 0.012987012987012988,
+      "partly_correct": 0.2077922077922078,
+      "judge": "groq/qwen/qwen3.8-27b"
+    },
+    "agent-groq": {
+      "run": "agent-groq",
+      "answered": 92,
+      "judged": 92,
+      "n": 92,
+      "model": "groq/openai/gpt-oss-120b",
+      "latency_p50_s": 1.2710547080000651,
+      "tokens_mean": 4221.347826086957,
+      "cost_mean_usd": 0.0014393345652173913,
+      "cost_estimated": false,
+      "citation_precision": 0.7830188679245284,
+      "accuracy": 0.8369565217391305,
+      "oos_declined": 13,
+      "oos_total": 15,
+      "wrongly_declined": 0.0,
+      "wrong_answers": 0.025974025974025976,
+      "partly_correct": 0.14285714285714285,
+      "judge": "groq/qwen/qwen3.8-27b"
+    },
+    "graph-groq": {
+      "run": "graph-groq",
+      "answered": 92,
+      "judged": 92,
+      "n": 92,
+      "model": "groq/openai/gpt-oss-120b",
+      "latency_p50_s": 2.062873104499886,
+      "tokens_mean": 3436.1847826086955,
+      "cost_mean_usd": 0.0012673168478260872,
+      "cost_estimated": false,
+      "citation_precision": 0.7477477477477478,
+      "retry_rate": 0.29347826086956524,
+      "caps_fired": {},
+      "abstained": 0.010869565217391304,
+      "retries": 27,
+      "retries_compared": 27,
+      "retry_changed_outcome": 0.14814814814814814,
+      "retry_fixed": 3,
+      "retry_broke": 1,
+      "retry_flipped_refusal": 0.14814814814814814,
+      "accuracy": 0.75,
+      "oos_declined": 15,
+      "oos_total": 15,
+      "wrongly_declined": 0.025974025974025976,
+      "wrong_answers": 0.012987012987012988,
+      "partly_correct": 0.2597402597402597,
+      "judge": "groq/qwen/qwen3.8-27b"
+    }
+  },
+  "comparisons": [
+    {
+      "a": "graph-groq",
+      "b": "onestep-groq",
+      "label": "LangGraph graph vs One-step",
+      "difference": 0.010869565217391304,
+      "ci95": [
+        -0.06521739130434782,
+        0.09782608695652174
+      ],
+      "only_a": 8,
+      "only_b": 7,
+      "p": 1.0,
+      "p_holm": 1.0,
+      "clear": false
+    },
+    {
+      "a": "graph-groq",
+      "b": "v2-groq",
+      "label": "LangGraph graph vs v2 pipeline",
+      "difference": -0.021739130434782608,
+      "ci95": [
+        -0.10869565217391304,
+        0.06521739130434782
+      ],
+      "only_a": 8,
+      "only_b": 10,
+      "p": 0.8145294189453125,
+      "p_holm": 1.0,
+      "clear": false
+    },
+    {
+      "a": "graph-groq",
+      "b": "agent-groq",
+      "label": "LangGraph graph vs Tool-calling agent",
+      "difference": -0.08695652173913043,
+      "ci95": [
+        -0.18478260869565216,
+        0.010869565217391304
+      ],
+      "only_a": 7,
+      "only_b": 15,
+      "p": 0.13380050659179688,
+      "p_holm": 0.6690025329589844,
+      "clear": false
+    },
+    {
+      "a": "agent-groq",
+      "b": "onestep-groq",
+      "label": "Tool-calling agent vs One-step",
+      "difference": 0.09782608695652174,
+      "ci95": [
+        0.010869565217391304,
+        0.18478260869565216
+      ],
+      "only_a": 13,
+      "only_b": 4,
+      "p": 0.049041748046875,
+      "p_holm": 0.29425048828125,
+      "clear": false
+    },
+    {
+      "a": "agent-groq",
+      "b": "v2-groq",
+      "label": "Tool-calling agent vs v2 pipeline",
+      "difference": 0.06521739130434782,
+      "ci95": [
+        -0.03260869565217391,
+        0.16304347826086957
+      ],
+      "only_a": 14,
+      "only_b": 8,
+      "p": 0.28627872467041016,
+      "p_holm": 1.0,
+      "clear": false
+    },
+    {
+      "a": "v2-groq",
+      "b": "onestep-groq",
+      "label": "v2 pipeline vs One-step",
+      "difference": 0.03260869565217391,
+      "ci95": [
+        -0.043478260869565216,
+        0.11956521739130435
+      ],
+      "only_a": 9,
+      "only_b": 6,
+      "p": 0.60723876953125,
+      "p_holm": 1.0,
+      "clear": false
+    }
+  ]
+}

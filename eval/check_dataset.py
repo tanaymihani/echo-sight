@@ -1,7 +1,8 @@
-"""Validate the question set: every evidence quote must appear verbatim in the PDF.
+"""Validate the question sets: every evidence quote must appear verbatim in the PDF.
 
 Also reports how much of the evidence each chunking keeps findable (v1 silently dropped text),
-and assigns a stratified dev/test split the first time it runs.
+and assigns a stratified dev/test split the first time it runs. The second set (questions_2.jsonl) is also
+checked for complete points and for topics that would be in both of its splits.
 
     python eval/check_dataset.py
 """
@@ -10,7 +11,7 @@ import json
 import random
 from collections import Counter, defaultdict
 
-from common import DATA, covers, load_questions, match_key
+from common import DATA, NEW_DATA, covers, load_questions, match_key
 
 from echosight.config import PDF_PATH
 from echosight.document import parse_pdf
@@ -31,6 +32,26 @@ def assign_splits(items: list[dict]) -> bool:
             q["split"] = "dev" if i % 2 == 0 else "test"
     DATA.write_text("".join(json.dumps(q, ensure_ascii=False) + "\n" for q in items))
     return True
+
+
+def problems_in_second_set(items: list[dict], document: str, passages: list[str]) -> list[str]:
+    """What is wrong with the second question set, one line each."""
+    found = [f"{q['id']}: not in the PDF: {quote!r}" for q in items for g in q.get("evidence", []) for quote in g
+             if match_key(quote) not in document]
+    found += [f"{q['id']}: no passage holds {g[0]!r}" for q in items for g in q.get("evidence", [])
+              if not any(covers(p, g) for p in passages)]
+    for q in items:
+        if (q["type"] == "out_of_scope") == bool(q.get("evidence") or q.get("points")):
+            found.append(f"{q['id']}: only questions the Code answers have evidence and points")
+        elif q["type"] != "out_of_scope" and not any(p["must"] for p in q["points"]):
+            found.append(f"{q['id']}: no must-have point")
+    splits = defaultdict(set)
+    for q in items:
+        splits[q["topic"]].add(q["split"])
+    found += [f"topic {t} is in both splits" for t, s in splits.items() if len(s) > 1]
+    for name in ("id", "question"):
+        found += [f"twice: {v}" for v, n in Counter(q[name] for q in items).items() if n > 1]
+    return found
 
 
 def main():
@@ -63,6 +84,11 @@ def main():
     print(Counter((q["split"], q["type"]) for q in items))
     print(f"{len(answerable)} answerable, {len(items) - len(answerable)} out of scope; "
           f"{len(missing)} quotes not found")
+
+    second = [json.loads(line) for line in NEW_DATA.read_text().splitlines() if line.strip()]
+    found = problems_in_second_set(second, document, pipelines["v2 chunks (800, heading-aware)"])
+    print("\nSecond set:", dict(Counter((q["split"], q["type"]) for q in second)),
+          "\n".join(["", *found]) if found else "no problems")
 
 
 if __name__ == "__main__":

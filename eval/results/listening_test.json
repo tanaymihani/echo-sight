@@ -2,6 +2,7 @@
   "split": "test",
   "questions": 77,
   "document_words": 11525,
+  "asking_s": 4.0,
   "Linear listening_180": {
     "median_s": 1824.3333333333333,
     "p90_s": 3109.866666666667
@@ -12,12 +13,21 @@
   },
   "Linear listening_median_words": 5473,
   "Heading navigation_180": {
-    "median_s": 100.33333333333334,
-    "p90_s": 197.3333333333334
+    "median_s": 98.33333333333333,
+    "p90_s": 184.5333333333334
   },
   "Heading navigation_360": {
-    "median_s": 50.16666666666667,
-    "p90_s": 98.6666666666667
+    "median_s": 49.166666666666664,
+    "p90_s": 92.2666666666667
   },
-  "Heading navigation_median_words": 301
+  "Heading navigation_median_words": 295,
+  "Heading navigation by level_180": {
+    "median_s": 54.0,
+    "p90_s": 115.73333333333342
+  },
+  "Heading navigation by level_360": {
+    "median_s": 27.0,
+    "p90_s": 57.86666666666671
+  },
+  "Heading navigation by level_median_words": 162
 }

@@ -1,0 +1,199 @@
+{
+ "model": "ollama/qwen3.5:4b",
+ "questions": 8,
+ "conversations": 2,
+ "medians": {
+  "before": {
+   "first_sentence_s": 9.79975110450323,
+   "total_s": 11.602564896005788,
+   "rewrite_s": 0.0,
+   "search_s": 2.2837679789954564,
+   "tokens": 832.0
+  },
+  "now": {
+   "first_sentence_s": 13.459406541507633,
+   "total_s": 15.380176812504942,
+   "rewrite_s": 1.936332624994975,
+   "search_s": 2.4004098334989976,
+   "tokens": 1314.5
+  }
+ },
+ "rows": [
+  {
+   "version": "before",
+   "conversation": 1,
+   "id": "n003",
+   "turn": 1,
+   "first_sentence_s": 11.871190749996458,
+   "total_s": 13.821161166997626,
+   "rewrite_s": 0.0,
+   "search_s": 5.680099084012909,
+   "tokens": 690
+  },
+  {
+   "version": "before",
+   "conversation": 1,
+   "id": "n008",
+   "turn": 2,
+   "first_sentence_s": 10.023996500007343,
+   "total_s": 11.2450357080088,
+   "rewrite_s": 0.0,
+   "search_s": 2.2245672499993816,
+   "tokens": 686
+  },
+  {
+   "version": "before",
+   "conversation": 1,
+   "id": "n011",
+   "turn": 3,
+   "first_sentence_s": 11.309186041005887,
+   "total_s": 12.987491166000837,
+   "rewrite_s": 0.0,
+   "search_s": 2.342968707991531,
+   "tokens": 863
+  },
+  {
+   "version": "before",
+   "conversation": 1,
+   "id": "n021",
+   "turn": 4,
+   "first_sentence_s": 8.900339250001707,
+   "total_s": 10.404455374999088,
+   "rewrite_s": 0.0,
+   "search_s": 2.386575249998714,
+   "tokens": 829
+  },
+  {
+   "version": "now",
+   "conversation": 1,
+   "id": "n003",
+   "turn": 1,
+   "first_sentence_s": 13.24874591700791,
+   "total_s": 15.057817917011562,
+   "rewrite_s": 2.2472378329985077,
+   "search_s": 2.7302733340038685,
+   "tokens": 1402
+  },
+  {
+   "version": "now",
+   "conversation": 1,
+   "id": "n008",
+   "turn": 2,
+   "first_sentence_s": 12.365760667002178,
+   "total_s": 14.093580874992767,
+   "rewrite_s": 1.9169253750005737,
+   "search_s": 2.469314083995414,
+   "tokens": 1067
+  },
+  {
+   "version": "now",
+   "conversation": 1,
+   "id": "n011",
+   "turn": 3,
+   "first_sentence_s": 13.670067166007357,
+   "total_s": 15.702535707998322,
+   "rewrite_s": 1.3118059159896802,
+   "search_s": 2.3315055830025813,
+   "tokens": 1462
+  },
+  {
+   "version": "now",
+   "conversation": 1,
+   "id": "n021",
+   "turn": 4,
+   "first_sentence_s": 14.7348456250038,
+   "total_s": 16.979558417006047,
+   "rewrite_s": 1.6620285420067376,
+   "search_s": 2.1202493330056313,
+   "tokens": 1336
+  },
+  {
+   "version": "now",
+   "conversation": 2,
+   "id": "n023",
+   "turn": 1,
+   "first_sentence_s": 10.153640666991123,
+   "total_s": 12.79995533399051,
+   "rewrite_s": 1.8867319999990286,
+   "search_s": 2.141153459000634,
+   "tokens": 1290
+  },
+  {
+   "version": "now",
+   "conversation": 2,
+   "id": "n025",
+   "turn": 2,
+   "first_sentence_s": 16.89279658299347,
+   "total_s": 19.20401133300038,
+   "rewrite_s": 1.9673693750082748,
+   "search_s": 3.7327593750087544,
+   "tokens": 1345
+  },
+  {
+   "version": "now",
+   "conversation": 2,
+   "id": "n026",
+   "turn": 3,
+   "first_sentence_s": 12.648568542004796,
+   "total_s": 14.87457645800896,
+   "rewrite_s": 1.9557398749893764,
+   "search_s": 2.3027375000092434,
+   "tokens": 1218
+  },
+  {
+   "version": "now",
+   "conversation": 2,
+   "id": "n030",
+   "turn": 4,
+   "first_sentence_s": 20.282504666989553,
+   "total_s": 22.412276041999576,
+   "rewrite_s": 2.3981004590023076,
+   "search_s": 2.927993790988694,
+   "tokens": 1293
+  },
+  {
+   "version": "before",
+   "conversation": 2,
+   "id": "n023",
+   "turn": 1,
+   "first_sentence_s": 9.575505708999117,
+   "total_s": 11.960094084002776,
+   "rewrite_s": 0.0,
+   "search_s": 2.7143011250009295,
+   "tokens": 835
+  },
+  {
+   "version": "before",
+   "conversation": 2,
+   "id": "n025",
+   "turn": 2,
+   "first_sentence_s": 11.601792042012676,
+   "total_s": 15.173605542004225,
+   "rewrite_s": 0.0,
+   "search_s": 2.0146413749898784,
+   "tokens": 897
+  },
+  {
+   "version": "before",
+   "conversation": 2,
+   "id": "n026",
+   "turn": 3,
+   "first_sentence_s": 9.183719916996779,
+   "total_s": 11.08461229200475,
+   "rewrite_s": 0.0,
+   "search_s": 1.9062477499974193,
+   "tokens": 729
+  },
+  {
+   "version": "before",
+   "conversation": 2,
+   "id": "n030",
+   "turn": 4,
+   "first_sentence_s": 7.839269124990096,
+   "total_s": 10.397447625000495,
+   "rewrite_s": 0.0,
+   "search_s": 1.800627832999453,
+   "tokens": 858
+  }
+ ]
+}
