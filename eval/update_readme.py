@@ -265,6 +265,17 @@ def reading_table(modes: list[tuple[str, dict]]) -> list[str]:
     return lines
 
 
+def two_judges_table(second) -> list[str]:
+    """The offline test on everyday questions as each of the two judges sees it, from eval/point_judge.py."""
+    lines = ["| Judge | Right until December 2026 | Right now | Change in points (95% interval) | p-value |", "|---|---|---|---|---|"]
+    for result in (load("new_questions/final_offline.json"), second):
+        (old, new), d = result["runs"], next(iter(result["comparisons"].values()))["overall"]
+        p = "< 0.001" if d["p"] < 0.001 else f"{d['p']:.3f}"
+        lines.append(f"| {result['judge'].split('/')[-1]} | {pct(old['overall'])} | {pct(new['overall'])} | {difference(d)} | {p} |")
+    a = second["agreement"]
+    return lines + ["", f"The two judges agree on {a['agree']:.1%} of the {a['answers']} answers. Cohen's kappa is {a['kappa']:.2f}."]
+
+
 def replace_block(text: str, tag: str, lines: list[str]) -> str:
     start, end = f"<!-- {tag}:START -->", f"<!-- {tag}:END -->"
     if start not in text or not lines:
@@ -285,7 +296,8 @@ def tables() -> dict[str, list[str]]:
     blocks["READING"] = reading_table([r for r in readings if r[1]])
     for tag, table, name in (("ABLATION", ablation_table, "retrieval_test"), ("ARMS", arms_section, "comparison_test"),
                              ("JUDGES", second_judge_section, "second_judge"), ("STEPS", search_steps_table, "new_questions/search_practice"),
-                             ("CONVERSATION", conversation_table, "new_questions/conversation"), ("STAIR", stair_table, "stair_test_gpt-oss-20b")):
+                             ("CONVERSATION", conversation_table, "new_questions/conversation"),
+                             ("JUDGES2", two_judges_table, "new_questions/final_offline_second_judge"), ("STAIR", stair_table, "stair_test_gpt-oss-20b")):
         saved = load(f"{name}.json")
         blocks[tag] = table(saved) if saved else []
     return blocks

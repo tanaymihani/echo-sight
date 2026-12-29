@@ -1,0 +1,160 @@
+{"id": "n078", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2, 3, 4], "wrong": false, "declined": false}
+{"id": "n017", "judge": "groq/openai/gpt-oss-20b", "stated": [], "wrong": false, "declined": true}
+{"id": "n156", "judge": "groq/openai/gpt-oss-20b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n009", "judge": "groq/openai/gpt-oss-20b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n190", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n182", "judge": "groq/openai/gpt-oss-20b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n107", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n221", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n135", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n194", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n080", "judge": "groq/openai/gpt-oss-20b", "stated": [], "wrong": false, "declined": false}
+{"id": "n116", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2, 3, 4], "wrong": false, "declined": false}
+{"id": "n150", "judge": "groq/openai/gpt-oss-20b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n199", "judge": "groq/openai/gpt-oss-20b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n144", "judge": "groq/openai/gpt-oss-20b", "stated": [], "wrong": true, "declined": false}
+{"id": "n113", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2, 3], "wrong": false, "declined": false}
+{"id": "n052", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n215", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2, 3], "wrong": false, "declined": false}
+{"id": "n092", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2, 3, 4, 5], "wrong": false, "declined": false}
+{"id": "n207", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n002", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2, 3], "wrong": false, "declined": false}
+{"id": "n098", "judge": "groq/openai/gpt-oss-20b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n208", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n216", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2, 3, 4], "wrong": false, "declined": false}
+{"id": "n043", "judge": "groq/openai/gpt-oss-20b", "stated": [], "wrong": false, "declined": true}
+{"id": "n176", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n081", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n185", "judge": "groq/openai/gpt-oss-20b", "stated": [], "wrong": false, "declined": true}
+{"id": "n101", "judge": "groq/openai/gpt-oss-20b", "stated": [], "wrong": true, "declined": false}
+{"id": "n139", "judge": "groq/openai/gpt-oss-20b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n124", "judge": "groq/openai/gpt-oss-20b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n041", "judge": "groq/openai/gpt-oss-20b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n100", "judge": "groq/openai/gpt-oss-20b", "stated": [], "wrong": false, "declined": true}
+{"id": "n203", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n073", "judge": "groq/openai/gpt-oss-20b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n179", "judge": "groq/openai/gpt-oss-20b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n079", "judge": "groq/openai/gpt-oss-20b", "stated": [], "wrong": false, "declined": false}
+{"id": "n181", "judge": "groq/openai/gpt-oss-20b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n056", "judge": "groq/openai/gpt-oss-20b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n148", "judge": "groq/openai/gpt-oss-20b", "stated": [2], "wrong": false, "declined": false}
+{"id": "n108", "judge": "groq/openai/gpt-oss-20b", "stated": [4], "wrong": false, "declined": false}
+{"id": "n024", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2, 5], "wrong": false, "declined": false}
+{"id": "n137", "judge": "groq/openai/gpt-oss-20b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n103", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n013", "judge": "groq/openai/gpt-oss-20b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n143", "judge": "groq/openai/gpt-oss-20b", "stated": [], "wrong": false, "declined": false}
+{"id": "n033", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n029", "judge": "groq/openai/gpt-oss-20b", "stated": [], "wrong": false, "declined": false}
+{"id": "n047", "judge": "groq/openai/gpt-oss-20b", "stated": [], "wrong": false, "declined": false}
+{"id": "n188", "judge": "groq/openai/gpt-oss-20b", "stated": [], "wrong": false, "declined": false}
+{"id": "n099", "judge": "groq/openai/gpt-oss-20b", "stated": [1], "wrong": true, "declined": false}
+{"id": "n061", "judge": "groq/openai/gpt-oss-20b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n001", "judge": "groq/openai/gpt-oss-20b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n211", "judge": "groq/openai/gpt-oss-20b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n160", "judge": "groq/openai/gpt-oss-20b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n192", "judge": "groq/openai/gpt-oss-20b", "stated": [], "wrong": false, "declined": true}
+{"id": "n048", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n104", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n201", "judge": "groq/openai/gpt-oss-20b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n196", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n178", "judge": "groq/openai/gpt-oss-20b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n096", "judge": "groq/openai/gpt-oss-20b", "stated": [], "wrong": false, "declined": true}
+{"id": "n129", "judge": "groq/openai/gpt-oss-20b", "stated": [], "wrong": false, "declined": true}
+{"id": "n204", "judge": "groq/openai/gpt-oss-20b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n186", "judge": "groq/openai/gpt-oss-20b", "stated": [], "wrong": true, "declined": false}
+{"id": "n121", "judge": "groq/openai/gpt-oss-20b", "stated": [], "wrong": false, "declined": true}
+{"id": "n093", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 3], "wrong": false, "declined": false}
+{"id": "n112", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n187", "judge": "groq/openai/gpt-oss-20b", "stated": [], "wrong": true, "declined": false}
+{"id": "n070", "judge": "groq/openai/gpt-oss-20b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n055", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2, 3, 4, 5], "wrong": false, "declined": false}
+{"id": "n126", "judge": "groq/openai/gpt-oss-20b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n130", "judge": "groq/openai/gpt-oss-20b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n167", "judge": "groq/openai/gpt-oss-20b", "stated": [], "wrong": false, "declined": false}
+{"id": "n168", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n105", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n115", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n039", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 3], "wrong": false, "declined": false}
+{"id": "n170", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n036", "judge": "groq/openai/gpt-oss-20b", "stated": [], "wrong": false, "declined": false}
+{"id": "n004", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n159", "judge": "groq/openai/gpt-oss-20b", "stated": [], "wrong": true, "declined": false}
+{"id": "n177", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n198", "judge": "groq/openai/gpt-oss-20b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n219", "judge": "groq/openai/gpt-oss-20b", "stated": [], "wrong": false, "declined": false}
+{"id": "n007", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 3], "wrong": false, "declined": false}
+{"id": "n206", "judge": "groq/openai/gpt-oss-20b", "stated": [], "wrong": false, "declined": true}
+{"id": "n016", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n010", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n085", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2, 4], "wrong": false, "declined": false}
+{"id": "n032", "judge": "groq/openai/gpt-oss-20b", "stated": [], "wrong": false, "declined": false}
+{"id": "n074", "judge": "groq/openai/gpt-oss-20b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n158", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2, 3], "wrong": false, "declined": false}
+{"id": "n049", "judge": "groq/openai/gpt-oss-20b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n136", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n173", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2, 3, 4], "wrong": false, "declined": false}
+{"id": "n060", "judge": "groq/openai/gpt-oss-20b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n154", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2, 3], "wrong": false, "declined": false}
+{"id": "n193", "judge": "groq/openai/gpt-oss-20b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n018", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 3], "wrong": false, "declined": false}
+{"id": "n205", "judge": "groq/openai/gpt-oss-20b", "stated": [], "wrong": false, "declined": true}
+{"id": "n058", "judge": "groq/openai/gpt-oss-20b", "stated": [2], "wrong": true, "declined": false}
+{"id": "n014", "judge": "groq/openai/gpt-oss-20b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n071", "judge": "groq/openai/gpt-oss-20b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n145", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 3], "wrong": false, "declined": false}
+{"id": "n180", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n091", "judge": "groq/openai/gpt-oss-20b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n157", "judge": "groq/openai/gpt-oss-20b", "stated": [], "wrong": true, "declined": false}
+{"id": "n082", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n151", "judge": "groq/openai/gpt-oss-20b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n165", "judge": "groq/openai/gpt-oss-20b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n218", "judge": "groq/openai/gpt-oss-20b", "stated": [], "wrong": false, "declined": false}
+{"id": "n131", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n220", "judge": "groq/openai/gpt-oss-20b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n006", "judge": "groq/openai/gpt-oss-20b", "stated": [], "wrong": false, "declined": false}
+{"id": "n020", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2, 3], "wrong": false, "declined": false}
+{"id": "n140", "judge": "groq/openai/gpt-oss-20b", "stated": [], "wrong": false, "declined": false}
+{"id": "n127", "judge": "groq/openai/gpt-oss-20b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n012", "judge": "groq/openai/gpt-oss-20b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n095", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n210", "judge": "groq/openai/gpt-oss-20b", "stated": [2], "wrong": true, "declined": false}
+{"id": "n044", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n057", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 3, 4, 5], "wrong": false, "declined": false}
+{"id": "n195", "judge": "groq/openai/gpt-oss-20b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n015", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n161", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n217", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n169", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n134", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n046", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 3], "wrong": false, "declined": false}
+{"id": "n109", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2, 3], "wrong": false, "declined": false}
+{"id": "n005", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2, 3], "wrong": false, "declined": false}
+{"id": "n202", "judge": "groq/openai/gpt-oss-20b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n117", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n132", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n149", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n037", "judge": "groq/openai/gpt-oss-20b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n088", "judge": "groq/openai/gpt-oss-20b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n106", "judge": "groq/openai/gpt-oss-20b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n019", "judge": "groq/openai/gpt-oss-20b", "stated": [], "wrong": true, "declined": false}
+{"id": "n102", "judge": "groq/openai/gpt-oss-20b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n077", "judge": "groq/openai/gpt-oss-20b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n141", "judge": "groq/openai/gpt-oss-20b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n163", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n034", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 3], "wrong": false, "declined": false}
+{"id": "n142", "judge": "groq/openai/gpt-oss-20b", "stated": [], "wrong": false, "declined": true}
+{"id": "n114", "judge": "groq/openai/gpt-oss-20b", "stated": [], "wrong": false, "declined": false}
+{"id": "n050", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2, 3], "wrong": false, "declined": false}
+{"id": "n125", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n031", "judge": "groq/openai/gpt-oss-20b", "stated": [], "wrong": false, "declined": false}
+{"id": "n155", "judge": "groq/openai/gpt-oss-20b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n053", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n111", "judge": "groq/openai/gpt-oss-20b", "stated": [], "wrong": false, "declined": true}
+{"id": "n040", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 3], "wrong": false, "declined": false}
+{"id": "n119", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n087", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n183", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 2], "wrong": false, "declined": false}
+{"id": "n162", "judge": "groq/openai/gpt-oss-20b", "stated": [1], "wrong": false, "declined": false}
+{"id": "n028", "judge": "groq/openai/gpt-oss-20b", "stated": [], "wrong": false, "declined": true}
+{"id": "n164", "judge": "groq/openai/gpt-oss-20b", "stated": [1, 3], "wrong": false, "declined": false}

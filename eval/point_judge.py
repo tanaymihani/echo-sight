@@ -26,10 +26,11 @@ from common import NEW_RESULTS, is_relevant, load_questions, markdown_table, mea
 from compare_arms import RESAMPLES, mcnemar_exact, paired_bootstrap
 from e2e_eval import Throttle, append_jsonl, load_jsonl, parse_json
 from openai import RateLimitError
+from second_judge import cohen_kappa
 
 from echosight.config import LLMConfig
 from echosight.llm import LLM
-from echosight.rag import cited_numbers
+from echosight.rag import cited_numbers, is_refusal
 
 MODELS = {"first": "qwen/qwen3.8-27b", "second": "openai/gpt-oss-20b"}
 KINDS = {"single": "asks one thing", "multi": "asks several things"}
@@ -192,6 +193,19 @@ def compare(old: dict[str, dict], new: dict[str, dict], questions: dict[str, dic
     return result
 
 
+def agreement(runs: list[str], split: str, second: list[dict[str, dict]]) -> dict:
+    """The second judge's marks next to the first judge's, and how many plain refusals each of them took for an answer."""
+    pairs, missed = [], dict.fromkeys(MODELS, 0)
+    for run, marks in zip(runs, second):
+        first = summarize(run, "first", split)[1]
+        both = first.keys() & marks.keys()
+        pairs += [(first[i]["right"], marks[i]["right"]) for i in both]
+        refusals = [i for i, a in load_jsonl(answer_path(run)).items() if i in both and is_refusal(a["text"])]
+        for judge, by_id in (("first", first), ("second", marks)):
+            missed[judge] += sum(not by_id[i]["declined"] for i in refusals)
+    return {"answers": len(pairs), "agree": mean(a == b for a, b in pairs), "kappa": cohen_kappa(pairs), "refusals_missed": missed}
+
+
 def report(runs: list[str], judge: str, split: str, save: str | None) -> None:
     rows, marks = zip(*(summarize(run, judge, split) for run in runs))
     questions = {q["id"]: q for q in load_questions(split)}
@@ -211,6 +225,10 @@ def report(runs: list[str], judge: str, split: str, save: str | None) -> None:
             text += (f"\n\n{run} minus {runs[0]}, {label}: {d['difference']:+.1%} [{d['ci95'][0]:+.1%}, {d['ci95'][1]:+.1%}], "
                      f"by topic [{low:+.1%}, {high:+.1%}]"
                      + (f", only new right {d['only_a']}, only old right {d['only_b']}, p {d['p']:.3f}" if "p" in d else ""))
+    if judge == "second" and all(verdict_path(run, "first").exists() for run in runs):
+        result["agreement"] = a = agreement(runs, split, marks)
+        text += (f"\n\nThe two judges agree on {a['agree']:.1%} of {a['answers']} answers, Cohen's kappa {a['kappa']:.2f}. Plain refusals "
+                 f"taken for an answer: {a['refusals_missed']['first']} by the first judge, {a['refusals_missed']['second']} by the second")
     if save:
         (NEW_RESULTS / f"{save}.json").write_text(json.dumps(result, indent=2))
         (NEW_RESULTS / f"{save}.md").write_text(text + "\n")

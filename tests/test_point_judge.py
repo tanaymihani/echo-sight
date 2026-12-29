@@ -107,6 +107,19 @@ def test_code_checks_what_the_judge_is_not_asked(tmp_path, monkeypatch):
     assert point_judge.check_text("test2.words.current", questions) == {"wrong_office": 1, "mentions_passages": 1, "cited": 0.5}
 
 
+def test_two_judges_are_compared_and_missed_refusals_counted(tmp_path, monkeypatch):
+    texts = {"n1": "Five days.", "n2": "I couldn't find that in the Code of Student Conduct."}
+    grades = {"first": {"n1": verdict([1, 2]), "n2": verdict(declined=True)}, "second": {"n1": verdict([1, 2]), "n2": verdict()}}
+    monkeypatch.setattr(point_judge, "NEW_RESULTS", tmp_path)
+    monkeypatch.setattr(point_judge, "load_questions", lambda split: [APPEAL, PARKING])
+    (tmp_path / "test2.words.current.jsonl").write_text("\n".join(json.dumps({"id": i, "text": t}) for i, t in texts.items()))
+    for judge, by_id in grades.items():
+        (tmp_path / f"test2.words.current.{judge}.points.jsonl").write_text("\n".join(json.dumps({"id": i, **v}) for i, v in by_id.items()))
+    second = {i: point_judge.score(q, grades["second"][i]) for i, q in (("n1", APPEAL), ("n2", PARKING))}
+    result = point_judge.agreement(["test2.words.current"], "test2", [second])
+    assert result["answers"] == 2 and result["agree"] == 0.5 and result["refusals_missed"] == {"first": 0, "second": 1}
+
+
 def test_resampling_topics_widens_the_interval_when_a_topic_moves_together():
     ids = [f"n{i}" for i in range(40)]
     old, new = dict.fromkeys(ids, 0), {i: int(n < 20) for n, i in enumerate(ids)}

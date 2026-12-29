@@ -38,8 +38,8 @@ states every required point and contradicts none.
 The judge was checked twice by another model (Claude), which saw neither its verdicts nor which version wrote an answer
 ([both checks](eval/results/new_questions/judge_checks.md)). On 38 practice answers the two agreed on 36 (Cohen's kappa 0.89).
 On the 43 test questions whose result changed, the check found 30 right answers now and 10 before, and the judge 34 and 9.
-No person has graded answers yet. The judge and the offline model are both Qwen models, so a second judge from another family
-is grading the offline test as well. Its result will be added here.
+No person has graded answers yet. The judge and the offline model are both Qwen models, so a
+[second judge](#the-same-test-with-a-second-judge) from another family graded the offline answers as well.
 
 These are still not questions from real students, and that is the set's main limit.
 
@@ -60,6 +60,26 @@ The table is in the [README](README.md#results). These are the details behind it
 - **The wait** was measured in conversations on an 8 GB laptop, with each answer heard to its end. Single waits ran from 10 to
   20 seconds, and they grow when other programs fill the memory. The speeds in the tables below are for single questions, which
   are faster, because a later question is first read in the light of the conversation.
+
+### The same test with a second judge
+
+gpt-oss-20b graded the same 320 offline answers. It comes from another model family than the main judge and the offline model:
+
+<!-- JUDGES2:START -->
+| Judge | Right until December 2026 | Right now | Change in points (95% interval) | p-value |
+|---|---|---|---|---|
+| qwen3.8-27b | 51.9% | 67.5% | +15.6 (+8.1 to +23.1) | < 0.001 |
+| gpt-oss-20b | 55.0% | 73.8% | +18.8 (+10.0 to +26.9) | < 0.001 |
+
+The two judges agree on 79.1% of the 320 answers. Cohen's kappa is 0.56.
+<!-- JUDGES2:END -->
+
+- **Both judges see the improvement,** and the second one sees more of it. The main judge is the stricter one, so there is no sign
+  that it favours a model from its own family.
+- **How many answers count as right depends on the judge.** Of the answers to answerable questions now, the second judge calls 79.5%
+  fully correct and the main judge 66.7%.
+- **The second judge is less reliable on refusals.** It took 6 plain refusals ("I couldn't find that in the Code of Student Conduct")
+  for answers, the main judge none. So the results in this project are the main judge's.
 
 ### What the grading cannot see
 
@@ -507,10 +527,10 @@ test question:
 - **No questions from real students.** Both question sets were written with AI help. The second one avoids the Code's wording, but
   real students may still ask differently.
 - **No people in the grading.** Answers are graded by AI models. [eval/person_check.py](eval/person_check.py) makes a page on
-  which a person can grade 50 answers without knowing which version wrote them. Nobody has done that yet. On the first set a
-  second judge marked many more of the offline answers fully correct, so compare modes within one judge and don't read a single
-  percentage as exact. On the second set the judge works from a checklist of points, and its verdicts matched another model's
-  on 36 of 38 answers.
+  which a person can grade 50 answers without knowing which version wrote them. Nobody has done that yet. On both sets a second
+  judge marked more of the offline answers as right, so compare versions within one judge and don't read a single percentage as
+  exact. On the second set the judge works from a checklist of points, and its verdicts matched another model's on 36 of 38
+  answers.
 - **Small test sets.** With 77 answerable test questions in the first set, differences of 2 to 3 points between configurations
   are within noise. The second set has 132, and its intervals are still about 8 points either way.
 - **Conversations are barely tested.** The practice test above is small, and the locked test asks one question at a time.
