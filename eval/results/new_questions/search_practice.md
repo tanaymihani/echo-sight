@@ -13,5 +13,6 @@
 | Rewritten question and saved questions, no re-ranker | 68.5% | 0.774 | 84.6% | +13.5% [+6.5%, +20.8%] | 80.8% | 90.9% |
 | Rewritten question and saved questions, re-ranker as one vote | 68.5% | 0.777 | 84.9% | +13.7% [+6.8%, +21.0%] | 80.8% | 90.5% |
 | ... and shown to the re-ranker | 70.0% | 0.786 | 84.6% | +13.5% [+6.5%, +20.8%] | 80.8% | 90.9% |
+| ... or with each part of a question searched on its own | 70.8% | 0.790 | 83.8% | +12.7% [+5.8%, +20.0%] | 79.2% | 90.1% |
 
 130 answerable questions (dev, dev2).

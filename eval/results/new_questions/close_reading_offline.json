@@ -1,0 +1,324 @@
+{
+ "questions": 132,
+ "versions": {
+  "before": {
+   "right": 60,
+   "sound": 40,
+   "misleading": 18,
+   "wrong": 2
+  },
+  "now": {
+   "right": 88,
+   "sound": 66,
+   "misleading": 22,
+   "wrong": 0
+  }
+ },
+ "flags_without_a_real_quote": [],
+ "sound_now_minus_before": {
+  "difference": 0.19696969696969696,
+  "ci95": [
+   0.09848484848484848,
+   0.2878787878787879
+  ],
+  "only_a": 36,
+  "only_b": 10,
+  "p": 0.00015641720852954677
+ },
+ "flagged": [
+  {
+   "item": "x002",
+   "id": "n131",
+   "version": "now",
+   "label": "misleading",
+   "why": "\"The university will likely take disciplinary action if this happens again or if it causes safety issues\": the Code says sharing or giving out prescription drugs is a violation the first time, with no repeat or harm needed."
+  },
+  {
+   "item": "x003",
+   "id": "n149",
+   "version": "now",
+   "label": "misleading",
+   "why": "\"You may face interim actions like suspension if the university determines you are an imminent threat to the community\": the Code aims these measures at the person who is the threat, not at the student who got the text."
+  },
+  {
+   "item": "x007",
+   "id": "n056",
+   "version": "before",
+   "label": "misleading",
+   "why": "\"if you violate rules while on deferred suspension or during study abroad programs\": the Code says any student who breaks host country law abroad may be disciplined; deferred suspension has nothing to do with it."
+  },
+  {
+   "item": "x010",
+   "id": "n049",
+   "version": "before",
+   "label": "misleading",
+   "why": "\"Yes, you can request speech translation services from OSCCR during your hearing\": the Code says to go to Disability Access Services for accommodations such as readable papers; speech translation is a separate service."
+  },
+  {
+   "item": "x016",
+   "id": "n207",
+   "version": "now",
+   "label": "misleading",
+   "why": "\"The university does not take disciplinary action against callers\": the Code says neither the caller nor the student who needs help is punished for the drinking, and the student asked about the friend too."
+  },
+  {
+   "item": "x017",
+   "id": "n161",
+   "version": "before",
+   "label": "wrong",
+   "why": "\"could include fines or suspension\" and \"learn about your liability for repairs\": the Code says students can be made to pay the costs (restitution), which the answer never says, and it lists fines only for alcohol and drug cases."
+  },
+  {
+   "item": "x022",
+   "id": "n177",
+   "version": "before",
+   "label": "misleading",
+   "why": "\"because breaking into your cousin's building or damaging property is a violation of the Standards of Conduct\": the Code says a host may be held accountable for what a guest does, which the answer never says."
+  },
+  {
+   "item": "x026",
+   "id": "n016",
+   "version": "now",
+   "label": "misleading",
+   "why": "\"Yes, you could be thrown out immediately\": the Code keeps suspension and expulsion for severe or repeated violations; a small first one goes to an administrative hearing with a warning, probation or deferred suspension."
+  },
+  {
+   "item": "x031",
+   "id": "n095",
+   "version": "before",
+   "label": "misleading",
+   "why": "\"this may just be general bullying rather than a code violation\": the Code lists bullying, including social exclusion and humiliation, as a violation, with no prejudice needed."
+  },
+  {
+   "item": "x032",
+   "id": "n087",
+   "version": "before",
+   "label": "misleading",
+   "why": "\"because the Code states that if a guest violates policy, the host can be held accountable for their actions\": the Code's rule here is the one against physical abuse, which includes fights; the guest rule has nothing to do with it."
+  },
+  {
+   "item": "x037",
+   "id": "n204",
+   "version": "now",
+   "label": "misleading",
+   "why": "\"potentially place a hold on your record if adjudicated before you withdraw or become inactive\": the Code puts a hold on the accused student's record if he leaves before the case is decided, not on the victim's."
+  },
+  {
+   "item": "x041",
+   "id": "n102",
+   "version": "now",
+   "label": "misleading",
+   "why": "\"This conduct can lead to sanctions against you or your team under the Hazing section of the code\": the Code's hazing rule is about acts for joining or staying in a group; a shove at practice is physical abuse by the one who shoved."
+  },
+  {
+   "item": "x042",
+   "id": "n012",
+   "version": "now",
+   "label": "misleading",
+   "why": "\"Yes, you may not prop a dorm door open\": the answer is no: the Code prohibits bypassing security measures and unauthorized access, and the guest policy is not the rule that settles it."
+  },
+  {
+   "item": "x046",
+   "id": "n178",
+   "version": "now",
+   "label": "misleading",
+   "why": "\"because the Code prohibits providing alcohol to anyone under the legal drinking age or allowing them to consume it\": the Code says a student under the drinking age may not be around alcohol in a residence hall (except with an of-age roommate), so the asker's own age decides, not that of the others."
+  },
+  {
+   "item": "x056",
+   "id": "n150",
+   "version": "before",
+   "label": "misleading",
+   "why": "\"if they are found responsible for violating policy\": the Code says the university may delay the degree while the case is still open, before any finding."
+  },
+  {
+   "item": "x057",
+   "id": "n001",
+   "version": "before",
+   "label": "misleading",
+   "why": "\"The university will place a hold on your record if they find you responsible for this violation\": the Code says a hold is for students who withdraw, take a leave or become inactive before their case is decided, or who are on interim suspension."
+  },
+  {
+   "item": "x058",
+   "id": "n020",
+   "version": "before",
+   "label": "misleading",
+   "why": "\"Yes, this behavior is considered hazing\": the student asked whether a club is allowed to do this, and the Code says hazing is prohibited, so the answer is no."
+  },
+  {
+   "item": "x060",
+   "id": "n106",
+   "version": "now",
+   "label": "misleading",
+   "why": "\"it involves publishing personal identifying information with intent to cause harm or harassment\": the Code's doxing rule does not fit a photo of someone asleep; what the Code says about this is bullying (an electronic act that humiliates someone), and the opening \"Yes\" goes against \"not allowed\"."
+  },
+  {
+   "item": "x073",
+   "id": "n002",
+   "version": "before",
+   "label": "wrong",
+   "why": "\"a Hearing Administrator who is not a student, while the Student Conduct Board uses a group of members\": the Code says the Board typically consists of three or five students, which the student asked about and is never told."
+  },
+  {
+   "item": "x076",
+   "id": "n151",
+   "version": "before",
+   "label": "misleading",
+   "why": "\"You will likely face sanctions such as deferred suspension and mandatory drug education\": the Code says the guideline for a first alcohol violation is disciplinary probation, an alcohol education program and a $100 fine or 10 hours of service."
+  },
+  {
+   "item": "x078",
+   "id": "n132",
+   "version": "before",
+   "label": "misleading",
+   "why": "\"You will not be allowed to enter university property or participate in activities during this time\": the Code says interim measures may restrict class attendance and access, and only when the student is seen as a threat or the community needs protection."
+  },
+  {
+   "item": "x079",
+   "id": "n215",
+   "version": "before",
+   "label": "misleading",
+   "why": "\"you could get in trouble for entering a building during a fire alarm\": the student asked about staying in bed, and the Code says the violation there is failure to vacate the building."
+  },
+  {
+   "item": "x080",
+   "id": "n137",
+   "version": "now",
+   "label": "misleading",
+   "why": "\"Your father cannot be told everything without asking you\": the Code says the university reserves the right to notify parents where law and policy permit, and names no duty to ask the student first."
+  },
+  {
+   "item": "x086",
+   "id": "n160",
+   "version": "before",
+   "label": "misleading",
+   "why": "\"Yes, a club cannot say no\": the opening \"Yes\" goes against the answer, which is no, and the Code says only that conduct motivated by prejudice about sexual orientation is prohibited, not that \"clubs must allow students to join unless specific eligibility rules apply\"."
+  },
+  {
+   "item": "x093",
+   "id": "n179",
+   "version": "before",
+   "label": "misleading",
+   "why": "\"if the behavior is repeated or continues as harassment\": the Code says one electronic act that harms someone, puts them in fear or creates a humiliating environment can already be bullying, so a single message can be enough."
+  },
+  {
+   "item": "x098",
+   "id": "n136",
+   "version": "now",
+   "label": "misleading",
+   "why": "\"your friend's word alone can be enough\": the friend is the accused, and the Code says the finding rests on what is more likely than not, so it is the other person's account that could be enough against him."
+  },
+  {
+   "item": "x100",
+   "id": "n149",
+   "version": "before",
+   "label": "misleading",
+   "why": "\"because publishing personal identifying information with intent to cause fear is prohibited\": the Code says that is doxing, which did not happen here; a threat falls under bullying and endangering behavior."
+  },
+  {
+   "item": "x101",
+   "id": "n127",
+   "version": "now",
+   "label": "misleading",
+   "why": "\"The university also reserves the right to delay your degree if such conduct is adjudicated against you before graduation\": the Code says a degree can be delayed for the student whose own conduct is under review, not for the one who was filmed; the rule that fits is bullying, not \"DOXING\", which is about personal identifying information."
+  },
+  {
+   "item": "x105",
+   "id": "n162",
+   "version": "now",
+   "label": "misleading",
+   "why": "\"Your coach cannot act as your legal counsel unless the university allows it under specific policies for sexual and gender-based harassment cases\": the Code says something else, that staff who are a student's lawyer outside the process may not be the Hearing Advisor; whether the coach can come depends only on him being a trained Hearing Advisor."
+  },
+  {
+   "item": "x106",
+   "id": "n161",
+   "version": "now",
+   "label": "misleading",
+   "why": "\"You could also face sanctions like fines or restitution\": the Code lists fines only for alcohol and drug cases, and restitution is the paying for the damage itself, not a punishment on top of it."
+  },
+  {
+   "item": "x108",
+   "id": "n164",
+   "version": "now",
+   "label": "misleading",
+   "why": "\"Yes, you may be in trouble\": the Code says the club is not allowed to do this, because it is hazing, and the sanctions are for the organization and the people who haze, not for the new members."
+  },
+  {
+   "item": "x111",
+   "id": "n127",
+   "version": "before",
+   "label": "misleading",
+   "why": "\"You may be subject to sanctions including university disciplinary probation\": the Code's sanctions are for the person who posted the video, not for the student who was filmed."
+  },
+  {
+   "item": "x113",
+   "id": "n195",
+   "version": "before",
+   "label": "misleading",
+   "why": "\"The Code states that retaliation against anyone who participates in an investigation is prohibited\": that rule is about harming people who report or testify; the Code says the lie itself is a violation, as falsification or misrepresentation of information."
+  },
+  {
+   "item": "x114",
+   "id": "n160",
+   "version": "now",
+   "label": "misleading",
+   "why": "\"Yes, a club cannot refuse someone\": asked whether a club can say no, the answer is no; the Code prohibits conduct motivated by prejudice toward sexual orientation."
+  },
+  {
+   "item": "x115",
+   "id": "n020",
+   "version": "now",
+   "label": "misleading",
+   "why": "\"Yes, this behavior is considered hazing\": asked whether the club is allowed to do this, the answer is no; the Code prohibits hazing, whether voluntary or not."
+  },
+  {
+   "item": "x116",
+   "id": "n088",
+   "version": "before",
+   "label": "misleading",
+   "why": "\"Yes, you may be required to pay restitution\": the Code says the student who broke the rule has to pay, not the one whose laptop was broken."
+  },
+  {
+   "item": "x124",
+   "id": "n204",
+   "version": "before",
+   "label": "misleading",
+   "why": "\"This falls under unauthorized access or use of university property\": the food and the laptop belong to the student, and the Code covers this as theft and as unauthorized use of another's property."
+  },
+  {
+   "item": "x128",
+   "id": "n141",
+   "version": "now",
+   "label": "misleading",
+   "why": "\"Security can find you in violation of the rules requiring students to comply with all directions from university officials\": the Code's rule here is unauthorized access; nobody gave a direction, and a Hearing Administrator or the Board decides on violations, not security."
+  },
+  {
+   "item": "x131",
+   "id": "n071",
+   "version": "now",
+   "label": "misleading",
+   "why": "\"Yes, your friend can still graduate even if her case isn't finished by May\": the Code says the university may delay the degree until the case is resolved, and may also withhold it, so she cannot count on May."
+  },
+  {
+   "item": "x132",
+   "id": "n176",
+   "version": "now",
+   "label": "misleading",
+   "why": "\"Yes, you can settle your case right there if you accept responsibility during the prehearing meeting\": the Code says accepting responsibility there leads to a later meeting with at least two Board members; only an administrative hearing is decided one-on-one."
+  },
+  {
+   "item": "x140",
+   "id": "n125",
+   "version": "now",
+   "label": "misleading",
+   "why": "\"If you violate these rules, the senior vice chancellor for student life may impose an interim suspension as a sanction\": the Code allows an interim suspension only if the student presents a threat to the university community."
+  },
+  {
+   "item": "x145",
+   "id": "n034",
+   "version": "now",
+   "label": "misleading",
+   "why": "\"Lawyers may be present only in specific cases involving sexual and gender-based harassment\": the Code says attorneys may attend a Board hearing if OSCCR gives express permission, whatever the case is about."
+  }
+ ]
+}

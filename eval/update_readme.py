@@ -253,6 +253,18 @@ def conversation_table(report) -> list[str]:
                     f"{pct(r['wrong'])} |" for r in report["handlings"]]
 
 
+def reading_table(modes: list[tuple[str, dict]]) -> list[str]:
+    """What readers found in the answers that count as right, from eval/close_reading.py."""
+    lines = [f"| Answerable test questions ({modes[0][1]['questions']}) | Until December 2026 | Now |", "|---|---|---|"] if modes else []
+    for mode, saved in modes:
+        before, now = saved["versions"]["before"], saved["versions"]["now"]
+        for key, label in (("right", "right by the judge's points"), ("sound", "of these, nothing misleading found"),
+                           ("misleading", "of these, right but misleading"), ("wrong", "of these, wrong after all")):
+            cells = [f"{v[key]} ({v[key] / saved['questions']:.1%})" if key in ("right", "sound") else str(v[key]) for v in (before, now)]
+            lines.append(f"| {mode}: {label} | {cells[0]} | {cells[1]} |")
+    return lines
+
+
 def replace_block(text: str, tag: str, lines: list[str]) -> str:
     start, end = f"<!-- {tag}:START -->", f"<!-- {tag}:END -->"
     if start not in text or not lines:
@@ -269,6 +281,8 @@ def tables() -> dict[str, list[str]]:
     first_set = [*retrieval_section(load("retrieval_test.json")), "", *answers_section(e2e, latency)]
     blocks = {"NEW": new_questions_section(load("new_questions/final_search.json"), [m for m in modes if m[1]]),
               "RESULTS": first_set, "LISTENING": listening_section(listening, e2e)}
+    readings = [(label, load(f"new_questions/close_reading_{name}.json")) for label, name in (("Offline", "offline"), ("Default", "default"))]
+    blocks["READING"] = reading_table([r for r in readings if r[1]])
     for tag, table, name in (("ABLATION", ablation_table, "retrieval_test"), ("ARMS", arms_section, "comparison_test"),
                              ("JUDGES", second_judge_section, "second_judge"), ("STEPS", search_steps_table, "new_questions/search_practice"),
                              ("CONVERSATION", conversation_table, "new_questions/conversation"), ("STAIR", stair_table, "stair_test_gpt-oss-20b")):

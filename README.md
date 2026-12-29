@@ -46,6 +46,10 @@ questions were locked before any experiment and used once.
   other way.
 - **The model now gets the text it needs.** Before, it got none of it for 45% of the answerable questions. Now that is 9%.
 - **Questions that ask several things are still weak.** 28% of them are answered fully, and the gain there is not clear (p = 0.51).
+- **A right answer can still mislead.** AI readers went through every offline answer that counts as right, without knowing that there
+  were two versions. In a quarter of the new ones they found
+  [something misleading](EVALUATION.md#what-the-grading-cannot-see), before the update in a third. Half of the answerable questions
+  now get an answer that is right and does not mislead, up from 30%.
 - **Two things got worse.** Offline, the first sentence starts after 13.5 seconds instead of 9.8. And the app declines 20 of the 28
   out-of-scope questions, where it declined 23 before. That is not a clear difference (p = 0.38), but it goes the wrong way.
 - **The default mode is still being tested on these questions,** because Groq's free limit is about 100 answers a day. On an
@@ -194,9 +198,8 @@ MCP config with your own path:
 
 ## Limitations
 
-- **Answers can be wrong.** Offline, one in three everyday questions does not get a right answer, and one answer in six contradicts the
-  Code. Even an answer that counts as right [can mislead](EVALUATION.md#what-the-grading-cannot-see). Say "read me that section" before
-  you act on one.
+- **Answers can be wrong.** Offline, one in three everyday questions does not get a right answer, one answer in six contradicts the
+  Code, and a quarter of the right ones mislead somewhere. Say "read me that section" before you act on one.
 - **It has not been tested with people.** No blind or low-vision student has tried it yet, no person has graded its answers, and the test
   questions do not come from real students.
 - **Several questions at once** often get only a part of the answer. Ask them one at a time.

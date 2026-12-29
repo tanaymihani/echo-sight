@@ -63,16 +63,37 @@ The table is in the [README](README.md#results). These are the details behind it
 
 ### What the grading cannot see
 
-The judge only looks at the points, so an answer can count as right and still mislead. The review of 29 December 2026, by an AI
-model that had not worked on the project, read all 88 right offline answers against the Code and called about 14 of them
-misleading. This is one model's reading, and it did not read the old version's answers the same way. Code can count some of it:
+The judge only looks at the points, so an answer can count as right and still mislead. That is why three AI readers (Claude) went
+through all 148 offline answers that count as right, from both versions. They had the question and the Code's own text, and were not
+told that there were two versions ([how it was done](eval/close_reading.py),
+[every answer they flagged](eval/results/new_questions/close_reading_offline.json)).
 
-- 6 of the 132 answers to answerable questions open with the opposite word, like "Yes, you may not prop a dorm door open", and
-  5 of them count as right. The app now drops a "Yes" that stands in front of a "not", which would have changed 4 of the 6.
+<!-- READING:START -->
+| Answerable test questions (132) | Until December 2026 | Now |
+|---|---|---|
+| Offline: right by the judge's points | 60 (45.5%) | 88 (66.7%) |
+| Offline: of these, nothing misleading found | 40 (30.3%) | 66 (50.0%) |
+| Offline: of these, right but misleading | 18 | 22 |
+| Offline: of these, wrong after all | 2 | 0 |
+<!-- READING:END -->
+
+- **The update helps here too.** For 36 questions only the new version's answer is right and does not mislead, for 10 only the old
+  one's (+19.7 points, 9.8 to 28.8, p < 0.001).
+- **But only half of the answerable questions get such an answer,** and a quarter of the right answers mislead somewhere.
+- **Often it is the last sentence.** In 9 of the 22 misleading answers, the wrong part comes in the third sentence or later, after the
+  question has been answered. A student whose roommate takes their food was told about "a hold on your record". Stopping after two
+  sentences is no way out: of 129 practice answers 78 were then right instead of 82, because the third sentence sometimes holds a
+  fact the student needs.
+- **Some speak to a victim about punishment.** A student who got a threat was told "you may face interim actions like suspension".
+- **Readers differ.** An earlier reading by one AI model flagged about 14 of the 88 right answers instead of 22.
+
+Code can count some of the slips in all answers:
+
+- 6 of the 132 answers to answerable questions open with the opposite word, like "Yes, you may not prop a dorm door open". The app
+  now drops a "Yes" that stands in front of a "not", which would have changed 4 of the 6.
 - 13 of the 160 answers (11 before the update) give the office a name that does not exist, the "Office of Student Conduct and
   Community Relations". It is the Office of Student Conduct and Conflict Resolution.
 - 17 of the 160 talk about "the passages", which the listener never sees.
-- Some speak to a victim about punishment. A student who got a threat was told "you may face interim actions like suspension".
 
 ### Changes since this test
 
@@ -130,6 +151,8 @@ What the practice questions show:
   first set's practice questions it stayed at 91.1%.
 - **The re-ranker matters little now.** Without it the result is about the same. It stays because the optional scope gate
   needs its score.
+- **Splitting a question did not help.** 13 of the 130 questions can be cut into parts, like "how many days do I have to appeal and who
+  do I send it to". Searching for each part as well found 82.1% of the text they need in the top 8, against 85.9% without it.
 - **Bigger or newer models were not worth it.** Four other embedding models mostly found more on their own, but made no clear
   difference once the rankings were combined. A newer re-ranker (gte-reranker-modernbert-base) did better than the old one
   when it had the last word, but not better than the votes, and it was several times slower

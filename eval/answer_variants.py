@@ -5,6 +5,9 @@
     python eval/answer_variants.py answer --split dev2 --search rewrite --variant current october
     python eval/point_judge.py grade dev2.rewrite.current dev2.rewrite.october --split dev2
 
+Would shorter answers mislead less? `cut --runs dev2.rewrite.current.k8 conversation.now` writes the same answers without what
+comes after the second sentence (<run>.two.jsonl), to be graded with point_judge.py.
+
 The final test: `passages` for `default` and `rewrite` (offline) or `hosted` (default mode) with --split test2, then
 `answer --split test2 --runs default.current rewrite.current.k8`, or with `hosted.current.k8 --provider groq`.
 
@@ -54,6 +57,9 @@ Draft answer: {draft}
 Compare the draft with the passages. Does it miss a part of the question, or a condition, exception, deadline, number or \
 person who decides that changes what this student should do? Does it say anything the passages do not support? Write the \
 final answer: the draft unchanged if it is complete, otherwise the corrected one. Reply with the final answer only."""
+
+
+SENTENCE_END = re.compile(r"[.!?][\"')\u201d\u2019]*(?:\s*\[\d+\])*(?=\s|$)")       # with the citations after it
 
 
 def with_start(line: str) -> str:
@@ -170,9 +176,18 @@ def answer(split: str, runs: list[str], provider: str, model: str | None, limit:
         print(f"  [{i}/{len(todo)}] {q['id']} {path.stem} {row['total_s']:.1f}s {shown}", flush=True)
 
 
+def cut(runs: list[str], sentences: int = 2) -> None:
+    for run in runs:
+        path = NEW_RESULTS / f"{run}.two.jsonl"
+        path.unlink(missing_ok=True)
+        for i, row in load_jsonl(NEW_RESULTS / f"{run}.jsonl").items():
+            ends = [m.end() for m in SENTENCE_END.finditer(row["text"])]
+            append_jsonl(path, {"id": i, "text": row["text"][:ends[sentences - 1]] if len(ends) > sentences else row["text"]})
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=["passages", "evidence", "answer"])
+    parser.add_argument("command", choices=["passages", "evidence", "answer", "cut"])
     parser.add_argument("--split", default="dev2")
     parser.add_argument("--search", choices=list(SEARCHES), default="default")
     parser.add_argument("--variant", nargs="+", choices=list(SYSTEMS), default=list(SYSTEMS))
@@ -189,6 +204,8 @@ def main():
         save_passages(args.split, args.search, 8, args.rest)
     elif args.command == "evidence":
         evidence(args.split, args.runs, args.save)
+    elif args.command == "cut":
+        cut(args.runs)
     else:
         runs = args.runs or [f"{args.search}.{v}.k{args.k}" for v in args.variant]
         answer(args.split, runs, args.provider, args.model, args.limit)

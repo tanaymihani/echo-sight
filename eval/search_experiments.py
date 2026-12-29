@@ -8,12 +8,14 @@ Ideas tried on top of the default search (bge-base + BM25, fused, 20 candidates,
 - everyday questions saved for each passage (eval/passage_questions.py), in the word index, as vectors, or shown
   to the re-ranker;
 - the student's question rewritten as the rule that would settle it, searched next to the original;
+- each part of a question that asks several things, searched on its own next to the whole;
 - more candidates, and a newer re-ranker.
 Writes eval/results/new_questions/search_<splits>.json and .md.
 """
 
 import argparse
 import json
+import re
 import time
 
 import numpy as np
@@ -28,6 +30,14 @@ from echosight.retrieval import BM25Index, PASSAGE_QUESTIONS, cross_encoder, rrf
 
 MINILM = "cross-encoder/ms-marco-MiniLM-L-6-v2"
 GTE = "Alibaba-NLP/gte-reranker-modernbert-base"
+QUESTION_WORD = r"(?:who|what|how|when|where|why|which|can|could|do|does|did|is|are|am|will|would|should|may)\b"
+NEXT_QUESTION = re.compile(rf"\?\s+(?={QUESTION_WORD})|[?.!,]*\s+(?:and|also)\s+(?:(?:also|then|uh|um)\s+)*(?={QUESTION_WORD})", re.I)
+
+
+def parts_of(question: str) -> list[str]:
+    """The questions inside a question, as in "can I appeal and how long do I have". Empty if it asks only one."""
+    parts = [part.strip() for part in NEXT_QUESTION.split(question) if part.strip()]
+    return parts if len(parts) > 1 else []
 
 
 def rewrites_path(provider: str):
@@ -72,7 +82,8 @@ class Lab:
         self.flat = [q for qs in self.saved for q in qs]
         model, prefix = embedder(cfg.embed_model), QUERY_PREFIX.get(cfg.embed_model, "")
         self.rewrites = rewrites
-        asked = list(dict.fromkeys(questions + [rewrites[q] for q in questions if q in rewrites]))
+        asked = list(dict.fromkeys(questions + [rewrites[q] for q in questions if q in rewrites]
+                                   + [part for q in questions for part in parts_of(q)]))
         encode = lambda texts: model.encode(texts, normalize_embeddings=True, batch_size=32)
         passages, stored = encode(self.texts), encode(self.flat)
         with_prefix, plain = encode([prefix + q for q in asked]), encode(asked)
@@ -118,11 +129,13 @@ def order(scores: dict[int, float]) -> list[int]:
 def search(lab: Lab, name: str, q: str) -> tuple[list[int], float]:
     """The passages a configuration returns, best first, and the top re-ranker score (0 without one).
 
-    The name lists its parts: words, vectors (saved questions in the word index, as vectors), rewrite, shown (saved
-    questions shown to the re-ranker), 40 (candidates), gte (newer re-ranker), and how the final order is made: by the
-    re-ranker alone (the default), "votes" (re-ranker and searches fused as equals) or "plain" (no re-ranker)."""
+    The name lists its parts: words, vectors (saved questions in the word index, as vectors), rewrite, split (each part of
+    a question on its own), shown (saved questions shown to the re-ranker), 40 (candidates), gte (newer re-ranker), and how
+    the final order is made: by the re-ranker alone (the default), "votes" (re-ranker and searches fused as equals) or
+    "plain" (no re-ranker)."""
     parts = set(name.split("+"))
     asked = [q] + ([lab.rewrites[q]] if "rewrite" in parts and q in lab.rewrites else [])
+    asked += parts_of(q) if "split" in parts else []
     rankings = []
     for text in asked:
         rankings += [lab.dense(text), lab.bm25(text, plus="words" in parts)]
@@ -152,6 +165,7 @@ CONFIGS = {
     "rewrite+words+vectors+plain": "Rewritten question and saved questions, no re-ranker",
     "rewrite+words+vectors+votes": "Rewritten question and saved questions, re-ranker as one vote",
     "rewrite+words+vectors+shown+votes": "... and shown to the re-ranker",
+    "rewrite+words+vectors+split+votes": "... or with each part of a question searched on its own",
 }
 GTE_CONFIGS = {"gte": "Newer re-ranker (gte-modernbert)"}
 

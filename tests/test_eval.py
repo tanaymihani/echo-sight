@@ -64,3 +64,18 @@ def test_problems_in_the_second_set_are_found():
     found = "\n".join(check_dataset.problems_in_second_set(items, "smoking is prohibited", ["Smoking is prohibited."]))
     for expected in ("not in the PDF", "no passage holds", "no must-have point", "topic vape is in both splits", "twice: n1"):
         assert expected in found
+
+
+def test_a_question_that_holds_several_is_cut_into_them():
+    from search_experiments import parts_of
+    assert parts_of("how many days do i have to appeal and uh who do i send it to") == ["how many days do i have to appeal", "who do i send it to"]
+    assert parts_of("Is that a threat? Can he be sent home?") == ["Is that a threat", "Can he be sent home?"]
+    assert parts_of("my roommate and i got written up, what now") == []
+
+
+def test_a_cut_answer_keeps_two_sentences_with_their_citations(tmp_path, monkeypatch):
+    import answer_variants
+    monkeypatch.setattr(answer_variants, "NEW_RESULTS", tmp_path)
+    (tmp_path / "run.jsonl").write_text(json.dumps({"id": "n1", "text": "Yes. It is allowed. [2] [3] But ask first [4]."}) + "\n")
+    answer_variants.cut(["run"])
+    assert json.loads((tmp_path / "run.two.jsonl").read_text())["text"] == "Yes. It is allowed. [2] [3]"
