@@ -482,9 +482,11 @@ test question:
 
 - **No questions from real students.** Both question sets were written with AI help. The second one avoids the Code's wording, but
   real students may still ask differently.
-- **No people in the grading.** Answers are graded by AI models. On the first set a second judge marked many more of the offline
-  answers fully correct, so compare modes within one judge and don't read a single percentage as exact. On the second set the
-  judge works from a checklist of points, and its verdicts matched another model's on 36 of 38 answers.
+- **No people in the grading.** Answers are graded by AI models. [eval/person_check.py](eval/person_check.py) makes a page on
+  which a person can grade 50 answers without knowing which version wrote them. Nobody has done that yet. On the first set a
+  second judge marked many more of the offline answers fully correct, so compare modes within one judge and don't read a single
+  percentage as exact. On the second set the judge works from a checklist of points, and its verdicts matched another model's
+  on 36 of 38 answers.
 - **Small test sets.** With 77 answerable test questions in the first set, differences of 2 to 3 points between configurations
   are within noise. The second set has 132, and its intervals are still about 8 points either way.
 - **Conversations are barely tested.** The practice test above is small, and the locked test asks one question at a time.
@@ -498,7 +500,8 @@ test question:
 
 ## Run it again
 
-`bash eval/run_all.sh` runs the steps for the first question set in order, then `python eval/update_readme.py` rewrites every
+The tests and the evaluation need a few more packages than the app: `pip install -r requirements-dev.txt`. Then
+`bash eval/run_all.sh` runs the steps for the first question set in order, and `python eval/update_readme.py` rewrites every
 results table in the README and in this file from `eval/results/`.
 
 ```bash

@@ -1,0 +1,6 @@
+# The tests and the evaluation (pypdf and langchain-text-splitters reproduce the v1 baseline).
+-r requirements.txt
+pytest>=8
+pypdf>=5.0
+langchain-text-splitters>=0.3
+tiktoken>=0.8           # token counts for one older run (eval/compare_arms.py)
