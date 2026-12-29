@@ -63,25 +63,51 @@ def without_false_yes(text: str) -> str:
     return text[opening.end()].upper() + text[opening.end() + 1:] if opening else text
 
 
-class Opening:
-    """Streams an answer on. One that starts with "Yes" waits for the end of its first sentence, for without_false_yes."""
+# "The passages provided do not say", "this passage", "as listed in passage [5]"
+_PASSAGES = re.compile(r"\b(?:(?P<all>(?:the|these|those|your)\s+(?:specific\s+)?passages(?:\s+(?:provided|given)\b)?)"
+                       r"|(?:the\s+)?passages?(?:\s+(?:\d+|one|two|three|four|five|six|seven|eight)\b|(?=\s*[\[【]\d))"
+                       r"|(?P<this>(?:the|this|that)\s+passage(?!\s+of\b)))\b", re.I)
+# The end of a text that may still grow into one of them: "the ", "these pass", "the passages pro", "passage ["
+_UNFINISHED = re.compile(r"(?:\b(?:the|these|those|your|this|that)\s+(?:specific\s+)?(?:passages?\s*[\[【]?)?\w*"
+                         r"|\bpassages?\s*[\[【]?\w*|\w+)$", re.I)
+
+
+def without_passages(text: str) -> str:
+    """Models talk about "the passages" they were given. A listener has never heard of them."""
+    def plain(match: re.Match) -> str:
+        words = "the parts of the Code I found" if match["all"] else "this part of the Code" if match["this"] else "the Code"
+        before = text[:match.start()].rstrip()
+        return words if before and before[-1] not in ".!?]】" else words[0].upper() + words[1:]
+    return _PASSAGES.sub(plain, text)
+
+
+def polished(text: str) -> str:
+    """A model's answer without two habits that confuse a listener."""
+    return without_passages(without_false_yes(text))
+
+
+class Polish:
+    """Streams an answer on, polished. Holds back only what can still change: a "Yes" at the start, and an unfinished phrase."""
 
     def __init__(self, on_text: Callable[[str], None]):
-        self.on_text, self.held, self.open = on_text, "", False
+        self.on_text, self.text, self.sent = on_text, "", 0
 
     def feed(self, delta: str) -> None:
-        if self.open:
-            self.on_text(delta)
+        self.text += delta
+        start = self.text.lstrip().lower()
+        if (start.startswith("yes") or "yes".startswith(start)) and not re.search(r"[.!?]\s", start[len("yes. "):]):
             return
-        self.held += delta
-        start = self.held.lstrip().lower()
-        if not (start.startswith("yes") or "yes".startswith(start)) or re.search(r"[.!?]\s", start[len("yes. "):]):
-            self.flush()
+        unfinished = _UNFINISHED.search(self.text)
+        self._send(self.text[:unfinished.start()] if unfinished else self.text)
 
     def flush(self) -> None:
-        if self.held:
-            self.on_text(without_false_yes(self.held))
-        self.held, self.open = "", True
+        self._send(self.text)
+
+    def _send(self, ready: str) -> None:
+        new = polished(ready)[self.sent:]
+        if new:
+            self.on_text(new)
+            self.sent += len(new)
 
 
 def build_messages(question: str, hits: list[Hit]) -> list[dict]:
@@ -211,11 +237,11 @@ class EchoSight:
             timings["total_s"] = time.perf_counter() - start
             return Answer(question, REFUSAL, hits, refused=True, gated=True, timings=timings, rule=rule)
 
-        opening = Opening(on_text) if on_text else None
-        completion = self.llm.chat(build_messages(query, hits), on_text=opening.feed if opening else None)
-        if opening:
-            opening.flush()
-        text = without_false_yes(completion.text)
+        polish = Polish(on_text) if on_text else None
+        completion = self.llm.chat(build_messages(query, hits), on_text=polish.feed if polish else None)
+        if polish:
+            polish.flush()
+        text = polished(completion.text)
         cited = [hits[n - 1] for n in cited_numbers(text) if 0 < n <= len(hits)]
         timings.update(ttft_s=completion.ttft_s, llm_s=completion.total_s,
                        total_s=time.perf_counter() - start)

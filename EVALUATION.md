@@ -93,12 +93,13 @@ Code can count some of the slips in all answers:
   now drops a "Yes" that stands in front of a "not", which would have changed 4 of the 6.
 - 13 of the 160 answers (11 before the update) give the office a name that does not exist, the "Office of Student Conduct and
   Community Relations". It is the Office of Student Conduct and Conflict Resolution.
-- 17 of the 160 talk about "the passages", which the listener never sees.
+- 17 of the 160 talk about "the passages", which the listener has never heard of. The app now says "the parts of the Code I found".
 
 ### Changes since this test
 
 The test was run with the version of 26 December 2026 and is not repeated for small fixes. Since then the app drops the wrong
-"Yes" described above, and it rewords fewer questions in a conversation (next section).
+"Yes" and the talk of passages described above, reads out only the site's name of a web address, and rewords fewer questions in a
+conversation (next section).
 
 ## Questions in a conversation
 
