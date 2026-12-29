@@ -80,17 +80,18 @@ All of it is read out as well. The `[1]` is left out, and the last words are "So
 
 ## How it works
 
-```
-PDF ──► heading parser ──► heading-aware chunks ──► word index, vectors, and everyday questions saved for each chunk
-        (font styles →        (≤800 chars, never                          │
-         78-heading tree)      cross a heading)                           ▼
-question ──┬────────────────────────────────────────► three searches, with both wordings
-           └─► the rule that would settle it ───────►     │
-               (one short model call)                     ▼
-                                     cross-encoder reads the best 20, every ranking gets a vote
-                                                          │ top 8 passages
-                                                          ▼
-   spoken answer ◄── sentence-by-sentence TTS ◄── answer with [n] citations ◄── LLM (Groq gpt-oss-120b, or local qwen3.5:4b)
+```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 320}}}%%
+flowchart TB
+    accTitle: From a question to a spoken answer
+    accDescr: The PDF is cut into 154 passages along its headings. A question is searched for as it was asked and also as the rule that would settle it, which a small model writes. Three searches run with both wordings, by keywords, by meaning and among saved everyday questions. Their rankings are merged, and the best eight passages go to the language model. It writes a short answer with citations, which is spoken sentence by sentence and ends with the source.
+    question(["Question, typed or spoken"]) --> rule["A small model writes the rule<br>that would settle it"]
+    pdf[("The Code, a PDF")] --> parts["154 passages,<br>cut along the headings"]
+    question --> search["Three searches with both wordings:<br>keywords, meaning,<br>saved everyday questions"]
+    rule --> search
+    parts --> search
+    search -- "best 8 passages" --> model["The language model writes<br>a short answer with citations"]
+    model --> spoken(["Spoken sentence by sentence,<br>then the source"])
 ```
 
 1. **Parsing** ([document.py](echosight/document.py)). Headings are found by their font size and weight. The result is the Code's
@@ -123,11 +124,14 @@ five times the tokens.
 
 With `--graph` ([graph_agent.py](echosight/graph_agent.py)) four roles share the work in a LangGraph `StateGraph`:
 
-```
-question ─► planner ─► tools ─► answerer ─► verifier ─── pass ───► cited answer
-               ▲                               │
-               └──── fail, with notes ─────────┤ (at most 2 retries)
-                                               └── fails again, or a limit is hit ──► "I couldn't find that"
+```mermaid
+flowchart LR
+    accTitle: The multi-agent mode
+    accDescr: The question goes to the planner, then to the tools, the answerer and the verifier. If the verifier passes the draft, it becomes the cited answer. If not, its notes go back to the planner, at most twice. If the draft fails again or a limit is hit, the answer is that it could not be found.
+    question([Question]) --> planner[Planner] --> tools[Tools] --> answerer[Answerer] --> verifier{Verifier}
+    verifier -- passes --> answer([Cited answer])
+    verifier -- "fails, at most twice" --> planner
+    verifier -- "fails again" --> none(["I couldn't find that"])
 ```
 
 The planner chooses what to look up, the tools fetch it, the answerer writes, and the verifier checks. Code checks first that every
