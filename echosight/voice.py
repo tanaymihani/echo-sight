@@ -35,8 +35,8 @@ class SentenceStream:
         self.buffer += delta
         while True:
             match = _SENTENCE.match(self.buffer)
-            # Wait for the character after the period so "[2]" and "e.g." stay with their sentence.
-            if not match or match.end() == len(self.buffer):
+            # A period at the very end can still be inside "e.g." or "5.30": only a space after it ends the sentence.
+            if not match or match.end() == match.end(1):
                 return
             sentence, self.buffer = match.group(1), self.buffer[match.end():]
             if self.buffer.lstrip().startswith("["):

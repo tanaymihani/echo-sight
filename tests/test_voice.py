@@ -19,9 +19,12 @@ def stream(deltas):
 def test_sentences_are_emitted_as_tokens_arrive():
     out = []
     s = SentenceStream(out.append)
-    for delta in ["Yes, you ", "can appeal [1]. ", "You have five"]:
+    for delta in ["Yes, you ", "can appeal [1]."]:
         s.feed(delta)
-    assert out == ["Yes, you can appeal."]
+    assert out == []                                # the period could still be inside a number
+    s.feed(" ")
+    assert out == ["Yes, you can appeal."]          # without waiting for the next word
+    s.feed("You have five")
     s.feed(" business days [2].")
     s.flush()
     assert out == ["Yes, you can appeal.", "You have five business days."]
