@@ -21,6 +21,16 @@ def strip_citations(text: str) -> str:
     return _CITATION.sub("", text).strip()
 
 
+_WEB_ADDRESS = re.compile(r"(?:https?://(?:www\.)?|www\.)([\w-]+(?:\.[\w-]+)+)(?:/(?:[^\s)]*[^\s).,;:!?])?)?")
+
+
+def as_heard(text: str) -> str:
+    """An answer as it is read out: no citation numbers, and of a web address only the site's name.
+
+    The address of the page for reporting an incident takes 10 seconds to say, its site 2. All of it is still printed."""
+    return _WEB_ADDRESS.sub(r"\1", strip_citations(text))
+
+
 def cited_numbers(text: str) -> list[int]:
     numbers = []
     for group in _CITATION.findall(text):
@@ -145,7 +155,7 @@ class Answer:
 
     @property
     def spoken(self) -> str:
-        return f"{strip_citations(self.text)} {self.source_line}".strip()
+        return f"{as_heard(self.text)} {self.source_line}".strip()
 
 
 class EchoSight:

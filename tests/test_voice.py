@@ -37,6 +37,14 @@ def test_abbreviations_do_not_split_sentences():
         "Use alternate means (e.g., mediation) if all agree."]
 
 
+def test_only_the_site_of_a_web_address_is_read_out():
+    assert stream(["Report it at https://osccr.sites.northeastern.edu/", "report-an-incident/. ", "Then wait [1]."]) == [
+        "Report it at osccr.sites.northeastern.edu.", "Then wait."]
+    assert stream(["Ask the office (https://ouec.northeastern.edu/) or see www.northeastern.edu/a/b.html, page 2."]) == [
+        "Ask the office (ouec.northeastern.edu) or see northeastern.edu, page 2."]
+    assert stream(["Write to osccr@northeastern.edu and/or call."]) == ["Write to osccr@northeastern.edu and/or call."]
+
+
 def test_stop_drops_everything_still_queued():
     speaker = Speaker(enabled=False)      # no speech thread, so the queue only changes here
     for sentence in ("One.", "Two."):

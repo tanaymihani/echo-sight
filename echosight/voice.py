@@ -8,7 +8,7 @@ import sys
 import threading
 from collections.abc import Callable
 
-from echosight.rag import strip_citations
+from echosight.rag import as_heard
 
 _SENTENCE = re.compile(r"(.+?[.!?])(?:\s+|$)", re.S)
 
@@ -25,7 +25,7 @@ def spoken_passage(text: str) -> str:
 
 
 class SentenceStream:
-    """Collects streamed LLM tokens and hands complete sentences, minus citation markers, to `emit`."""
+    """Collects streamed LLM tokens and hands complete sentences to `emit`, worded for listening (see as_heard)."""
 
     def __init__(self, emit: Callable[[str], None]):
         self.emit = emit
@@ -53,7 +53,7 @@ class SentenceStream:
         self.buffer = ""
 
     def _emit(self, text: str) -> None:
-        text = strip_citations(text)
+        text = as_heard(text)
         if text:
             self.emit(text)
 
