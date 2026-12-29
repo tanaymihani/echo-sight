@@ -12,8 +12,9 @@ from collections.abc import Callable
 
 from echosight.index import load_sections
 from echosight.llm import LLM
+from echosight.polish import polished
 from echosight.prompts import AGENT_PROMPT, REFUSAL
-from echosight.rag import Answer, cited_numbers, condense, is_refusal, polished
+from echosight.rag import Answer, cited_numbers, condense, is_refusal
 from echosight.retrieval import Hit, Retriever
 from echosight.toc import number_sections
 
@@ -118,7 +119,7 @@ class Agent:
                 tool_s += time.perf_counter() - t
                 calls.append({"tool": call.function.name, "args": args})
                 messages.append({"role": "tool", "tool_call_id": call.id, "content": result})
-        text = polished((message.content or "").strip()) or REFUSAL
+        text = polished((message.content or "").strip(), query) or REFUSAL
         if on_text:
             on_text(text)
         cited = [passages[n - 1] for n in cited_numbers(text) if 0 < n <= len(passages)]

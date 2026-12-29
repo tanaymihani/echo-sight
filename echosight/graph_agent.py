@@ -22,8 +22,9 @@ from langgraph.graph import END, START, StateGraph
 
 from echosight.agent import Agent, toc_text
 from echosight.llm import LLM
+from echosight.polish import polished
 from echosight.prompts import PASSAGE_TEMPLATE, REFUSAL, SYSTEM_PROMPT, USER_TEMPLATE
-from echosight.rag import Answer, cited_numbers, condense, is_refusal, is_standard_refusal, polished
+from echosight.rag import Answer, cited_numbers, condense, is_refusal, is_standard_refusal
 from echosight.retrieval import Hit, Retriever
 
 # Groq list prices for openai/gpt-oss-120b (console.groq.com/docs/models, read 2026-12-17), USD per token.
@@ -235,7 +236,7 @@ class GraphAgent:
                 user += ANSWERER_RETRY.format(notes=state["notes"])
             draft, usage = self._chat({**state, **update}, [{"role": "system", "content": SYSTEM_PROMPT},
                                                             {"role": "user", "content": user}])
-            draft = polished(draft.strip()) or REFUSAL
+            draft = polished(draft.strip(), state["question"]) or REFUSAL
         update.update(usage, draft=draft)
         if not state.get("first_draft"):
             update["first_draft"] = draft

@@ -112,6 +112,8 @@ Code can count some of the slips in all answers:
 
 - 6 of the 132 answers to answerable questions open with the opposite word, like "Yes, you may not prop a dorm door open". The app
   now drops a "Yes" that stands in front of a "not", which would have changed 4 of the 6.
+- 11 of the 160 answers (8 before the update) open with "Yes" when the question asked something else, like "how many days after a
+  hearing do they tell you the result". The app now leaves that "Yes" out.
 - 13 of the 160 answers (11 before the update) give the office a name that does not exist, the "Office of Student Conduct and
   Community Relations". It is the Office of Student Conduct and Conflict Resolution. The app now corrects the name.
 - 17 of the 160 talk about "the passages", which the listener has never heard of. The app now says "the parts of the Code I found".
@@ -120,8 +122,8 @@ Code can count some of the slips in all answers:
 
 The test was run with the version of 26 December 2026 and is not repeated for small changes. Since then:
 
-- **What the listener hears.** The app corrects the wrong "Yes", the talk of passages and the wrong office name described above, and
-  reads out only the site's name of a web address.
+- **What the listener hears.** The app corrects the slips described above (the wrong or misplaced "Yes", the talk of passages and the
+  wrong office name) and reads out only the site's name of a web address.
 - **In a conversation** it rewords fewer questions (next section).
 - **The search no longer uses the re-ranker** ([why](#on-everyday-questions)). On the 61 practice questions the offline model got 41
   right without it and 43 with it. Of the 51 answerable ones it got 34 right both times (3 changed each way), and 7 answers

@@ -72,6 +72,11 @@ def test_fail_goes_back_to_the_planner_with_notes():
     assert "failed review: the second sentence is not in the passages" in retry_planner_prompt
 
 
+def test_the_answer_is_corrected_for_listening():
+    answer = GraphAgent(FakeRetriever(), FakeLLM([PLAN, "Yes, graffiti is vandalism [1].", OK])).ask("What counts as vandalism?")
+    assert answer.text == "Graffiti is vandalism [1]."
+
+
 def test_repeated_failure_abstains_with_refusal():
     replies = [PLAN, "Claim [1].", BAD] * 3
     _, answer = run(replies)

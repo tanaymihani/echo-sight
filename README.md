@@ -107,8 +107,9 @@ flowchart TB
      923 [everyday questions](echosight/passage_questions.json) that were written once for the passages.
    - *Every ranking gets one vote* (reciprocal rank fusion), and the top 8 passages go to the model.
 4. **Answer** ([rag.py](echosight/rag.py), [prompts.py](echosight/prompts.py)). The model answers in two to four short sentences and
-   cites passages as `[n]`. When the passages don't hold the answer, it says so in a fixed sentence. In a conversation, a question
-   like "how long does it take?" is first completed with what came before it.
+   cites passages as `[n]`. When the passages don't hold the answer, it says so in a fixed sentence. Code puts a few slips right
+   before anybody hears them, like a "Yes" in front of a "not" ([polish.py](echosight/polish.py)). In a conversation, a question like
+   "how long does it take?" is first completed with what came before it.
 5. **Voice** ([voice.py](echosight/voice.py)). Each sentence is spoken as soon as it is written, and the citation becomes a spoken
    source: "Source: Doxing, page 9". With `--voice` you ask by speaking. A local Whisper model turns that into text.
 
@@ -232,6 +233,7 @@ echosight/
   llm.py          streaming client for any OpenAI-compatible API
   prompts.py      all prompts
   rag.py          standard mode: reword, search, answer, cite
+  polish.py       small corrections to an answer, for somebody who only hears it
   agent.py        tool-calling agent
   graph_agent.py  multi-agent mode (LangGraph)
   mcp_server.py   the two tools as an MCP server

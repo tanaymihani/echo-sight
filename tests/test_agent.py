@@ -51,6 +51,11 @@ def agent_with(script):
     return agent
 
 
+def test_the_answer_is_corrected_for_listening():
+    answer = agent_with([("Yes, graffiti is named in passage 1.", None)]).ask("What counts as vandalism?")
+    assert answer.text == "Graffiti is named in the Code."
+
+
 def test_tool_results_are_numbered_and_cited():
     agent = agent_with([(None, [call("search_code", {"query": "graffiti"})]),
                         ("Graffiti is vandalism [1].", None)])

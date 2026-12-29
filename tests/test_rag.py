@@ -8,8 +8,8 @@ from echosight.chunking import Chunk
 from echosight.document import spoken_title
 from echosight.llm import Completion
 from echosight.prompts import REFUSAL
-from echosight.rag import (EchoSight, Polish, as_rule, build_messages, cited_numbers, condense, is_refusal,
-                           is_standard_refusal, polished, rule_messages, strip_citations, without_false_yes)
+from echosight.rag import (EchoSight, as_rule, build_messages, cited_numbers, condense, is_refusal, is_standard_refusal,
+                           rule_messages, strip_citations)
 from echosight.retrieval import BM25Index, Hit, common_words, rrf, tokenize
 
 
@@ -90,6 +90,11 @@ class FakeLLM:
         return Completion(self.text, 0.1, 0.5, 100, 20)
 
 
+def test_the_answer_is_corrected_for_listening_also_while_it_streams():
+    heard, assistant = [], EchoSight(FakeRetriever(score=0.9), FakeLLM("Yes, graffiti is vandalism [1]."))
+    assert assistant.ask("What counts as vandalism?", on_text=heard.append).text == "Graffiti is vandalism [1]." == "".join(heard)
+
+
 def test_a_follow_up_is_rewritten_before_the_search():
     searched = []
     retriever = FakeRetriever(score=0.9)
@@ -121,61 +126,6 @@ def test_the_codes_main_topics_count_when_the_conversation_is_about_them(before,
     assert condense(FakeLLM(reworded), asked, [before]) == reworded
     older = [("Who do I tell about a lost card?", "Any hearing, sanction or OSCCR officer [1]."), ("Is smoking allowed?", "No [1].")]
     assert condense(FakeLLM(reworded), asked, older) == asked            # named in an older answer only: probably by chance
-
-
-def streamed(answer: str, size: int) -> str:
-    """What comes out when the answer arrives in pieces of this size."""
-    heard = []
-    polish = Polish(heard.append)
-    for start in range(0, len(answer), size):
-        polish.feed(answer[start:start + size])
-    polish.flush()
-    return "".join(heard)
-
-
-@pytest.mark.parametrize("answer, spoken", [
-    ("Yes, you may not prop the door open [2].", "You may not prop the door open [2]."),
-    ("Yes. The smoking ban doesn't cover patches.", "The smoking ban doesn't cover patches."),
-    ("Yes, a club cannot refuse someone because they are gay.", "A club cannot refuse someone because they are gay.")])
-def test_a_yes_in_front_of_a_no_is_dropped_however_the_text_arrives(answer, spoken):
-    assert without_false_yes(answer) == spoken
-    assert polished(answer) == spoken == streamed(answer, 1) == streamed(answer, 5) == streamed(answer, 100)
-
-
-@pytest.mark.parametrize("answer, spoken", [
-    ("I couldn't find that. The passages provided do not say.", "I couldn't find that. The parts of the Code I found do not say."),
-    ("No coach is named in these passages [2].", "No coach is named in the parts of the Code I found [2]."),
-    ("It is listed in Passage [8]. Passage [1] defines theft.", "It is listed in the Code [8]. The Code [1] defines theft."),
-    ("See the passage【3】, or passage 1.", "See the Code【3】, or the Code."),
-    ("However, this passage does not cover fees.", "However, this part of the Code does not cover fees."),
-    ("The record goes with the passage of time.", "The record goes with the passage of time."),
-    ("Yes, you may not enter these passages.", "You may not enter the parts of the Code I found.")])
-def test_a_listener_never_hears_of_passages_however_the_text_arrives(answer, spoken):
-    assert polished(answer) == spoken == streamed(answer, 1) == streamed(answer, 5) == streamed(answer, 100)
-
-
-@pytest.mark.parametrize("answer, spoken", [
-    ("Ask the Office of Student Conduct and Community Relations [1].", "Ask the Office of Student Conduct and Conflict Resolution [1]."),
-    ("The Office of the Student Conduct & Community Standards decides.", "The Office of the Student Conduct & Conflict Resolution decides."),
-    ("The Office of Student Conduct and Conflict Resolution assigns community service.",) * 2,
-    ("Ask the Office of Student Conduct and the Center for Student Involvement.",) * 2])
-def test_an_invented_office_gets_its_real_name(answer, spoken):
-    assert polished(answer) == spoken == streamed(answer, 1) == streamed(answer, 5) == streamed(answer, 100)
-
-
-@pytest.mark.parametrize("answer", [
-    "Yes, you can appeal.", "Yes, a student who has not started classes can be charged.", "Yes, if you do not come they decide without you.",
-    "Yes, you may protest as long as it does not get disruptive.", "No, you may not.", "You may not.", "Yesterday is not a deadline.", "", REFUSAL])
-def test_other_answers_stay_as_they_are(answer):
-    assert polished(answer) == answer == streamed(answer, 1)
-
-
-def test_an_answer_is_streamed_on_word_by_word():
-    heard = []
-    polish = Polish(heard.append)
-    for delta in ("Y", "ou may ", "ask the", " office", ". "):
-        polish.feed(delta)
-    assert heard == ["You may ", "ask ", "the office. "]        # "the" waits: "the passages" could follow
 
 
 class Rewriter:

@@ -9,6 +9,7 @@ from openai import OpenAIError
 
 from echosight.index import load_sections
 from echosight.llm import LLM
+from echosight.polish import Polish, polished
 from echosight.prompts import (CONDENSE_PROMPT, PASSAGE_TEMPLATE, REFUSAL, RULE_PROMPT, SYSTEM_PROMPT,
                                USER_TEMPLATE)
 from echosight.retrieval import MAIN_TOPICS, Hit, Retriever, common_words, tokenize
@@ -50,66 +51,6 @@ def is_standard_refusal(text: str) -> bool:
 def is_refusal(text: str) -> bool:
     """True if the text holds the refusal sentence, exactly or with the document's name shortened."""
     return is_standard_refusal(text) or bool(_NEAR_REFUSAL.search(text.replace("’", "'").lower()))
-
-
-# "Yes, you may not prop the door open." The "not" comes before any side clause ("if", "who", a comma), so the main statement is a no.
-_YES_BUT_NO = re.compile(r"\s*yes\b[,.:]?\s+(?=(?:(?!\b(?:if|because|unless|but|who|that|which|while|provided|as long as)\b)[^,;:.!?])*?"
-                         r"(?:\b(?:not|cannot)\b|n['’]t\b))", re.I)
-
-
-def without_false_yes(text: str) -> str:
-    """Models sometimes open with "Yes" and then say no, and a listener hears the "Yes" first. The rest is true without it."""
-    opening = _YES_BUT_NO.match(text)
-    return text[opening.end()].upper() + text[opening.end() + 1:] if opening else text
-
-
-# "The passages provided do not say", "this passage", "as listed in passage [5]"
-_PASSAGES = re.compile(r"\b(?:(?P<all>(?:the|these|those|your)\s+(?:specific\s+)?passages(?:\s+(?:provided|given)\b)?)"
-                       r"|(?:the\s+)?passages?(?:\s+(?:\d+|one|two|three|four|five|six|seven|eight)\b|(?=\s*[\[【]\d))"
-                       r"|(?P<this>(?:the|this|that)\s+passage(?!\s+of\b)))\b", re.I)
-# "Office of Student Conduct and Community Relations". It is the Office of Student Conduct and Conflict Resolution.
-_INVENTED_OFFICE = re.compile(r"(\bOffice (?:of|for) (?:the )?Student Conduct (?:and|&) )Community \w+", re.I)
-# The end of a text that may still grow into one of them: "the ", "these pass", "the passages pro", "passage [", "Community Rel"
-_UNFINISHED = re.compile(r"(?:\b(?:the|these|those|your|this|that)\s+(?:specific\s+)?(?:passages?\s*[\[【]?)?\w*"
-                         r"|\bpassages?\s*[\[【]?\w*|\bcommunity\s+\w*|\w+)$", re.I)
-
-
-def without_passages(text: str) -> str:
-    """Models talk about "the passages" they were given. A listener has never heard of them."""
-    def plain(match: re.Match) -> str:
-        words = "the parts of the Code I found" if match["all"] else "this part of the Code" if match["this"] else "the Code"
-        before = text[:match.start()].rstrip()
-        return words if before and before[-1] not in ".!?]】" else words[0].upper() + words[1:]
-    return _PASSAGES.sub(plain, text)
-
-
-def polished(text: str) -> str:
-    """A model's answer without three habits that mislead a listener. The third is an office that does not exist."""
-    return _INVENTED_OFFICE.sub(r"\1Conflict Resolution", without_passages(without_false_yes(text)))
-
-
-class Polish:
-    """Streams an answer on, polished. Holds back only what can still change: a "Yes" at the start, and an unfinished phrase."""
-
-    def __init__(self, on_text: Callable[[str], None]):
-        self.on_text, self.text, self.sent = on_text, "", 0
-
-    def feed(self, delta: str) -> None:
-        self.text += delta
-        start = self.text.lstrip().lower()
-        if (start.startswith("yes") or "yes".startswith(start)) and not re.search(r"[.!?]\s", start[len("yes. "):]):
-            return
-        unfinished = _UNFINISHED.search(self.text)
-        self._send(self.text[:unfinished.start()] if unfinished else self.text)
-
-    def flush(self) -> None:
-        self._send(self.text)
-
-    def _send(self, ready: str) -> None:
-        new = polished(ready)[self.sent:]
-        if new:
-            self.on_text(new)
-            self.sent += len(new)
 
 
 def build_messages(question: str, hits: list[Hit]) -> list[dict]:
@@ -239,11 +180,11 @@ class EchoSight:
             timings["total_s"] = time.perf_counter() - start
             return Answer(question, REFUSAL, hits, refused=True, gated=True, timings=timings, rule=rule)
 
-        polish = Polish(on_text) if on_text else None
+        polish = Polish(on_text, query) if on_text else None
         completion = self.llm.chat(build_messages(query, hits), on_text=polish.feed if polish else None)
         if polish:
             polish.flush()
-        text = polished(completion.text)
+        text = polished(completion.text, query)
         cited = [hits[n - 1] for n in cited_numbers(text) if 0 < n <= len(hits)]
         timings.update(ttft_s=completion.ttft_s, llm_s=completion.total_s,
                        total_s=time.perf_counter() - start)
