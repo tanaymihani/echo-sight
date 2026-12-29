@@ -4,6 +4,7 @@ import logging
 import os
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from dotenv import load_dotenv
 
@@ -113,6 +114,11 @@ class LLMConfig:
     api_key: str | None = None
     temperature: float = 0.2
     max_tokens: int = 800              # includes hidden reasoning tokens for reasoning models
+
+    @property
+    def local(self) -> bool:
+        """The model runs on this computer: questions stay here, and it may take its time."""
+        return self.provider == "ollama" or urlsplit(self.base_url or "").hostname in ("localhost", "127.0.0.1", "::1")
 
     @classmethod
     def from_env(cls, provider: str | None = None, model: str | None = None) -> "LLMConfig":

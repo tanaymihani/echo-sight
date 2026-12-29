@@ -10,6 +10,7 @@ from openai import APIConnectionError, NotFoundError, RateLimitError
 
 import app
 from echosight.chunking import Chunk
+from echosight.config import LLMConfig
 from echosight.llm import ConfigError
 from echosight.rag import Answer
 from echosight.retrieval import Hit
@@ -60,7 +61,7 @@ class FakeAssistant:
     def __init__(self, script, provider="groq", calls_per_question=1, understood=()):
         self.script, self.histories, self.calls_per_question = list(script), [], calls_per_question
         self.understood = dict(understood)
-        cfg = SimpleNamespace(provider=provider, model="some-model", base_url="https://api.example.com/v1")
+        cfg = LLMConfig(provider, "some-model", "https://api.example.com/v1")
         self.llm = SimpleNamespace(cfg=cfg, calls=0, free_prompt_cache=lambda: None)
         self.retriever, self.asked = SimpleNamespace(search=lambda query: []), []
 
@@ -134,9 +135,12 @@ def test_questions_that_stay_on_the_computer_are_not_sent_to_the_scope_gates_rou
         app.build_assistant(app.parse_args(["--provider", "ollama", "--stair"]))
 
 
-def test_a_stuck_answer_service_is_given_up_sooner_than_a_slow_local_model(no_search):
-    timeout = {name: app.build_assistant(app.parse_args(["--provider", name])).llm.client.timeout for name in ("groq", "ollama")}
-    assert timeout == {"groq": 20, "ollama": 120}
+@pytest.mark.parametrize("provider, address, seconds", [("groq", "", 20), ("ollama", "", 120), ("mine", "http://localhost:8080/v1", 120),
+                                                       ("mine", "https://models.example.com/v1", 20)])
+def test_a_stuck_answer_service_is_given_up_sooner_than_a_slow_local_model(no_search, monkeypatch, provider, address, seconds):
+    for name, value in (("PROVIDER", provider), ("BASE_URL", address), ("MODEL", "some-model")):
+        monkeypatch.setenv(f"ECHO_LLM_{name}", value)
+    assert app.build_assistant(app.parse_args([])).llm.client.timeout == seconds
 
 
 def test_a_failed_call_is_explained_and_the_app_carries_on(monkeypatch):
@@ -149,8 +153,9 @@ def test_a_failed_call_is_explained_and_the_app_carries_on(monkeypatch):
 
 def test_errors_name_the_fix_for_the_provider_in_use():
     local, hosted = FakeAssistant([], "ollama").llm, FakeAssistant([], "groq").llm
+    own = SimpleNamespace(cfg=LLMConfig("mine", "some-model", "http://127.0.0.1:8080/v1"))
     offline = APIConnectionError(request=REQUEST)
-    assert "Ollama is running" in app.explain_error(offline, local)
+    assert "Ollama is running" in app.explain_error(offline, local) and "its server is running" in app.explain_error(offline, own)
     assert "internet connection" in app.explain_error(offline, hosted)
     assert "ollama pull some-model" in app.explain_error(status_error(NotFoundError, 404), local)
 
@@ -211,12 +216,35 @@ def test_enter_interrupts_the_voice_and_never_quits(monkeypatch, lasting_voice):
     assert speaker.stopped == 4                                          # the welcome, the hint, the answer, the repeated answer
 
 
-def test_keys_pressed_before_the_prompt_do_not_count(monkeypatch):
-    dropped = []
+def at_a_terminal(monkeypatch, early):
+    """What was typed before each prompt."""
     monkeypatch.setattr(app.sys, "stdin", SimpleNamespace(isatty=lambda: True))
-    monkeypatch.setattr(app, "forget_early_keys", lambda: dropped.append(len(FakeSpeaker.last.said)))
-    run_app(monkeypatch, FakeAssistant(["You can appeal."]), ["Can I appeal?"])
-    assert len(dropped) == 2 and dropped[0] < dropped[1]            # before each prompt, the second time after the answer
+    monkeypatch.setattr(app, "typed_early", replay([*early, *[""] * 20]))
+
+
+def test_a_question_typed_while_the_last_answer_was_on_its_way_comes_next(monkeypatch, capsys):
+    at_a_terminal(monkeypatch, ["", "how long do i have?"])
+    assistant = FakeAssistant(["You can appeal.", "Five days."])
+    run_app(monkeypatch, assistant, ["Can I appeal?"])
+    assert assistant.asked == ["Can I appeal?", "how long do i have?"] and "Question: how long do i have?" in capsys.readouterr().out
+
+
+def test_ctrl_c_right_before_the_prompt_or_while_listening_is_no_crash_and_does_not_quit(monkeypatch):
+    stop, assistant = KeyboardInterrupt(), FakeAssistant(["You can appeal."])
+    at_a_terminal(monkeypatch, [stop])
+    said = run_app(monkeypatch, assistant, heard=[stop, stop, "Can I appeal?"]).said
+    assert assistant.asked == ["Can I appeal?"] and said.count("Press Control C once more to quit.") == 3
+
+
+def test_a_long_wait_is_not_announced_while_the_app_is_still_speaking(monkeypatch, lasting_voice):
+    class Slow(FakeAssistant):
+        def ask(self, *args, **kwargs):
+            time.sleep(0.1)
+            return super().ask(*args, **kwargs)
+
+    monkeypatch.setattr(app, "WAIT_CUE_S", 0.02)
+    said = run_app(monkeypatch, Slow(["Yes, he can."]), ["he threatened me, can he be moved"]).said
+    assert app.IN_DANGER in said and not any("One moment" in s for s in said)
 
 
 def test_a_long_wait_is_announced_again_and_again_and_a_short_one_is_not(monkeypatch):
@@ -286,18 +314,19 @@ def test_an_answer_without_a_section_says_so_and_the_best_passage_can_be_read(mo
 
 @pytest.mark.parametrize("name, texts", {
     "source": ["Read me that section", "read the source, please.", "Can you read me the rule?", "could you please read that passage out loud",
-               "Can I hear that section?", "Read me that part.", "What's the source?", "Tell me more.", "What else?", "Okay, go on."],
+               "Can I hear that section?", "Read me that part.", "What's the source?", "Read me those sections.", "Tell me more.", "What else?",
+               "Okay, go on.", "That's it?"],
     "repeat": ["repeat", "Say that again.", "Can you repeat that?", "Sorry, what was that?", "Say it again, please.", "Say again?",
                "Repeat that answer.", "Tell me again.", "Let me hear that again."],
     "slower": ["Slower, please.", "Can you speak more slowly?", "Slower please, thank you."],
     "faster": ["Faster."],
     "help": ["Help.", "What can I say?"],
     "thanks": ["Thank you.", "Okay, thanks.", "Okay."],
-    "stop": ["Stop.", "Never mind.", "Stop talking, please."],
+    "stop": ["Stop.", "Never mind.", "Stop talking, please.", "No more."],
     "quit": ["Goodbye.", "Good-bye", "That\u2019s all.", "That's all, thanks.", "Thank you, goodbye.", "No, that's all for now.", "Okay thanks, bye."],
     None: ["Read me the section on guests", "What does the rule say?", "read", "What can I do?", "What if I say it again in class?",
            "What was that rule about guests?", "Do I have to repeat the course?", "How do I exit the housing contract?", "Can I quit?",
-           "What is the source of the noise rule?", "What if they tell me to stop?", "Tell me more about appeals", "What else can happen to me?"]}.items())
+           "What is the source of the noise rule?", "What if they tell me to stop?", "Tell me more about appeals", "What else can happen to me?", "What now?"]}.items())
 def test_plain_requests_are_commands_and_everything_else_is_a_question(name, texts):
     assert {text: app.command(text) for text in texts} == dict.fromkeys(texts, name)
 
@@ -359,14 +388,29 @@ def test_somebody_in_danger_hears_whom_to_call_before_the_answer(monkeypatch):
     assert said.count(app.IN_DANGER) == 1 and said.index(app.IN_DANGER) < said.index("Yes, he can.")
 
 
+@pytest.mark.parametrize("answer, again", [("Yes, he can.", " Yes, he can. Source: Appeals, page 8."), (APIConnectionError(request=REQUEST), "")])
+def test_whom_to_call_is_said_again_also_when_the_answer_failed(monkeypatch, answer, again):
+    said = run_app(monkeypatch, FakeAssistant([answer]), ["he threatened me", "repeat that", "slower"]).said
+    assert said.count(app.IN_DANGER + again) == (3 if not again else 2)         # without an answer the first time sounds the same
+
+
+def test_a_repeated_answer_without_a_section_warns_again(monkeypatch):
+    said = run_app(monkeypatch, FakeAssistant([Answer("", "No.", [RULE])]), ["Can I vape inside?", "repeat"]).said
+    assert said[-2] == f"No. {app.NO_SECTION}"
+
+
 @pytest.mark.parametrize("danger, texts", [(True, """
     someone has a gun in my dorm | there's a guy with a knife outside my room | there is an active shooter | he punched me last night
     my roommate slapped me | he grabbed me and won't let me leave | he shoved my roommate | he forced himself on me | someone drugged my drink
     my friend isn't breathing | he stopped breathing | i can't breathe | my friend wont wake up | she won\u2019t wake up | she took too many pills
-    my friend is dangerously drunk | i want to die | i'm thinking about ending my life | i keep cutting myself"""), (False, """
+    my friend is dangerously drunk | i want to die | i'm thinking about ending my life | i keep cutting myself | i don't want to live anymore
+    he's got a gun | he said he'd shoot me | my friend is choking | she's not responding | he won't stop bleeding | she took a bottle of pills
+    there's a fire in my dorm | he won't let me leave the room | i need an ambulance | call the police | it's an emergency"""), (False, """
     can i keep a pocket knife in my room | is a gun allowed on campus | can i carry a weapon with a permit | is a candle dangerous?
     my professor is pushing the deadline | can they kick me out of the dorm | can they kick us both out | they kicked him off the team
-    can i skip the hearing | i didn't wake up in time for my hearing | my friend hit my car""")])
+    can i skip the hearing | i didn't wake up in time for my hearing | my friend hit my car | i don't want to live with him anymore
+    osccr isn't responding to my email | he's not moving out | can they call the police on me | when is the next fire drill | can i end it early
+    is a student moving in here allowed to bring guests""")])
 def test_plain_emergencies_are_noticed_and_plain_questions_are_not(danger, texts):
     texts = [text.strip() for line in texts.strip().split("\n") for text in line.split("|")]
     assert [text for text in texts if bool(app.DANGER.search(text)) != danger] == []

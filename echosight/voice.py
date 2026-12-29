@@ -1,7 +1,9 @@
 """Speech output (streamed sentence by sentence) and push-to-talk speech input."""
 
+import os
 import queue
 import re
+import select
 import shutil
 import subprocess
 import sys
@@ -18,10 +20,16 @@ except ImportError:         # Windows
 _SENTENCE = re.compile(r"(.+?[.!?])(?:\s+|$)", re.S)
 
 
-def forget_early_keys() -> None:
-    """Drop what was typed before the app asks for something: an impatient Enter must not count as the reply to it."""
-    if termios:
-        termios.tcflush(sys.stdin, termios.TCIFLUSH)
+def typed_early() -> str:
+    """The last line that was typed before the app asked for one. An empty line does not count: an impatient Enter would cut the
+    answer off. A line without its Enter stays in the terminal, so it can be finished."""
+    line = ""
+    while termios and sys.stdin.isatty() and select.select([sys.stdin], [], [], 0)[0]:
+        read = os.read(sys.stdin.fileno(), 4096)
+        if not read:                # Ctrl-D
+            break
+        line = read.decode(errors="ignore").strip() or line
+    return line
 
 
 _LINK = re.compile(r"\s*\(?https?://[^\s)]+\)?")
@@ -160,8 +168,8 @@ class Listener:
         self.model = from_disk_first(WhisperModel, model, device="cpu", compute_type="int8")
 
     def listen(self) -> str:
-        """What is said until Enter is pressed, or an empty text if nothing was understood (a muted microphone sounds like
-        silence). A high tone says that the microphone is on, a low one that it is off again."""
+        """What is said until Enter is pressed, or typed instead, or an empty text if nothing was understood (a muted microphone
+        sounds like silence). A high tone says that the microphone is on, a low one that it is off again."""
         import numpy as np
         try:
             import sounddevice as sd
@@ -174,12 +182,12 @@ class Listener:
                                 callback=lambda data, *_: frames.append(data.copy())):
                 play_tone(sd, 880)
                 frames.clear()              # the tone is not part of the question
-                input("Listening... Press Enter when you are done.")
+                typed = typed_early() or input("Listening... Press Enter when you are done.").strip()
         except sd.PortAudioError as error:
             raise MicrophoneError(str(error)) from error
         play_tone(sd, 440)
-        if not frames:
-            return ""
+        if typed or not frames:
+            return typed
         return self.transcribe(np.concatenate(frames)[:, 0])
 
     def transcribe(self, audio) -> str:

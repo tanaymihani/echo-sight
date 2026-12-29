@@ -57,7 +57,7 @@ class LLM:
         if self.cfg.provider in ("groq", "gemini") and not self.cfg.api_key:
             raise ConfigError(f"No API key for {self.cfg.provider}: add it to .env (see README)")
         self.client = OpenAI(base_url=self.cfg.base_url, api_key=self.cfg.api_key or "unused", timeout=timeout,
-                             max_retries=1 if self.cfg.provider == "ollama" else retries)    # no network to wait for
+                             max_retries=1 if self.cfg.local else retries)                    # no network to wait for
         self._unsupported: set[str] = set()     # optional parameters this endpoint rejected
         self.waited_s = 0.0                      # time spent waiting out rate limits (kept out of latency)
         self.calls = 0                           # model calls since the last free_prompt_cache

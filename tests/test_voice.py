@@ -1,3 +1,6 @@
+import contextlib
+import os
+import select
 import sys
 import threading
 import time
@@ -6,7 +9,8 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from echosight.voice import Listener, MicrophoneError, SentenceStream, Speaker, spoken_passage
+from echosight import voice
+from echosight.voice import Listener, MicrophoneError, SentenceStream, Speaker, spoken_passage, typed_early
 
 
 def stream(deltas):
@@ -159,6 +163,29 @@ def test_tones_say_when_the_microphone_is_on_and_are_not_part_of_the_question(mo
     listener.transcribe = lambda audio: audio.tolist()
     assert listener.listen() == [0.1] * 4
     assert events == (["on", 880, "off", 440] if loudspeaker else ["on", "off"])
+
+
+@pytest.mark.parametrize("early, typed", [("", "goodbye"), ("goodbye", "never asked for")])
+def test_what_is_typed_while_the_microphone_is_on_counts_instead_of_the_recording(monkeypatch, early, typed):
+    monkeypatch.setitem(sys.modules, "sounddevice", SimpleNamespace(PortAudioError=PortAudioError, play=lambda *_, **__: None,
+                                                                    InputStream=lambda **_: contextlib.nullcontext()))
+    monkeypatch.setattr(voice, "typed_early", lambda: early)
+    monkeypatch.setattr("builtins.input", lambda _prompt: typed)
+    assert Listener.__new__(Listener).listen() == "goodbye"
+
+
+def test_a_line_typed_too_early_counts_unless_it_is_empty_and_an_unfinished_one_stays_whole(monkeypatch):
+    keyboard, terminal = pytest.importorskip("pty").openpty()
+    with os.fdopen(terminal) as stdin:
+        monkeypatch.setattr(sys, "stdin", stdin)
+        assert typed_early() == ""                          # and it does not wait for one
+        for keys, line in ((b"\r\r", ""), (b"Can I appeal?\r\rhow long ", "Can I appeal?")):
+            os.write(keyboard, keys)
+            select.select([stdin], [], [], 5)
+            assert typed_early() == line
+        os.write(keyboard, b"does it take?\r")
+        assert stdin.readline() == "how long does it take?\n"
+    os.close(keyboard)
 
 
 def test_a_missing_microphone_is_an_error_the_app_can_explain(monkeypatch):

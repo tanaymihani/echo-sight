@@ -31,7 +31,7 @@ from echosight.llm import LLM, LOCAL_REFRESH_EVERY, ConfigError
 from echosight.phrases import DANGER, IN_DANGER, command
 from echosight.rag import Answer, EchoSight
 from echosight.retrieval import Retriever
-from echosight.voice import Listener, MicrophoneError, SentenceStream, Speaker, forget_early_keys, spoken_passage
+from echosight.voice import Listener, MicrophoneError, SentenceStream, Speaker, spoken_passage, typed_early
 
 # Seconds until the app says that an answer, or its own start, takes longer, and until it says so again.
 WAIT_CUE_S, LOADING_CUE_S, CUE_AGAIN_S = 4.0, 20.0, 15.0
@@ -44,21 +44,22 @@ TYPED = "Ask a question about the Code of Student Conduct."
 SPOKEN = ("Press Enter and, after the tone, ask a question about the Code of Student Conduct. Press Enter again when you are "
           "done.")
 HELP = ("Ask any question about the Code of Student Conduct. After an answer you can say: repeat that, slower, faster, or read "
-        "me that section. Say goodbye to quit. Press Enter to interrupt me while I'm speaking.")
+        "me that section. Say goodbye to quit. Press Enter to interrupt me and ask your next question. In an emergency, call 911.")
+NO_SECTION = "This answer names no section of the Code, so don't rely on it alone."
 
 
 def explain_error(error: OpenAIError, llm: LLM) -> str:
     """One plain sentence for each way a model call can fail: a traceback is no help read out loud."""
-    local = llm.cfg.provider == "ollama"
+    ollama = llm.cfg.provider == "ollama"
     if isinstance(error, RateLimitError):
         return "The answer service has reached its free limit for now. Please try again in a few minutes."
     if isinstance(error, (AuthenticationError, PermissionDeniedError)):
         return "The answer service did not accept the API key. Please check the key in the .env file."
     if isinstance(error, NotFoundError):
-        hint = f" Download it with: ollama pull {llm.cfg.model}" if local else ""
+        hint = f" Download it with: ollama pull {llm.cfg.model}" if ollama else ""
         return f"The model {llm.cfg.model} is not available.{hint}"
     if isinstance(error, APIConnectionError):      # includes timeouts
-        return ("I can't reach the local model. Please check that Ollama is running." if local
+        return (f"I can't reach the local model. Please check that {'Ollama' if ollama else 'its server'} is running." if llm.cfg.local
                 else "I can't reach the answer service. Please check the internet connection.")
     return "The answer service had a problem. Please ask again."
 
@@ -72,6 +73,7 @@ def wait_for_speech(speaker: Speaker) -> None:
 
 
 def report_problem(speaker: Speaker, message: str) -> None:
+    sys.stdout.flush()                      # the start of an answer that broke off comes before the reason
     print(f"\n{message}", file=sys.stderr)
     speaker.say(message)
 
@@ -96,10 +98,12 @@ def company(speaker: Speaker, seconds: float, first: str, again: str):
     done = threading.Event()
 
     def speak():
-        if not done.wait(seconds):
-            tell(speaker, first)
-            while not done.wait(CUE_AGAIN_S):
-                tell(speaker, again)
+        text, pause = first, seconds
+        while not done.wait(pause):
+            pause = 1.0
+            if not speaker.busy:            # while the app is still saying something else, there is no silence to fill
+                tell(speaker, text)
+                text, pause = again, CUE_AGAIN_S
 
     threading.Thread(target=speak, daemon=True).start()
     try:
@@ -108,8 +112,16 @@ def company(speaker: Speaker, seconds: float, first: str, again: str):
         done.set()
 
 
-def obey(name: str, speaker: Speaker, last: Answer | None) -> None:
-    """Carry out one of COMMANDS, except "quit"."""
+def in_full(question: str, answer: Answer | None) -> str:
+    """All that was said about a question, to say it again: the emergency numbers must not be heard only once."""
+    parts = [IN_DANGER] if DANGER.search(question) else []
+    if answer:
+        parts += [answer.spoken] if answer.cited or answer.refused else [answer.spoken, NO_SECTION]
+    return " ".join(parts)
+
+
+def obey(name: str, speaker: Speaker, asked: str, last: Answer | None) -> None:
+    """Carry out one of COMMANDS, except "quit". `asked` is the last question, `last` its answer if it got one."""
     if name == "help":
         tell(speaker, HELP)
     elif name == "thanks":
@@ -118,11 +130,11 @@ def obey(name: str, speaker: Speaker, last: Answer | None) -> None:
         tell(speaker, "Okay. Ask another question, or say goodbye to quit.")
     elif name in ("slower", "faster"):
         speaker.rate = round(speaker.rate * (0.8 if name == "slower" else 1.25))
-        tell(speaker, last.spoken if last else f"I'm speaking {name} now.")
+        tell(speaker, in_full(asked, last) or f"I'm speaking {name} now.")
+    elif name == "repeat" and in_full(asked, last):
+        tell(speaker, in_full(asked, last))
     elif not last:
         tell(speaker, "There is no answer to go back to. Ask a question first.")
-    elif name == "repeat":
-        tell(speaker, last.spoken)
     else:
         read_source(speaker, last)
 
@@ -165,7 +177,7 @@ def answer_aloud(assistant: EchoSight, speaker: Speaker, question: str, history,
         print("Sources: " + "; ".join(f"[{answer.hits.index(h) + 1}] {h.citation}" for h in answer.cited))
         speaker.say(answer.source_line)
     elif not answer.refused:
-        tell(speaker, "This answer names no section of the Code, so don't rely on it alone.")
+        tell(speaker, NO_SECTION)
     if verbose:
         t, parts = answer.timings, []
         if answer.rule:
@@ -230,12 +242,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 def build_assistant(args: argparse.Namespace):
     cfg = LLMConfig.from_env(args.provider, args.model)
-    local = cfg.provider == "ollama"
-    if args.stair and local:
-        raise ConfigError("--stair sends every question to Groq, so it does not work with Ollama, which keeps them on this computer.")
+    if args.stair and cfg.local:
+        raise ConfigError("--stair sends every question to Groq, so it does not go together with a model on this computer.")
     # The scope gate asks its router about every question, but only waits for it when the reranker's best score is low.
     retrieval = RetrievalConfig(toc_router="groq:openai/gpt-oss-20b", reranker=RERANKER) if args.stair else RetrievalConfig()
-    llm = LLM(cfg, retries=RETRIES) if local else LLM(cfg, retries=RETRIES, timeout=HOSTED_TIMEOUT_S)
+    llm = LLM(cfg, retries=RETRIES) if cfg.local else LLM(cfg, retries=RETRIES, timeout=HOSTED_TIMEOUT_S)
     mode = GraphAgent if args.graph else Agent if args.agent else EchoSight
     return mode(Retriever(retrieval), llm)
 
@@ -274,18 +285,25 @@ def answer_once(assistant, speaker: Speaker, question: str, verbose: bool) -> No
     wait_for_speech(speaker)
 
 
+def next_line(speaker: Speaker, prompt: str) -> str:
+    """What is typed at the prompt, or was already typed while the last answer was on its way."""
+    if not sys.stdin.isatty():                     # lines from a file: nobody is there to interrupt an answer
+        wait_for_speech(speaker)
+    elif early := typed_early():
+        print(prompt + early)
+        return early
+    return input(prompt).strip()
+
+
 def converse(assistant, speaker: Speaker, listener: Listener | None, verbose: bool) -> None:
     """Answer questions until somebody says goodbye. Any line and any Enter interrupts the voice."""
-    history, last, not_heard, leaving = [], None, 0, False
+    history, asked, last, not_heard, leaving = [], "", None, 0, False
     background = Background(assistant)
     background.start(free_memory=False)
     while True:
-        if sys.stdin.isatty():
-            forget_early_keys()
-        else:                                      # lines from a file: nobody is there to interrupt an answer
-            wait_for_speech(speaker)
         try:
-            question = input("\nPress Enter, then speak. " if listener else "\nQuestion: ").strip()
+            question = next_line(speaker, "\nPress Enter, then speak. " if listener else "\nQuestion: ")
+            leaving = False
             interrupted, heard = speaker.busy, bool(listener and not question)      # a question can be typed in voice mode, too
             speaker.stop()
             if heard:
@@ -307,7 +325,6 @@ def converse(assistant, speaker: Speaker, listener: Listener | None, verbose: bo
             report_problem(speaker, "I can't use a microphone on this computer. Please type your questions instead.")
             listener = None
             continue
-        leaving = False
         if not question and not heard:
             if not interrupted:
                 tell(speaker, "Type a question, or type goodbye to quit.")
@@ -323,10 +340,10 @@ def converse(assistant, speaker: Speaker, listener: Listener | None, verbose: bo
         if said == "quit":
             break
         if said:
-            obey(said, speaker, last)
+            obey(said, speaker, asked, last)
             continue
         background.question_came.set()
-        last = None                                # if this one is stopped or fails, "repeat that" must not go back to the one before
+        asked, last = question, None               # if this one is stopped or fails, "repeat that" must not go back to the one before
         try:
             last = answer_aloud(assistant, speaker, question, history, verbose, heard)
         except KeyboardInterrupt:
@@ -352,7 +369,7 @@ def main(argv: list[str] | None = None) -> None:
         answer_once(assistant, speaker, args.question, args.verbose)
         return
     cfg, where = assistant.llm.cfg, ""
-    if cfg.provider != "ollama":
+    if not cfg.local:
         where = f"Your questions are sent to {urlsplit(cfg.base_url).netloc} to be answered. "
         print("(With --provider ollama, your questions stay on this computer.)")
     tell(speaker, WELCOME.format(how=SPOKEN if listener else TYPED, where=where))
