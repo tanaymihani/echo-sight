@@ -5,6 +5,7 @@ import hashlib
 import json
 import re
 import time
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from functools import lru_cache
@@ -46,6 +47,18 @@ def saved_questions(chunks: tuple[Chunk, ...]) -> list[dict]:
 def tokenize(text: str) -> list[str]:
     words = re.findall(r"[a-z0-9]+", normalize(text).lower())
     return _stemmer.stemWords([w for w in words if w not in STOPWORDS])
+
+
+# The Code's own main topics. They are all over it, but in a question they still say what it is about.
+MAIN_TOPICS = frozenset(tokenize("hearing sanction board policy OSCCR"))
+
+
+@lru_cache(maxsize=1)
+def common_words() -> frozenset[str]:
+    """Words in more than a fifth of the passages, such as "student" and "hearing": they don't tell one passage from another."""
+    chunks = load_chunks(RetrievalConfig().chunk_size)
+    counts = Counter(word for c in chunks for word in set(tokenize(c.text)))
+    return frozenset(word for word, n in counts.items() if n > len(chunks) / 5)
 
 
 def rrf(rankings: list[list[int]], k: int = 60) -> list[tuple[int, float]]:

@@ -2,14 +2,15 @@ from types import SimpleNamespace
 
 import httpx
 import openai
+import pytest
 
 from echosight.chunking import Chunk
 from echosight.document import spoken_title
 from echosight.llm import Completion
 from echosight.prompts import REFUSAL
-from echosight.rag import (EchoSight, as_rule, build_messages, cited_numbers, condense, is_refusal,
-                           is_standard_refusal, rule_messages, strip_citations)
-from echosight.retrieval import BM25Index, Hit, rrf, tokenize
+from echosight.rag import (EchoSight, Opening, as_rule, build_messages, cited_numbers, condense, is_refusal,
+                           is_standard_refusal, rule_messages, strip_citations, without_false_yes)
+from echosight.retrieval import BM25Index, Hit, common_words, rrf, tokenize
 
 
 def chunk(i, section="DOXING", text="Publishing personal identifying information."):
@@ -25,6 +26,11 @@ def test_rrf_rewards_agreement():
 def test_tokenize_stems_and_drops_stopwords():
     assert tokenize("Filing the appeals") == tokenize("file an appeal")
     assert "the" not in tokenize("the hearing")
+
+
+def test_words_from_all_over_the_code_are_common_and_topics_are_not():
+    assert set(tokenize("student university hearing violation sanction")) <= common_words()
+    assert not common_words() & set(tokenize("alcohol appeal suspension weapon hazing guest"))
 
 
 def test_bm25_matches_keywords():
@@ -95,6 +101,56 @@ def test_a_follow_up_is_rewritten_before_the_search():
 
 def test_an_empty_rewrite_falls_back_to_the_question_as_asked():
     assert condense(FakeLLM(""), "What about a second one?", [("q", "a")]) == "What about a second one?"
+
+
+def test_a_question_is_reworded_only_if_that_adds_something_from_the_conversation():
+    before = [("what can a student get for hazing", "The board can't expel a student for a first violation [1].")]
+    asked = "can my mom come with me to the meeting"
+    for nothing_added in ("May a student bring a parent to a conduct hearing?", "Can't a student's parent join the meeting [1]?", asked):
+        assert condense(FakeLLM(nothing_added), asked, before) == asked
+    for added in ("May a parent come to the meeting about hazing?", "May a parent come if the board wants to expel me?"):
+        assert condense(FakeLLM(added), asked, before) == added
+
+
+@pytest.mark.parametrize("before, asked, reworded", [
+    (("What happens at a conduct hearing?", "You hear the evidence [1]."), "Can I bring my mom to it?", "Can I bring my mom to a conduct hearing?"),
+    (("Can I appeal a sanction?", "Yes, in writing [1]."), "Does it start right away?", "Does a sanction start right away?"),
+    (("What happens if someone reports me?", "You may get a hearing [1]."), "Can I bring someone to that?", "Can I bring someone to the hearing?"),
+    (("Who do I tell?", "Tell OSCCR [1]."), "How do I reach them?", "How do I reach OSCCR?")])
+def test_the_codes_main_topics_count_when_the_conversation_is_about_them(before, asked, reworded):
+    assert condense(FakeLLM(reworded), asked, [before]) == reworded
+    older = [("Who do I tell about a lost card?", "Any hearing, sanction or OSCCR officer [1]."), ("Is smoking allowed?", "No [1].")]
+    assert condense(FakeLLM(reworded), asked, older) == asked            # named in an older answer only: probably by chance
+
+
+@pytest.mark.parametrize("answer, spoken", [
+    ("Yes, you may not prop the door open [2].", "You may not prop the door open [2]."),
+    ("Yes. The smoking ban doesn't cover patches.", "The smoking ban doesn't cover patches."),
+    ("Yes, a club cannot refuse someone because they are gay.", "A club cannot refuse someone because they are gay.")])
+def test_a_yes_in_front_of_a_no_is_dropped_however_the_text_arrives(answer, spoken):
+    assert without_false_yes(answer) == spoken
+    for size in (1, 5, 100):
+        heard = []
+        opening = Opening(heard.append)
+        for start in range(0, len(answer), size):
+            opening.feed(answer[start:start + size])
+        opening.flush()
+        assert "".join(heard) == spoken
+
+
+@pytest.mark.parametrize("answer", [
+    "Yes, you can appeal.", "Yes, a student who has not started classes can be charged.", "Yes, if you do not come they decide without you.",
+    "Yes, you may protest as long as it does not get disruptive.", "No, you may not.", "You may not.", "Yesterday is not a deadline.", "", REFUSAL])
+def test_other_answers_stay_as_they_are(answer):
+    assert without_false_yes(answer) == answer
+
+
+def test_an_answer_that_does_not_open_with_yes_is_streamed_at_once():
+    heard = []
+    opening = Opening(heard.append)
+    for delta in ("Y", "ou may ", "not."):
+        opening.feed(delta)
+    assert heard == ["You may ", "not."]
 
 
 class Rewriter:

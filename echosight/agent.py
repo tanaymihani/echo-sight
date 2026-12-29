@@ -13,7 +13,7 @@ from collections.abc import Callable
 from echosight.index import load_sections
 from echosight.llm import LLM
 from echosight.prompts import AGENT_PROMPT, REFUSAL
-from echosight.rag import Answer, cited_numbers, condense, is_refusal
+from echosight.rag import Answer, cited_numbers, condense, is_refusal, without_false_yes
 from echosight.retrieval import Hit, Retriever
 from echosight.toc import number_sections
 
@@ -60,16 +60,19 @@ class Agent:
 
     def _run_tool(self, name: str, args: dict, passages: list[Hit],
                   section_limit: int | None = SECTION_PASSAGES) -> str:
-        note = None
+        notes = []
         if name == "search_code" and str(args.get("query") or "").strip():
             found = self.retriever.search(str(args["query"])[:300], SEARCH_PASSAGES)
         elif name == "read_section" and str(args.get("number")) in self.section_paths:
-            path = self.section_paths[str(args["number"])]
-            section = [Hit(c, 1.0) for c in self.retriever.chunks if c.path == path]
+            number = str(args["number"])
+            section = [Hit(c, 1.0) for c in self.retriever.chunks if c.path == self.section_paths[number]]
             found = section[:section_limit]
             if len(found) < len(section):
-                note = (f"only the first {len(found)} of this section's {len(section)} passages; "
-                        "use search_code to find the rest")
+                notes.append(f"only the first {len(found)} of this section's {len(section)} passages; "
+                             "use search_code to find the rest")
+            inside = [n for n in self.section_paths if n.rpartition(".")[0] == number]
+            if inside:
+                notes.append(f"only the start of section {number}, which goes on in {' to '.join(dict.fromkeys((inside[0], inside[-1])))}")
         else:
             return json.dumps({"error": f"unknown tool or section, or no query: {name} {args}"})
         known = {p.chunk.id: n for n, p in enumerate(passages, 1)}
@@ -80,8 +83,9 @@ class Agent:
                 known[hit.chunk.id] = len(passages)
             results.append({"number": known[hit.chunk.id], "section": hit.chunk.breadcrumb,
                             "page": hit.chunk.page, "text": hit.chunk.text})
-        note = note if results else "nothing found"
-        return json.dumps({"passages": results, "note": note} if note else {"passages": results})
+        if not results and not notes:
+            notes = ["nothing found"]
+        return json.dumps({"passages": results, "note": "; ".join(notes)} if notes else {"passages": results})
 
     def ask(self, question: str, on_text: Callable[[str], None] | None = None,
             history: list[tuple[str, str]] | None = None) -> Answer:
@@ -114,7 +118,7 @@ class Agent:
                 tool_s += time.perf_counter() - t
                 calls.append({"tool": call.function.name, "args": args})
                 messages.append({"role": "tool", "tool_call_id": call.id, "content": result})
-        text = (message.content or "").strip() or REFUSAL
+        text = without_false_yes((message.content or "").strip()) or REFUSAL
         if on_text:
             on_text(text)
         cited = [passages[n - 1] for n in cited_numbers(text) if 0 < n <= len(passages)]

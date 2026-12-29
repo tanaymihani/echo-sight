@@ -17,7 +17,8 @@ from mcp.server.mcpserver import MCPServer
 from echosight.agent import Agent, toc_text
 
 INSTRUCTIONS = ("Look things up in Northeastern University's Code of Student Conduct. Use search_code first; "
-                "use read_section with a number from the table-of-contents resource to read a whole section.")
+                "use read_section with a number from the table-of-contents resource to read a section. Its note "
+                "names the sections inside it, if there are any: read those too.")
 
 
 def build_server(toolbox: Agent | None = None) -> MCPServer:

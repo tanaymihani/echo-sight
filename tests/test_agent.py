@@ -110,3 +110,7 @@ def test_a_long_section_says_how_much_of_it_is_shown():
     whole = json.loads(agent._run_tool("read_section", {"number": 7}, [], section_limit=None))
     assert len(whole["passages"]) == 8 and "note" not in whole
     assert "note" not in json.loads(agent._run_tool("read_section", {"number": "6.12"}, []))
+    agent.section_paths |= {"6": ("Standards of Conduct",), "6.12.1": ("Standards of Conduct", "DOXING", "Examples"), "60": ("Records",)}
+    assert json.loads(agent._run_tool("read_section", {"number": "6"}, []))["note"].endswith("goes on in 6.12")      # not 60, and not 6.12.1
+    agent.section_paths["6.13"] = ("Standards of Conduct", "FAILURE TO COMPLY")
+    assert json.loads(agent._run_tool("read_section", {"number": "6"}, []))["note"].endswith("goes on in 6.12 to 6.13")

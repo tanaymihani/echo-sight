@@ -11,7 +11,7 @@ from echosight.index import load_sections
 from echosight.llm import LLM
 from echosight.prompts import (CONDENSE_PROMPT, PASSAGE_TEMPLATE, REFUSAL, RULE_PROMPT, SYSTEM_PROMPT,
                                USER_TEMPLATE)
-from echosight.retrieval import Hit, Retriever
+from echosight.retrieval import MAIN_TOPICS, Hit, Retriever, common_words, tokenize
 
 # [2], [1, 3], and gpt-oss's native style 【2】 or 【2†L1-L4】
 _CITATION = re.compile(r"\s*[\[【](\d+(?:\s*,\s*\d+)*)(?:†[^\]】]*)?[\]】]")
@@ -42,6 +42,38 @@ def is_refusal(text: str) -> bool:
     return is_standard_refusal(text) or bool(_NEAR_REFUSAL.search(text.replace("’", "'").lower()))
 
 
+# "Yes, you may not prop the door open." The "not" comes before any side clause ("if", "who", a comma), so the main statement is a no.
+_YES_BUT_NO = re.compile(r"\s*yes\b[,.:]?\s+(?=(?:(?!\b(?:if|because|unless|but|who|that|which|while|provided|as long as)\b)[^,;:.!?])*?"
+                         r"(?:\b(?:not|cannot)\b|n['’]t\b))", re.I)
+
+
+def without_false_yes(text: str) -> str:
+    """Models sometimes open with "Yes" and then say no, and a listener hears the "Yes" first. The rest is true without it."""
+    opening = _YES_BUT_NO.match(text)
+    return text[opening.end()].upper() + text[opening.end() + 1:] if opening else text
+
+
+class Opening:
+    """Streams an answer on. One that starts with "Yes" waits for the end of its first sentence, for without_false_yes."""
+
+    def __init__(self, on_text: Callable[[str], None]):
+        self.on_text, self.held, self.open = on_text, "", False
+
+    def feed(self, delta: str) -> None:
+        if self.open:
+            self.on_text(delta)
+            return
+        self.held += delta
+        start = self.held.lstrip().lower()
+        if not (start.startswith("yes") or "yes".startswith(start)) or re.search(r"[.!?]\s", start[len("yes. "):]):
+            self.flush()
+
+    def flush(self) -> None:
+        if self.held:
+            self.on_text(without_false_yes(self.held))
+        self.held, self.open = "", True
+
+
 def build_messages(question: str, hits: list[Hit]) -> list[dict]:
     passages = "\n\n".join(
         PASSAGE_TEMPLATE.format(n=i, breadcrumb=h.chunk.breadcrumb, page=h.chunk.page, text=h.chunk.text)
@@ -50,11 +82,25 @@ def build_messages(question: str, hits: list[Hit]) -> list[dict]:
             {"role": "user", "content": USER_TEMPLATE.format(passages=passages, question=question)}]
 
 
-def condense(llm: LLM, question: str, history: list[tuple[str, str]]) -> str:
-    """Rewrite a follow-up ("what about a second offense?") as a standalone question, for every answer mode."""
+def reword(llm: LLM, question: str, history: list[tuple[str, str]]) -> str:
+    """Rewrite a follow-up ("what about a second offense?") as a standalone question."""
     turns = "\n".join(f"User: {q}\nAssistant: {strip_citations(a)}" for q, a in history[-3:])
     prompt = CONDENSE_PROMPT.format(history=turns, question=question)
-    return llm.chat([{"role": "user", "content": prompt}], max_tokens=400, temperature=0).text or question
+    return llm.chat([{"role": "user", "content": prompt}], max_tokens=400, temperature=0).text
+
+
+def condense(llm: LLM, question: str, history: list[tuple[str, str]]) -> str:
+    """The question that is searched for and answered, in every answer mode: reworded if it needs the conversation, else as asked.
+
+    Models reword every question, also one about something new, and then a little less of the text it needs is found
+    (eval/conversation_eval.py). So the new wording counts only if it brings in what the conversation is about, like "packages"
+    for "it". Words that are all over the Code don't show that, except its main topics when an earlier question or the last answer
+    named them, like "the hearing" for "that"."""
+    reworded, recent = reword(llm, question, history), history[-3:]
+    said = set(tokenize(" ".join(text for turn in recent for text in turn)))
+    topics = MAIN_TOPICS.intersection(tokenize(" ".join([*(asked for asked, _ in recent), recent[-1][1]])))
+    borrowed = (((said - common_words()) | topics) & set(tokenize(reworded))) - set(tokenize(question))
+    return reworded if any(len(word) > 1 for word in borrowed) else question      # one letter: the "t" of "can't", a citation
 
 
 def rule_messages(question: str) -> list[dict]:
@@ -155,10 +201,14 @@ class EchoSight:
             timings["total_s"] = time.perf_counter() - start
             return Answer(question, REFUSAL, hits, refused=True, gated=True, timings=timings, rule=rule)
 
-        completion = self.llm.chat(build_messages(query, hits), on_text=on_text)
-        cited = [hits[n - 1] for n in cited_numbers(completion.text) if 0 < n <= len(hits)]
+        opening = Opening(on_text) if on_text else None
+        completion = self.llm.chat(build_messages(query, hits), on_text=opening.feed if opening else None)
+        if opening:
+            opening.flush()
+        text = without_false_yes(completion.text)
+        cited = [hits[n - 1] for n in cited_numbers(text) if 0 < n <= len(hits)]
         timings.update(ttft_s=completion.ttft_s, llm_s=completion.total_s,
                        total_s=time.perf_counter() - start)
-        return Answer(question, completion.text, hits, cited, refused=is_refusal(completion.text),
+        return Answer(question, text, hits, cited, refused=is_refusal(text),
                       timings=timings, tokens=completion.prompt_tokens + completion.completion_tokens,
                       prompt_tokens=completion.prompt_tokens, completion_tokens=completion.completion_tokens, rule=rule)
