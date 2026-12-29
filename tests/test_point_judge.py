@@ -3,6 +3,7 @@
 import json
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -43,6 +44,39 @@ def test_an_answer_is_right_with_every_must_have_point_and_nothing_wrong(given, 
     assert point_judge.score(APPEAL, given)["right"] == right
 
 
+def test_an_answer_that_two_runs_share_is_graded_once(tmp_path, monkeypatch):
+    asked = []
+
+    class Judge:
+        name, waited_s = "judge", 0.0
+
+        def __init__(self, _):
+            pass
+
+        def chat(self, messages, **_):
+            asked.append(messages[0]["content"])
+            items = [{"item": n + 1, **verdict([1, 2])} for n in range(messages[0]["content"].count("### Item"))]
+            return SimpleNamespace(text=json.dumps({"items": items}), prompt_tokens=0, completion_tokens=0)
+
+    def answers(run, *texts):
+        rows = [json.dumps({"id": i, "text": text}) for i, text in zip(("n1", "n2"), texts)]
+        (tmp_path / f"{run}.jsonl").write_text("\n".join(rows))
+
+    monkeypatch.setattr(point_judge, "NEW_RESULTS", tmp_path)
+    monkeypatch.setattr(point_judge, "LLM", Judge)
+    monkeypatch.setattr(point_judge, "load_questions", lambda split: [APPEAL, PARKING])
+    monkeypatch.setenv("GROQ_API_KEY", "unused")
+    answers("old", "Five days.", "Anywhere.")
+    answers("new", "Five days.", "I couldn't find that.")
+    point_judge.grade(["old", "new"], "first", "test2", 8, 7000)
+    assert len(asked) == 1 and asked[0].count("### Item") == 3 and asked[0].count("Five days.") == 1
+    for run in ("old", "new"):
+        assert {row["id"] for row in map(json.loads, open(tmp_path / f"{run}.first.points.jsonl"))} == {"n1", "n2"}
+    answers("later", "Five days.", "Anywhere.")          # both known from the first run by now
+    point_judge.grade(["old", "later"], "first", "test2", 8, 7000)
+    assert len(asked) == 1 and len(open(tmp_path / "later.first.points.jsonl").readlines()) == 2
+
+
 def test_declining_is_right_only_when_the_code_has_no_answer():
     assert point_judge.score(PARKING, verdict(declined=True))["right"] == 1
     assert point_judge.score(PARKING, verdict())["right"] == 0
@@ -54,9 +88,23 @@ def test_runs_are_compared_on_the_questions_both_answered():
     old = {"n1": point_judge.score(APPEAL, verdict([1])), "n2": point_judge.score(PARKING, verdict())}
     new = {"n1": point_judge.score(APPEAL, verdict([1, 2, 3])), "n2": point_judge.score(PARKING, verdict(declined=True)),
            "n3": point_judge.score(APPEAL, verdict())}
-    result = point_judge.compare(old, new, {"n1": "appeals", "n2": "parking", "n3": "appeals"})
+    questions = {"n1": {**APPEAL, "topic": "appeals"}, "n2": {**PARKING, "topic": "parking"}, "n3": {**APPEAL, "topic": "appeals"}}
+    result = point_judge.compare(old, new, questions)
     assert result["questions"] == 2 and result["overall"]["difference"] == 1 and result["overall"]["only_a"] == 2
     assert result["covered"]["difference"] == pytest.approx(2 / 3)
+    assert result["single"]["n"] == 1 and "multi" not in result                  # n3 was answered by one run only
+
+
+def test_code_checks_what_the_judge_is_not_asked(tmp_path, monkeypatch):
+    texts = ["The Office of Student Conduct and Community Relations decides [2].", "The Office of Student Conduct and Conflict Resolution decides [1][9].",
+             "The passages do not say."]
+    (tmp_path / "test2.words.current.jsonl").write_text("\n".join(json.dumps({"id": f"n{i}", "text": t}) for i, t in enumerate(texts, 1)))
+    given = [{"text": "Appeals go to OSCCR."}, {"text": "Parking is not covered."}]
+    (tmp_path / "test2.words.passages.json").write_text(json.dumps(dict.fromkeys(("n1", "n2", "n3"), given)))
+    monkeypatch.setattr(point_judge, "NEW_RESULTS", tmp_path)
+    monkeypatch.setattr(point_judge, "passages_path", lambda split, search: tmp_path / f"{split}.{search}.passages.json")
+    questions = {i: {**APPEAL, "evidence": [["Appeals go to OSCCR."]]} for i in ("n1", "n2", "n3")}
+    assert point_judge.check_text("test2.words.current", questions) == {"wrong_office": 1, "mentions_passages": 1, "cited": 0.5}
 
 
 def test_resampling_topics_widens_the_interval_when_a_topic_moves_together():

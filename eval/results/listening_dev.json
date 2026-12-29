@@ -2,6 +2,7 @@
   "split": "dev",
   "questions": 79,
   "document_words": 11525,
+  "asking_s": 4.0,
   "Linear listening_180": {
     "median_s": 2412.3333333333335,
     "p90_s": 3501.333333333333
@@ -12,12 +13,21 @@
   },
   "Linear listening_median_words": 7237,
   "Heading navigation_180": {
-    "median_s": 129.66666666666666,
+    "median_s": 126.33333333333334,
     "p90_s": 243.0
   },
   "Heading navigation_360": {
-    "median_s": 64.83333333333333,
+    "median_s": 63.16666666666667,
     "p90_s": 121.5
   },
-  "Heading navigation_median_words": 389
+  "Heading navigation_median_words": 379,
+  "Heading navigation by level_180": {
+    "median_s": 74.0,
+    "p90_s": 159.40000000000003
+  },
+  "Heading navigation by level_360": {
+    "median_s": 37.0,
+    "p90_s": 79.70000000000002
+  },
+  "Heading navigation by level_median_words": 222
 }

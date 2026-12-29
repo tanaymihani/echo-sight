@@ -109,10 +109,12 @@ def evidence(split: str, runs: list[str], save: str | None) -> dict:
         k, saved = int(k[0][1:]) if k else 4, json.loads(passages_path(split, search).read_text())
         found[run] = {q["id"]: mean(any(covers(p["text"], group) for p in saved[q["id"]][:k]) for group in q["evidence"]) for q in items}
         rows.append({"run": run, "passages": str(k), "evidence": mean(found[run].values()), "all": mean(v == 1 for v in found[run].values()),
-                     "none": mean(v == 0 for v in found[run].values())})
+                     "none": mean(v == 0 for v in found[run].values()),
+                     **{kind: mean(found[run][q["id"]] for q in items if q["type"] == kind) for kind in ("single", "multi")}})
     result = {"split": split, "questions": len(items), "rows": rows, "comparisons": {}}
     text = markdown_table(rows, [("run", "Search"), ("passages", "Passages given"), ("evidence", "Needed evidence among them"),
-                                 ("all", "All of it"), ("none", "None of it")])
+                                 ("all", "All of it"), ("none", "None of it"), ("single", "Questions that ask one thing"),
+                                 ("multi", "Questions that ask several things")])
     for run in runs[1:]:
         new, old = found[run], found[runs[0]]
         d = result["comparisons"][f"{run} - {runs[0]}"] = {

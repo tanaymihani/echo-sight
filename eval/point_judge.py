@@ -8,23 +8,32 @@ Here each question of eval/data/questions_2.jsonl has points, marked must-have o
 was written. The judge only says which points an answer states, whether it contradicts them, and whether it
 declined. The code decides the rest: fully correct = every must-have point, nothing wrong, not declined.
 
-Answers of all the named runs are mixed in one fixed random order and the judge never sees which run wrote which.
+Answers of all the named runs are mixed in one fixed random order and the judge never sees which run wrote which. An answer
+that two runs share word for word is graded once.
+
+The judge only looks at the points, so the report adds what code can check in the text itself: where the citations lead, and
+whether the answer invents the name of the office or talks about "the passages", which the listener never sees.
 """
 
 import argparse
 import json
 import random
+import re
 
 import numpy as np
-from common import NEW_RESULTS, load_questions, markdown_table, mean
+from answer_variants import passages_path
+from common import NEW_RESULTS, is_relevant, load_questions, markdown_table, mean
 from compare_arms import RESAMPLES, mcnemar_exact, paired_bootstrap
 from e2e_eval import Throttle, append_jsonl, load_jsonl, parse_json
 from openai import RateLimitError
 
 from echosight.config import LLMConfig
 from echosight.llm import LLM
+from echosight.rag import cited_numbers
 
 MODELS = {"first": "qwen/qwen3.8-27b", "second": "openai/gpt-oss-20b"}
+KINDS = {"single": "asks one thing", "multi": "asks several things"}
+WRONG_OFFICE = re.compile(r"Office of (?:the )?Student Conduct (?:and|&) (?!Conflict Resolution)", re.I)
 SEED = 0
 PROMPT = """You are checking answers from an assistant that answers students' questions about a university's Code of \
 Student Conduct. Each item has a question, numbered points written from the Code, and the assistant's answer.
@@ -81,12 +90,20 @@ def read_verdicts(text: str, batch: list[tuple[dict, str]]) -> dict[int, dict]:
 def grade(runs: list[str], judge: str, split: str, batch_size: int, tpm: int) -> None:
     llm, throttle = LLM(LLMConfig.from_env("groq", MODELS[judge])), Throttle(tpm)
     questions = {q["id"]: q for q in load_questions(split)}
-    todo = []
+    known, waiting = {}, {}                       # by question and answer text: its verdict, or the runs that need one
     for run in runs:
-        done = load_jsonl(verdict_path(run, judge))
-        todo += [(run, questions[i], a["text"]) for i, a in load_jsonl(answer_path(run)).items()
-                 if i in questions and i not in done]
-    todo.sort(key=lambda t: (t[1]["id"], t[0]))
+        answers, done = load_jsonl(answer_path(run)), load_jsonl(verdict_path(run, judge))
+        known.update({(i, answers[i]["text"]): row for i, row in done.items() if i in answers})
+        for i in answers.keys() & questions.keys() - done.keys():
+            waiting.setdefault((i, answers[i]["text"]), []).append(run)
+
+    def save(names: list[str], row: dict) -> None:
+        for run in names:
+            append_jsonl(verdict_path(run, judge), row)
+
+    for key in waiting.keys() & known.keys():
+        save(waiting.pop(key), known[key])
+    todo = sorted(((names, questions[i], text) for (i, text), names in waiting.items()), key=lambda t: (t[1]["id"], t[0]))
     random.Random(SEED).shuffle(todo)
     print(f"{llm.name}: {len(todo)} answers to grade, {batch_size} per request", flush=True)
     for attempt in range(3):
@@ -99,9 +116,9 @@ def grade(runs: list[str], judge: str, split: str, batch_size: int, tpm: int) ->
                              temperature=0 if attempt == 0 else 0.5, json_mode=True)
             throttle.record(reply.prompt_tokens + reply.completion_tokens)
             verdicts = read_verdicts(reply.text, [(q, text) for _, q, text in batch])
-            for i, (run, q, _) in enumerate(batch):
+            for i, (names, q, _) in enumerate(batch):
                 if i in verdicts:
-                    append_jsonl(verdict_path(run, judge), {"id": q["id"], "judge": llm.name, **verdicts[i]})
+                    save(names, {"id": q["id"], "judge": llm.name, **verdicts[i]})
                 else:
                     left.append(batch[i])
             print(f"  {min(start + batch_size, len(todo))}/{len(todo)} graded, {len(left)} to ask again", flush=True)
@@ -122,6 +139,19 @@ def score(q: dict, verdict: dict) -> dict:
             "covered": len(stated) / len(q["points"])}
 
 
+def check_text(run: str, questions: dict[str, dict]) -> dict:
+    """Marks that need no judge. "cited": of the answers that cite something, how many cite a passage with the needed evidence."""
+    texts = {i: a["text"] for i, a in load_jsonl(answer_path(run)).items() if i in questions}
+    row = {"wrong_office": sum(bool(WRONG_OFFICE.search(t)) for t in texts.values()),
+           "mentions_passages": sum(bool(re.search(r"\bpassages?\b", t, re.I)) for t in texts.values())}
+    parts = run.split(".")
+    if passages_path(*parts[:2]).exists():
+        given, k = json.loads(passages_path(*parts[:2]).read_text()), int(parts[-1][1:]) if parts[-1][0] == "k" else 4
+        cited = {i: [given[i][n - 1]["text"] for n in cited_numbers(t) if 0 < n <= k] for i, t in texts.items() if questions[i].get("evidence")}
+        row["cited"] = mean(any(is_relevant(t, questions[i]) for t in passages) for i, passages in cited.items() if passages)
+    return row
+
+
 def summarize(run: str, judge: str, split: str) -> tuple[dict, dict[str, dict]]:
     """The run's row for the table, and its marks by question."""
     questions = {q["id"]: q for q in load_questions(split)}
@@ -132,7 +162,9 @@ def summarize(run: str, judge: str, split: str) -> tuple[dict, dict[str, dict]]:
             "right": mean(marks[i]["right"] for i in answerable), "covered": mean(marks[i]["covered"] for i in answerable),
             "wrong": mean(marks[i]["wrong"] for i in answerable),
             "false_refusal": mean(marks[i]["declined"] for i in answerable),
-            "oos_refusal": mean(marks[i]["right"] for i in outside)}, marks
+            "oos_refusal": mean(marks[i]["right"] for i in outside),
+            **{kind: mean(marks[i]["right"] for i in answerable if questions[i]["type"] == kind) for kind in KINDS},
+            **check_text(run, questions)}, marks
 
 
 def topic_interval(new: dict, old: dict, topics: dict[str, str]) -> list[float]:
@@ -144,30 +176,36 @@ def topic_interval(new: dict, old: dict, topics: dict[str, str]) -> list[float]:
     return [float(x) for x in np.percentile(total[drawn].sum(axis=1) / count[drawn].sum(axis=1), [2.5, 97.5])]
 
 
-def compare(old: dict[str, dict], new: dict[str, dict], topics: dict[str, str]) -> dict:
-    """New minus old on the questions both answered: right answers on all of them and on the answerable ones, and
-    the share of points stated."""
-    both = sorted(old.keys() & new.keys())
+def compare(old: dict[str, dict], new: dict[str, dict], questions: dict[str, dict]) -> dict:
+    """New minus old on the questions both answered: right answers on all of them, on the answerable ones and on each kind of
+    those, and the share of points stated."""
+    both, topics = sorted(old.keys() & new.keys()), {i: q["topic"] for i, q in questions.items()}
     answerable = [i for i in both if old[i]["covered"] is not None]
     result = {"questions": len(both), "topics": len({topics[i] for i in both})}
-    for name, key, ids in (("overall", "right", both), ("answerable", "right", answerable), ("covered", "covered", answerable)):
+    kinds = [(kind, "right", [i for i in answerable if questions[i]["type"] == kind]) for kind in KINDS]
+    for name, key, ids in (("overall", "right", both), ("answerable", "right", answerable), ("covered", "covered", answerable), *kinds):
+        if not ids:
+            continue
         a, b = ({i: marks[i][key] for i in ids} for marks in (new, old))
-        result[name] = {**paired_bootstrap(a, b), "ci95_topics": topic_interval(a, b, topics),
+        result[name] = {"n": len(ids), **paired_bootstrap(a, b), "ci95_topics": topic_interval(a, b, topics),
                         **(mcnemar_exact(a, b) if key == "right" else {})}
     return result
 
 
 def report(runs: list[str], judge: str, split: str, save: str | None) -> None:
     rows, marks = zip(*(summarize(run, judge, split) for run in runs))
-    topics = {q["id"]: q["topic"] for q in load_questions(split)}
+    questions = {q["id"]: q for q in load_questions(split)}
     text = markdown_table(rows, [("run", "Run"), ("n", "Questions"), ("overall", "Overall right"), ("right", "Fully correct"),
                                  ("covered", "Points stated"), ("wrong", "Says something wrong"),
                                  ("false_refusal", "Declined an answerable question"),
-                                 ("oos_refusal", "Declined an out-of-scope question")])
+                                 ("oos_refusal", "Declined an out-of-scope question"), ("cited", "Citation leads to the evidence")])
+    text += "\n" + "".join(f"\n{r['run']}: {r['wrong_office']} answers give the office a wrong name, {r['mentions_passages']} mention "
+                           "\"the passages\"" for r in rows)
     result = {"judge": MODELS[judge], "split": split, "runs": rows, "comparisons": {}}
     for run, m in zip(runs[1:], marks[1:]):
-        c = result["comparisons"][f"{run} - {runs[0]}"] = compare(marks[0], m, topics)
-        for key, label in (("overall", "overall right"), ("answerable", "fully correct"), ("covered", "points stated")):
+        c = result["comparisons"][f"{run} - {runs[0]}"] = compare(marks[0], m, questions)
+        for key, label in (("overall", "overall right"), ("answerable", "fully correct"), ("covered", "points stated"),
+                           *((kind, f"fully correct when a question {label}") for kind, label in KINDS.items() if kind in c)):
             d = c[key]
             low, high = d["ci95_topics"]
             text += (f"\n\n{run} minus {runs[0]}, {label}: {d['difference']:+.1%} [{d['ci95'][0]:+.1%}, {d['ci95'][1]:+.1%}], "

@@ -8,7 +8,7 @@ Accuracy counts fully correct answers to answerable questions plus correct refus
 Differences come with paired bootstrap 95% confidence intervals over 10,000 resamples of the questions and an
 exact McNemar test. A difference counts as clear only if its p-value is below 0.05 after Holm's correction for
 testing every pair of modes. Latency comes from eval/latency_eval.py, which times the modes side by side.
-Writes eval/results/comparison_test.json and .md, which eval/update_readme.py puts in the README. Arms that are
+Writes eval/results/comparison_test.json and .md, which eval/update_readme.py puts in EVALUATION.md. Arms that are
 still running show as pending.
 """
 

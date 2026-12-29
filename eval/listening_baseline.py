@@ -1,10 +1,14 @@
 """How long would a screen-reader user listen before reaching each answer without Echo-Sight?
 
-Two strategies over the tagged PDF (its H1-H4 tags match our 78 parsed headings):
+Three strategies over the tagged PDF (its H1-H4 tags match our 78 parsed headings):
   linear   - listen from the top until the evidence quote
   headings - jump heading by heading (hearing each title plus "heading level N"), stop at the
              right section, then listen within it until the evidence. This assumes the listener
              recognises the right heading immediately, so it is a generous baseline.
+  levels   - the same, but level by level: first the parts, then the sections of the right part,
+             then its subsections. The fastest way a screen reader offers.
+
+Asking Echo-Sight takes time too, so the report also says how long it takes to speak the question.
 
     python eval/listening_baseline.py --split test
 """
@@ -19,6 +23,7 @@ from echosight.document import parse_pdf
 
 RATES = (180, 360)          # default speech rate; fast rate used by experienced screen-reader users
 ANNOUNCEMENT_WORDS = 4      # "heading level three"
+ASKING_RATE = 150           # words per minute of somebody asking a question
 
 
 def words(text: str) -> int:
@@ -36,13 +41,15 @@ def locate(sections, quote: str):
     return None
 
 
-def listening_words(sections, location) -> tuple[int, int]:
+def listening_words(sections, location) -> tuple[int, int, int]:
     s, p, offset = location
     before_section = sum(words(sec.title) + sum(words(t) for _, t in sec.paragraphs) for sec in sections[:s])
     in_section = sum(words(t) for _, t in sections[s].paragraphs[:p]) + offset
     linear = before_section + words(sections[s].title) + in_section
     headings = sum(words(sec.title) + ANNOUNCEMENT_WORDS for sec in sections[: s + 1]) + in_section
-    return linear, headings
+    path = sections[s].path
+    passed = [sec for sec in sections[: s + 1] if len(sec.path) <= len(path) and sec.path[:-1] == path[:len(sec.path) - 1]]
+    return linear, headings, sum(words(sec.title) + ANNOUNCEMENT_WORDS for sec in passed) + in_section
 
 
 def main():
@@ -52,19 +59,21 @@ def main():
     sections = parse_pdf(PDF_PATH)
     total_words = sum(words(s.title) + sum(words(t) for _, t in s.paragraphs) for s in sections)
 
-    linear, headings = [], []
-    for item in load_questions(args.split, answerable=True):
-        found = [loc for quote in item["evidence"][0] if (loc := locate(sections, quote))]
-        lin, head = min(listening_words(sections, loc) for loc in found)
-        linear.append(lin)
-        headings.append(head)
+    items = load_questions(args.split, answerable=True)
+    heard = []
+    for item in items:
+        places = [listening_words(sections, loc) for quote in item["evidence"][0] if (loc := locate(sections, quote))]
+        heard.append([min(way) for way in zip(*places)])
+    linear, headings, levels = zip(*heard)
 
-    summary = {"split": args.split, "questions": len(linear), "document_words": total_words}
-    lines = [f"Document: {total_words:,} words, 78 headings. {len(linear)} answerable {args.split} questions.", "",
+    asking = median([words(item["question"]) for item in items]) / ASKING_RATE * 60
+    summary = {"split": args.split, "questions": len(items), "document_words": total_words, "asking_s": asking}
+    lines = [f"Document: {total_words:,} words, 78 headings. {len(items)} answerable {args.split} questions, which take "
+             f"{asking:.1f} s to ask (median, {ASKING_RATE} words/min).", "",
              "| Strategy | Words before answer (median) | " +
              " | ".join(f"Time at {r} wpm (median / p90)" for r in RATES) + " |",
              "|---|---|" + "---|" * len(RATES)]
-    for name, values in (("Linear listening", linear), ("Heading navigation", headings)):
+    for name, values in (("Linear listening", linear), ("Heading navigation", headings), ("Heading navigation by level", levels)):
         cells = []
         for rate in RATES:
             med, p90 = median(values) / rate * 60, percentile(values, 90) / rate * 60

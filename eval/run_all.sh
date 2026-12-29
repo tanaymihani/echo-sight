@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Reproduce every number in the README. Cached answers and judgements are reused, so reruns are cheap.
+# Reproduce the numbers of the first question set (EVALUATION.md). Cached answers and judgements are reused, so reruns are cheap.
 #   bash eval/run_all.sh            (needs GROQ_API_KEY in .env and `ollama serve` running)
 set -euo pipefail
 cd "$(dirname "$0")/.."
